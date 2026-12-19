@@ -311,3 +311,21 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - Run #50503442411 / #50503556658：Composer 形状 / 颜色导入与 BoxWithConstraints maxWidth 作用域有误，失败。
 - Run #50503681765 / #50503738381：中间修复提交仍有缺失导入，失败。
 - 提交 60011121a875a7e861f64b8701a03f13dd790317 补齐 SimpleChatPalette 导入后，Run #50504042488 完整通过。
+
+
+---
+
+## S-011 后续修复 — 0.5.5 菜单与 IME 输入位置（CI 通过，真机待验收）
+
+- [x] 右上角更多菜单改为共享 SimpleChatPopupCard / SimpleChatPopupItem，不再使用 Material3 默认 DropdownMenu 的大灰色背景与宽松行距。
+- [x] 底部普通对话 / Agent / 深度思考菜单使用同一自定义浮层，浅灰白背景、18dp 圆角、描边和柔和阴影。
+- [x] 更多菜单保留 Markdown 导出禁用状态与删除当前会话；现有删除确认逻辑没有改变。
+- [x] 模式选择逻辑和状态不变；Popup 设置为 focusable，可通过返回键和点击外部关闭。
+- [x] MainActivity 的 Activity 配置 windowSoftInputMode=adjustResize。
+- [x] Composer 容器追加 imePadding()，与 navigationBarsPadding() 一起处理键盘和系统导航栏 insets。
+- [x] 客户端升级为 0.5.5 / versionCode 10；服务端保持 0.4.0。
+- [x] Android Client Run #50505688066 success：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 CI cleanup 全部通过。
+- [x] APK Artifact：zhixing-ai-debug-apk，ID 17316512899，16,738,880 bytes；SHA-256 8b7231caafefc42ee8dae0b11b6ce547cf2396461bb90588bde484964ef3e6dc；到期 2026-12-26 UTC。
+- [ ] 目标手机验收：两个菜单外观 / 锚点、输入法弹出和收起时输入栏位置、多行输入与键盘交互。
+- [ ] 未收到真实设备截图前，不宣称 IME 位移在目标手机已经验收。
+

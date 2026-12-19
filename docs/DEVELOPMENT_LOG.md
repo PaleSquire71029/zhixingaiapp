@@ -588,3 +588,29 @@
 - APK Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes；SHA-256 92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8；到期 2026-12-26T15:20:05Z。
 - 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899
 - 真机验收：尚未进行。下一步安装 0.5.4，提供首页和实际对话截图，核对顶栏、空态、用户气泡、助手 Markdown、输入面板、键盘避让与抽屉。
+
+
+---
+
+### S-011 0.5.5 — 修复弹出菜单外观与 IME 输入栏定位
+
+- 日期：2026-12-19
+- 目标：根据 0.5.4 真机截图，修复顶部更多菜单、Composer 模式菜单和键盘弹出时 Composer 位置。
+- 修改文件：
+  - android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt：
+    - 新增 SimpleChatPopupCard / SimpleChatPopupItem，共用浅灰白色浮层、18dp 圆角、1dp 描边、8dp 阴影和紧凑菜单项。
+    - 模式菜单改用 Popup，宽 176dp；普通对话、联网 Agent、深度思考保留现有回调与状态。
+  - android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt：
+    - 更多菜单改用相同 Popup 卡片，宽 216dp，导出 / 删除行为和删除确认流程不变。
+    - Composer bottomBar 容器追加 imePadding()，与 navigationBarsPadding() 一起使用。
+  - android/app/src/main/AndroidManifest.xml：MainActivity 显式设置 windowSoftInputMode=adjustResize。
+  - android/app/build.gradle.kts：versionCode 10，versionName 0.5.5。
+- 服务端没有修改：API、SQLite schema、配对、Keystore token、SSE 和模型 Key 边界不变。
+- 代码提交：
+  - 476d03e1b54191bd906a8d1c5eb8c962f86c3bf2 — 自定义浮层、输入法避让和版本号更新。
+  - c3dcbdbb9eb320407ad3c067044683f231083a46 — 修复弹出菜单形状与 IME modifier imports。
+- CI：Android Client Run #50505688066 **success**。
+- 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传、CI cleanup。
+- APK Artifact：zhixing-ai-debug-apk，ID 17316512899，16,738,880 bytes；SHA-256 8b7231caafefc42ee8dae0b11b6ce547cf2396461bb90588bde484964ef3e6dc；到期 2026-12-26T15:36:10Z。
+- 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899
+- 真机验收：尚未进行。下一步安装 0.5.5，重点检查两个菜单实际浮层位置，以及软键盘弹出 / 收起时输入栏是否整体平滑上移 / 复位。

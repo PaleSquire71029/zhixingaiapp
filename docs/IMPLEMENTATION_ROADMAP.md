@@ -164,3 +164,26 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [下载 0.5.4 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899)。
 
 **当前唯一接续点：目标手机安装 0.5.4 并验收主聊天页。** 验收后再决定是否继续移植 SimpleChat 会话侧栏、Markdown / reasoning 组件；本地搜索与 Tool Registry 暂不提前推进。
+
+
+---
+
+## S-011 0.5.5 — 修复两个弹出菜单与键盘输入位置
+
+用户根据 0.5.4 真机截图反馈：
+1. 顶部更多菜单仍是 Material3 默认灰色 DropdownMenu 样式。
+2. 底部模式菜单同样保留默认 DropdownMenu 外观，尺寸和留白不接近 SimpleChat。
+3. 输入时 Composer 没有正确随键盘上移。
+
+0.5.5 完成以下代码修复：
+
+- 新增共享 SimpleChatPopupCard / SimpleChatPopupItem，两个菜单使用浅灰白背景、18dp 圆角、细描边、柔和阴影与紧凑行高。
+- 更多菜单：216dp 宽，导出 / 删除保留现有动作与禁用规则。
+- 模式菜单：176dp 宽，普通 / Agent / 深度思考动作不变，Popup 支持点击外部与返回键关闭。
+- AndroidManifest 为 MainActivity 设置 adjustResize；bottomBar 容器使用 navigationBarsPadding().imePadding()，输入栏跟随软键盘避让。
+- 客户端 0.5.5 / versionCode 10，服务端 0.4.0 不变。
+- Android Client Run #50505688066 success；单元测试、Debug APK、Artifact 上传和 cleanup 全部通过。
+- Artifact ID 17316512899，16,738,880 bytes；SHA-256 8b7231caafefc42ee8dae0b11b6ce547cf2396461bb90588bde484964ef3e6dc。
+- [下载 0.5.5 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899)。
+
+**当前唯一接续点：目标手机安装 0.5.5，检查两个菜单外观和输入栏随键盘移动。** 设备实测通过后再进入 SimpleChat 侧栏 / Markdown 进一步移植或本地搜索规划。
