@@ -109,3 +109,17 @@
 - 结果：S-007 代码与 CI 验证完成；设备验收仍待用户执行。
 - 遗留问题：需要在同一台 Android 手机上验证 Termux 服务、配对、会话 CRUD、消息持久化、App 重启恢复，以及服务离线 / 无效令牌提示。
 - 下一步：S-007 真机验收（用户侧一次性验收，不新增研发编号）；通过后再进入 P2 普通 AI 聊天。
+
+
+### S-007 设备验收阻塞修复 — Termux Python 3.13 依赖兼容
+
+- 日期：2026-12-19
+- 背景：用户在 Android Termux / Python 3.13 / aarch64 环境执行启动脚本时，Pip 在安装 Pydantic 2 的 `pydantic-core` 时触发 Rust / maturin 构建；构建目标 `aarch64-unknown-linux-android` 不受当前 rustup 工具链支持，导致依赖安装失败。此前 Termux 设备验收因此被阻塞。
+- 根因：原依赖范围 `fastapi>=0.115,<1` 允许解析到已不支持 Pydantic 1 的新 FastAPI，同时默认选择依赖 Rust 核心扩展的 Pydantic 2；启动脚本也没有使用 Pydantic 1 官方提供的纯 Python 安装方式。
+- 修复：将 FastAPI 范围收紧为 `>=0.115,<0.126`，固定 Pydantic `1.10.26`；将请求模型配置改为 Pydantic 1 的 `class Config` 和 `regex` 字段；Termux 启动脚本采用 `SKIP_CYTHON=1` 与 `--no-binary=pydantic`，不再构建 Pydantic 的原生扩展；Server Tests CI 改为 Python 3.13，并使用同一纯 Python 安装命令；新增非数字配对码格式测试。
+- 修改文件：`server/requirements.txt`、`server/app/main.py`、`server/scripts/start-termux.sh`、`server/tests/test_api.py`、`.github/workflows/server-tests.yml`、`server/README.md`、`docs/ANDROID_TERMUX_SERVER_QUICKSTART.md`。
+- 技术依据：Pydantic 1 官方安装文档明确支持通过 `SKIP_CYTHON=1 pip install --no-binary pydantic` 安装纯 Python 实现；FastAPI 0.126.0 起移除了对 Pydantic v1 的支持，因此必须限制 FastAPI 版本范围。
+- 验证：已提交代码和 CI 工作流调整；**Python 3.13 纯 Python 安装 / API 测试结果待本次 CI 完成后补录**。
+- 真机验收：尚未重新执行；用户之前的失败发生在服务端依赖安装阶段，修复后需重新拉取仓库并启动。
+- 范围控制：这是 S-007 真机验收的直接阻塞修复，不新增研发编号、不扩展聊天 / Agent / UI 范围。
+- 下一步：等待 Server Tests 通过；随后用户执行 `cd ~/zhixingaiapp && git pull && cd server && bash scripts/start-termux.sh`，确认打印配对码。
