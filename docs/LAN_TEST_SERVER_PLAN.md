@@ -1,73 +1,84 @@
-# 局域网测试服务端方案
+# Android Termux 服务端方案
 
-> 日期：2026-12-19；状态：架构规划，尚未实现。
+> 日期：2026-12-19；当前执行顺序：Android 手机优先。Windows 完整服务端延后。
 
-## 1. 目标
+## 1. 目标和拓扑
 
-先搭一个在开发电脑 / NAS / 小型主机上运行的 LAN 服务，供 Android 手机和 Pad 连接。它在开发阶段模拟原 Worker 的请求代理、账号 / 会话和云历史能力，同时在服务端本地运行 Agent。这样可以先把 App、Agent、历史和语音端到端跑通，不依赖现有生产 Worker 或 Supabase。
+第一阶段直接在 Android 手机的 Termux 中运行 FastAPI 服务端。知行 AI Android App 与 Termux 在同一台手机时，通过 127.0.0.1 通信；需要 Pad 或其他设备接入时，再显式开放可信局域网访问。
 
-**边界：** 这是本地测试服务，不是真正的云服务。Agent 编排和工具在 LAN 主机执行；DeepSeek 模型推理、ASR、TTS 仍通过互联网请求 DeepSeek 官方 API。
+Termux 服务端模拟旧 Worker 的代理、设备身份、测试会话和历史接口。Agent 后续运行在 Termux 服务端进程中；DeepSeek 模型推理、ASR 和 TTS 仍由 DeepSeek 官方云 API 提供。
 
-## 2. 推荐技术栈
+    Android App
+       │
+       │ http://127.0.0.1:8765（同机开发）
+       ▼
+    Termux / Python / FastAPI
+       ├── API 与设备配对
+       ├── Agent Runtime（后续阶段）
+       ├── SQLite 测试历史
+       └── DeepSeek API Adapter（后续阶段）
+                 │
+                 ▼
+          DeepSeek 官方 API
 
-| 层 | 首选 | 用途 |
+## 2. 当前技术栈
+
+| 层 | 技术 | 状态 |
 |---|---|---|
-| HTTP / SSE | Python FastAPI + Uvicorn | API、流式响应、OpenAPI |
-| Agent | Hugging Face smolagents ToolCallingAgent | 模型工具调用循环 |
-| 工具协议 | 本地 Tool Registry，后续可接 MCP | 白名单工具适配 |
-| DeepSeek | 官方 API + OpenAI SDK 兼容适配 / 自定义 Model Adapter | 文本、工具调用、ASR、TTS |
-| 测试数据库 | SQLite + SQLAlchemy / SQLModel | 用户、设备、会话、消息、Agent 运行 |
-| 迁移 | Alembic | 数据库结构版本管理 |
-| 部署 | Docker Compose；另提供 Python venv 启动方式 | 一键本地运行 |
-| API 契约 | OpenAPI + pytest | 接口和回归测试 |
+| 运行环境 | Termux / Android 用户空间 | 当前第一目标 |
+| HTTP API | Python + FastAPI + Uvicorn | 已建立最小骨架 |
+| 测试数据 | Python 标准库 sqlite3 | 已建立基础表 |
+| 配对认证 | 短时单次配对码 + 随机设备令牌 | 已建立基础实现 |
+| Android 客户端 | Kotlin + Jetpack Compose | 已建立连接 / 配对界面 |
+| 自动化测试 | pytest + FastAPI TestClient | 已添加基础测试，待 CI 结果 |
+| DeepSeek | 官方 API | 下一阶段 |
+| Agent | 先验证官方 Tool Calls；再决定 smolagents ToolCallingAgent | 未开始 |
+| Windows 部署 | 同一 Python 服务端的后续启动器 / 配置 | 延后 |
+| Docker | 可选的未来部署方式 | 当前不需要 |
 
-smolagents 首选 ToolCallingAgent，不启用 CodeAgent。先用最小 PoC 验证 DeepSeek 当前工具调用格式与框架适配。如果适配成本高或无法可靠恢复，Agent loop 可用少量自有代码实现，保留工具协议和测试。
+当前不引入 Docker、PostgreSQL、Redis 或复杂 ORM。先让单手机环境能稳定启动和保存测试数据，再根据实际负载扩展。
 
-## 3. 服务模块
+## 3. Termux 启动和数据目录
 
-- api：pairing、chat、conversations、agent runs、voice。
-- auth：一次性配对码、设备 token、撤销与限流。
-- chat：DeepSeek 模型适配、消息组装、SSE。
-- agent：Agent Runtime、run 状态机、工具策略、事件总线。
-- tools：web_search、web_fetch、file_read 等白名单工具。
-- storage：SQLite Repository、迁移、数据保留和导出。
-- voice：ASR / TTS 代理、音频格式校验与流控。
-- config：环境变量配置、启动检查和密钥加载。
+- 代码放在 server/，业务层不得依赖 Termux 私有 API。
+- 使用 Python 虚拟环境安装依赖。
+- 默认数据库目录为用户主目录下的 .zhixingai-server。
+- 默认绑定 127.0.0.1:8765，只开放本机访问。
+- 需要 Pad / 其他设备访问时，用户显式设置 ZHIXING_HOST=0.0.0.0；同时限制在可信 Wi-Fi，不得公网暴露。
+- 服务关闭后 SQLite 文件保留；重启时继续使用同一数据库。
 
-## 4. 数据表
+快速启动说明见 ANDROID_TERMUX_SERVER_QUICKSTART.md。
 
-users、paired_devices、conversations、messages、agent_runs、agent_steps、tool_calls、approvals。可选 voice_sessions 只保存会话元数据，不保存原始录音。
+## 4. 当前已实现的 API
 
-所有查询按配对设备所属用户隔离；数据库默认只存测试数据。为 SQLite 设置外键、合理索引、迁移版本与可选备份。
+- GET /healthz：公开健康检查。
+- GET /api/v1/server/info：服务版本和测试环境标识。
+- POST /api/v1/mobile/pair：提交一次性配对码，返回随机设备令牌。
+- GET /api/v1/conversations：获取当前设备用户的会话。
+- POST /api/v1/conversations：创建会话。
+- GET /api/v1/conversations/{id}/messages：读取会话消息。
+- DELETE /api/v1/conversations/{id}：删除会话。
 
-## 5. API 行为
+目前消息表已建，但聊天消息写入、DeepSeek 聊天、SSE、Agent 和语音 API 尚未实现。不得把当前骨架误认为已完成聊天系统。
 
-参考 MOBILE_BACKEND_INTEGRATION.md 的端点。普通聊天兼容 Worker 式 SSE；会话和历史使用 REST；Agent 通过 run + event stream；语音走独立 ASR / TTS 代理。
+## 5. 身份与安全
 
-API 响应结构需要统一 request_id、error.code、error.message 和可重试标志。客户端不依赖 Python 异常或 DeepSeek 原始错误结构。
+- 配对码只在服务进程内保存，有效期 5 分钟，单次使用；进程重启后换新码。
+- 每台设备配对后获得独立随机令牌；数据库只保存 SHA-256 摘要。
+- App 端通过 Android Keystore 生成 AES-GCM 密钥，加密保存设备令牌。
+- 当前 HTTP 仅用于同机开发测试；暂不存放真实账号、敏感资料或生产历史。
+- 默认 localhost，不做路由器端口映射，不开放公网。
+- 若临时开启 LAN 访问，必须显示测试网络状态、保留设备令牌验证，并在可信网络隔离使用。
+- DeepSeek Key 后续只放服务端配置，不进入 APK、Git 仓库或日志。
 
-## 6. 安全与网络
+## 6. 后续模块顺序
 
-- 服务默认只绑定 localhost 或明确选择的 LAN IP，不自动监听 0.0.0.0。
-- 若启用 LAN 访问，必须使用短时一次性配对码和每设备 token；服务端仅存 token 哈希。
-- 优先 HTTPS；开发自签证书要提供可信安装 / 指纹核验流程。不能把“同 Wi-Fi”当作安全认证。
-- 不做路由器端口映射、不暴露公网、不把管理面板开放给整个子网。
-- DeepSeek Key 通过服务器环境变量注入，配置文件加入 gitignore；启动时检查是否泄漏到日志。
-- 配对、聊天、Agent、ASR、TTS 均限流并限制请求体积、音频时长、并发和任务预算。
-- Web Fetch 实施 SSRF 防护；文件解析有大小 / 类型 / 解压限制。
-- Agent 工具权限由服务端策略决定，不由模型或客户端声明。
+1. A1：Termux 启动、健康检查、配对、SQLite 会话元数据。
+2. A2–A3：Android App 配对、会话接口与真机端到端验收。
+3. A4–A5：DeepSeek 文本代理、SSE、消息存储与 Worker 兼容。
+4. A6–A7：Termux 内 Agent Runtime、白名单工具、事件流和取消。
+5. A8：DeepSeek ASR / TTS 语音通话。
+6. A9–A10：完整手机 / Pad UI。
+7. W1：Android 端闭环验收后，再完成 Windows 版本的启动方式、配置和部署体验。
 
-## 7. 测试闭环
-
-1. 服务启动并输出 LAN 地址和配对码。
-2. 手机 / Pad 输入配对码。
-3. 新建会话，完成 DeepSeek 文本对话。
-4. 历史写入 SQLite，退出重进后可读取。
-5. Agent 触发一个只读工具，App 实时显示步骤。
-6. 用户取消 Agent，服务端确实停止运行。
-7. 录音经 ASR 转文本，DeepSeek 回复后经 TTS 播放。
-8. 服务重启后历史仍在，未完成 run 按中断策略处理。
-
-## 8. 生产迁移原则
-
-业务层不得直接依赖 SQLite、LAN token 或本地 URL。统一 Repository / Model Provider / Auth Provider 接口。后续替换为 Supabase、Worker、正式账号和云端 Agent 服务时，保留相同契约测试，逐步切换 Adapter。测试数据不自动上传或合并到生产云历史。
+Windows 版本复用同一 FastAPI、Repository 和 API 契约，不单独重写业务。当前 Windows 7 64 位先不作为开发前置条件。
