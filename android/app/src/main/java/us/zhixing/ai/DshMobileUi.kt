@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +31,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -68,6 +70,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
+import us.zhixing.ai.ui.theme.SimpleChatBubbleOut
+import us.zhixing.ai.ui.theme.SimpleChatContainerShape
+import us.zhixing.ai.ui.theme.SimpleChatSpace
 import us.zhixing.ai.ui.markdown.MarkdownText
 import java.time.Instant
 import java.time.ZoneId
@@ -282,6 +287,11 @@ internal fun DshMobileComposer(
     draft: String,
     onDraftChange: (String) -> Unit,
     useAgent: Boolean,
+    thinkingEnabled: Boolean,
+    modeLabel: String,
+    onSelectNormal: () -> Unit,
+    onSelectAgent: () -> Unit,
+    onToggleThinking: () -> Unit,
     sending: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
@@ -289,27 +299,33 @@ internal fun DshMobileComposer(
 ) {
     val scheme = MaterialTheme.colorScheme
     val canSend = draft.isNotBlank() && !sending
+    var modeMenuExpanded by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = scheme.surface,
+        color = scheme.background,
     ) {
         Column(
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+            modifier = Modifier.padding(
+                start = SimpleChatSpace.Screen,
+                end = SimpleChatSpace.Screen,
+                top = 8.dp,
+                bottom = 10.dp,
+            ),
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(scheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
-                        .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(scheme.surface, SimpleChatContainerShape)
+                    .border(1.dp, scheme.outline, SimpleChatContainerShape)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
                     if (draft.isEmpty()) {
                         Text(
                             text = if (useAgent) "描述你希望 Agent 完成的任务…" else "发消息…",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            color = scheme.onSurfaceVariant,
                         )
                     }
                     BasicTextField(
@@ -318,7 +334,7 @@ internal fun DshMobileComposer(
                         enabled = !sending,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             color = scheme.onSurface,
-                            lineHeight = 25.sp,
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
                         ),
                         cursorBrush = SolidColor(scheme.primary),
                         keyboardOptions = KeyboardOptions(
@@ -328,49 +344,113 @@ internal fun DshMobileComposer(
                         keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
                         singleLine = false,
                         maxLines = 6,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp, max = 144.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp, max = 160.dp),
                     )
                 }
 
-                if (draft.isBlank() && !sending) {
-                    DshSmallIconButton(
-                        icon = Icons.Outlined.Mic,
-                        contentDescription = "语音输入",
-                        onClick = onVoice,
-                        size = 40.dp,
-                        iconSize = 21.dp,
-                        tint = scheme.onSurfaceVariant,
-                    )
-                }
+                Spacer(Modifier.height(12.dp))
 
-                Spacer(Modifier.width(4.dp))
-                val sendBackground = when {
-                    sending -> scheme.errorContainer
-                    canSend -> scheme.primary
-                    else -> scheme.surfaceContainerHighest
-                }
-                val sendTint = when {
-                    sending -> scheme.error
-                    canSend -> scheme.onPrimary
-                    else -> scheme.onSurfaceVariant.copy(alpha = 0.5f)
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(bottom = 1.dp)
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(sendBackground)
-                        .clickable(enabled = canSend || sending) {
-                            if (sending) onStop() else if (canSend) onSend()
-                        },
-                    contentAlignment = Alignment.Center,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        imageVector = if (sending) Icons.Rounded.Stop else Icons.Filled.ArrowUpward,
-                        contentDescription = if (sending) "停止生成" else "发送",
-                        tint = sendTint,
-                        modifier = Modifier.size(21.dp),
-                    )
+                    Box {
+                        TextButton(
+                            onClick = { modeMenuExpanded = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = modeLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.primary,
+                                maxLines = 1,
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.ExpandMore,
+                                contentDescription = "切换对话模式",
+                                tint = scheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = modeMenuExpanded,
+                            onDismissRequest = { modeMenuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("普通对话") },
+                                onClick = { onSelectNormal(); modeMenuExpanded = false },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("联网 Agent") },
+                                onClick = { onSelectAgent(); modeMenuExpanded = false },
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Outlined.Psychology,
+                                            contentDescription = null,
+                                            tint = if (thinkingEnabled) scheme.primary else scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.width(9.dp))
+                                        Text("深度思考")
+                                        Spacer(Modifier.width(16.dp))
+                                        Text(
+                                            if (thinkingEnabled) "开启" else "关闭",
+                                            color = scheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                },
+                                enabled = !useAgent && !sending,
+                                onClick = { onToggleThinking(); modeMenuExpanded = false },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.weight(1f))
+
+                    if (draft.isBlank() && !sending) {
+                        DshSmallIconButton(
+                            icon = Icons.Outlined.Mic,
+                            contentDescription = "语音输入",
+                            onClick = onVoice,
+                            size = 36.dp,
+                            iconSize = 20.dp,
+                            tint = scheme.onSurface,
+                        )
+                    }
+
+                    val sendBackground = when {
+                        sending -> scheme.errorContainer
+                        canSend -> scheme.primary
+                        else -> scheme.surfaceContainerHighest
+                    }
+                    val sendTint = when {
+                        sending -> scheme.error
+                        canSend -> scheme.onPrimary
+                        else -> scheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(sendBackground)
+                            .clickable(enabled = canSend || sending) {
+                                if (sending) onStop() else if (canSend) onSend()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (sending) Icons.Rounded.Stop else Icons.Filled.ArrowUpward,
+                            contentDescription = if (sending) "停止生成" else "发送",
+                            tint = sendTint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }
@@ -396,7 +476,7 @@ internal fun DshMobileMessageItem(
                         .widthIn(max = 320.dp)
                         .background(
                             scheme.primaryContainer,
-                            RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 6.dp),
+                            SimpleChatBubbleOut,
                         )
                         .clickable { actionsVisible = !actionsVisible }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -450,7 +530,7 @@ internal fun DshMobileMessageItem(
                     MarkdownText(
                         markdown = message.content,
                         color = scheme.onSurface,
-                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
                     )
                 }
                 Row(
@@ -471,62 +551,27 @@ internal fun DshMobileMessageItem(
 
 @Composable
 internal fun DshMobileWelcomePane(
-    onSuggestion: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val suggestions = listOf(
-        "用一段话解释一下 Transformer 的注意力机制",
-        "帮我写一个 Kotlin 的防抖函数，带单元测试",
-        "把这段需求整理成任务清单：",
-    )
     Column(
-        modifier = modifier.padding(horizontal = 28.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = androidx.compose.material.icons.Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(28.dp),
-            )
-        }
+        Icon(
+            imageVector = Icons.Outlined.ChatBubbleOutline,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(44.dp),
+        )
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "开始新的对话",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            text = "一起对话，开始创作吧",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "DeepSeek",
-            style = MaterialTheme.typography.labelMedium.copy(fontFamily = us.zhixing.ai.ui.theme.DshMonoFamily),
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(26.dp))
-        suggestions.forEach { suggestion ->
-            Text(
-                text = suggestion,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(12.dp),
-                    )
-                    .clickable { onSuggestion(suggestion) }
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
-            )
-        }
     }
 }
 

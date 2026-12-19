@@ -151,7 +151,6 @@ internal fun DshWorkspaceScreen(
     var unauthorized by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
     var showOverflow by remember { mutableStateOf(false) }
-    var showModeMenu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
 
     val selectedConversation = conversations.firstOrNull { it.id == selectedId }
@@ -430,69 +429,13 @@ internal fun DshWorkspaceScreen(
                 topBar = {
                     TopAppBar(
                         title = {
-                            Box {
-                                Column(
-                                    modifier = Modifier
-                                        .widthIn(max = 250.dp)
-                                        .clickable { showModeMenu = true },
-                                    verticalArrangement = Arrangement.spacedBy(1.dp),
-                                ) {
-                                    Text(
-                                        selectedConversation?.title?.ifBlank { "新对话" } ?: "知行 AI",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            if (useAgent) "联网 Agent" else "DeepSeek · 普通对话",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1,
-                                        )
-                                        Icon(
-                                            imageVector = Icons.Outlined.ExpandMore,
-                                            contentDescription = "切换模式",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(15.dp),
-                                        )
-                                    }
-                                }
-                                DropdownMenu(expanded = showModeMenu, onDismissRequest = { showModeMenu = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text("普通对话") },
-                                        onClick = { useAgent = false; showModeMenu = false },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("联网 Agent") },
-                                        onClick = { useAgent = true; showModeMenu = false },
-                                    )
-                                    HorizontalDivider()
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    Icons.Outlined.Psychology,
-                                                    contentDescription = null,
-                                                    tint = if (thinkingEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Spacer(Modifier.width(9.dp))
-                                                Text("深度思考")
-                                                Spacer(Modifier.width(16.dp))
-                                                Text(
-                                                    if (thinkingEnabled) "开启" else "关闭",
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                )
-                                            }
-                                        },
-                                        enabled = !useAgent && !sending,
-                                        onClick = { thinkingEnabled = !thinkingEnabled; showModeMenu = false },
-                                    )
-                                }
-                            }
+                            Text(
+                                selectedConversation?.title?.ifBlank { "新对话" } ?: "知行 AI",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
                         navigationIcon = {
                             DshSmallIconButton(
@@ -500,8 +443,8 @@ internal fun DshWorkspaceScreen(
                                 contentDescription = "会话列表",
                                 onClick = { scope.launch { drawerState.open() } },
                                 enabled = !sending,
-                                size = 44.dp,
-                                iconSize = 22.dp,
+                                size = 48.dp,
+                                iconSize = 24.dp,
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         },
@@ -511,8 +454,8 @@ internal fun DshWorkspaceScreen(
                                     icon = Icons.Outlined.MoreVert,
                                     contentDescription = "更多操作",
                                     onClick = { showOverflow = true },
-                                    size = 44.dp,
-                                    iconSize = 22.dp,
+                                    size = 48.dp,
+                                    iconSize = 24.dp,
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
                                 DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
@@ -558,8 +501,8 @@ internal fun DshWorkspaceScreen(
                                 contentDescription = "新建对话",
                                 onClick = ::createNewConversation,
                                 enabled = !creating && !sending,
-                                size = 44.dp,
-                                iconSize = 23.dp,
+                                size = 48.dp,
+                                iconSize = 24.dp,
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         },
@@ -568,11 +511,19 @@ internal fun DshWorkspaceScreen(
                 },
                 bottomBar = {
                     Column(Modifier.navigationBarsPadding()) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         DshMobileComposer(
                             draft = draft,
                             onDraftChange = { draft = it },
                             useAgent = useAgent,
+                            thinkingEnabled = thinkingEnabled,
+                            modeLabel = when {
+                                useAgent -> "联网 Agent"
+                                thinkingEnabled -> "DeepSeek · 深度思考"
+                                else -> "DeepSeek · 普通对话"
+                            },
+                            onSelectNormal = { useAgent = false },
+                            onSelectAgent = { useAgent = true },
+                            onToggleThinking = { if (!useAgent && !sending) thinkingEnabled = !thinkingEnabled },
                             sending = sending,
                             onSend = ::startStreaming,
                             onStop = {
@@ -601,7 +552,6 @@ internal fun DshWorkspaceScreen(
                         }
                         messages.isEmpty() && !sending && pageError == null -> {
                             DshMobileWelcomePane(
-                                onSuggestion = { draft = it },
                                 modifier = Modifier.align(Alignment.Center),
                             )
                         }
@@ -609,7 +559,7 @@ internal fun DshWorkspaceScreen(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
                                 items(messages, key = { it.id }) { message ->
