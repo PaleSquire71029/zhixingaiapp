@@ -71,3 +71,21 @@
 - 设置页连接测试、返回转场和重新配对流程。
 
 CI 成功只证明自动化测试与构建通过，不代表上述目标设备项目已验收。
+
+
+## 0.5.1 视觉一致性修正（CI 已通过）
+
+用户展示 0.5.0 手机截图后认为默认 Material 控件观感过重。检查上游源码后，0.5.1 改为进一步移植 DSH 实际的定制实现：
+
+- `ZhixingDshTheme.kt`：上游 DSH 固定 Light 色板 / Typography，避免跟随 OEM Dynamic Color。
+- `DshCommon.kt`：上游 SmallIconButton、TypingDots、Pulse 动效的知行适配实现。
+- Composer：改用紧凑圆角输入区域、BasicTextField、圆形发送 / 停止按钮；知行模式以 capsule 扩展，替代 Material FilterChip。
+- Drawer：采用 DSH 的标题统计、设置快捷入口、新建按钮、条件搜索和 NavigationDrawerItem 布局。
+- Message：调整为 DSH 用户气泡、Assistant 直接阅读式正文、独立 reasoning 区和轻量复制动作。
+
+上游本身是 Jetpack Compose 原生项目，因此使用原生 Compose 并不是问题；关键是自定义色彩、组件尺寸、排版和交互实现要跟随上游，不能只套默认 Material 组件。
+
+验证：Android Client Run #50488932635 success（单元测试 / Debug APK / Artifact 上传）。Artifact ID 17309528415，16,708,558 bytes；链接：
+https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifacts/17309528415
+
+服务端 API 未变化；0.4.0 图形服务端兼容 0.5.1 客户端。目标手机视觉验收未完成。
