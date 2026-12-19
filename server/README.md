@@ -1,0 +1,40 @@
+# Android / Termux 测试服务端
+
+这是知行 AI 的第一个服务端运行目标。它使用标准 Python、FastAPI 和 SQLite，不依赖 Docker，也不要求 Root。
+
+## 在 Android 手机上启动
+
+1. 安装 Termux，并打开终端。
+2. 安装 Git 和 Python：pkg update && pkg install git python
+3. 克隆仓库：git clone https://github.com/PaleSquire71029/zhixingaiapp.git
+4. 进入服务端目录：cd zhixingaiapp/server
+5. 启动：bash scripts/start-termux.sh
+
+第一次启动会自动创建虚拟环境、安装依赖和 SQLite 数据库，并在终端显示一次性配对码。配对码有效期为 5 分钟，服务重启会生成新码。
+
+## 网络模式
+
+默认只监听 127.0.0.1:8765，适合 Android App 与 Termux 在同一台手机上测试。客户端地址填写 http://127.0.0.1:8765。
+
+需要让同一 Wi-Fi 下的其他设备访问时，启动前可设置 ZHIXING_HOST=0.0.0.0。这会扩大网络暴露面，只能在可信测试网络使用，并应保留设备配对认证；不要做路由器端口映射或公网暴露。当前 HTTP 仅用于开发测试，不能承载生产账号或敏感数据。
+
+## 当前接口
+
+- GET /healthz：公开健康检查。
+- GET /api/v1/server/info：服务能力与测试环境标识。
+- POST /api/v1/mobile/pair：一次性配对，返回设备令牌。
+- GET /api/v1/conversations：读取当前设备所属用户的会话。
+- POST /api/v1/conversations：创建测试会话。
+- GET /api/v1/conversations/{id}/messages：读取会话消息。
+- DELETE /api/v1/conversations/{id}：删除会话。
+
+除健康检查、服务信息和配对外，接口均要求 Authorization: Bearer 设备令牌。服务端只保存令牌 SHA-256 摘要；原始令牌只在配对响应中返回一次。
+
+## 测试
+
+在服务端目录执行：
+
+    python -m pip install -r requirements-dev.txt
+    python -m pytest -q
+
+当前阶段还没有接入 DeepSeek 聊天、Agent、ASR 或 TTS；这些会在基础配对与历史接口验收后添加。
