@@ -7,9 +7,13 @@
 - 仓库：`PaleSquire71029/zhixingaiapp`
 - 主分支：`main`（每次开始必须重新获取最新 HEAD）。
 - 当前产品：独立通用 AI / Agent / AI 语音 Android 应用。
-- 当前运行路线：Android 手机 Termux 服务端 + Android 原生客户端。
+- 当前运行路线：独立图形化 Android 服务端 App（开发中）+ Android 原生聊天客户端；Termux 是备用宿主。
 - Windows 7 64 位完整服务端：延期。
 - 学习功能：全部保留在原 `PaleSquire71029/zhixingapp` 项目，禁止迁入。
+
+## 当前唯一研发步骤：S-008 图形化 Android 服务端 App
+
+完整范围和验收终点见 `docs/SERVER_ANDROID_APP_DESIGN.md`。工程位于 `server-android/`，已经提交 Compose 控制台、Chaquopy Python 3.13、共享 FastAPI 源码、Android 前台服务、常驻通知、通知栏停止操作、本机端口与配对码显示、可选 CPU 唤醒锁，以及 Uvicorn bridge lifecycle integration test。Android Server App CI 正在执行；只有构建和 APK Artifact 上传通过后才记录 CI 完成。目标手机后台 / 通知 / 锁屏行为仍待安装验收。
 
 ## 已交付服务端
 
@@ -59,7 +63,7 @@
 
 **核心闭环真机验收通过（2026-12-19）：**用户确认 Termux 服务端启动、客户端连接、设备配对、会话 / 消息功能均正常；App 完全退出后重新打开，配对状态和历史也正常恢复。Termux 需要保持前台的体验不足以满足后台服务器用途。
 
-## 唯一下一步：S-008 独立图形化 Android 服务端 App
+## S-008 当前实施状态
 
 ### S-008 的唯一任务范围
 
@@ -75,4 +79,4 @@
 
 ## 新对话启动
 
-只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一研发待办是 S-008 图形化 Android 服务端 App。
+只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一研发待办是完成 S-008 图形化 Android 服务端 App 的 CI 与真机后台验收。
