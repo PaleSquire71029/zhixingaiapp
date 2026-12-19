@@ -8,7 +8,7 @@
 |---|---|---|
 | P0：项目基础 | 产品边界、Android / Termux 架构、开发协议、CI 建立 | 完成（S-001 至 S-005） |
 | P1：本地消息存储闭环 | 当前设备身份下能创建会话、写入 / 读取消息，Android 客户端可管理本地历史 | **代码、CI 与目标手机核心流程 / App 重启恢复均通过** |
-| P2：普通 AI 聊天 | Android 可与 DeepSeek 对话、流式显示、停止生成、历史可恢复 | 未开始 |
+| P2：普通 AI 聊天 | Android 可与 DeepSeek 对话、流式显示、停止生成、历史可恢复 | **S-009 实施中** |
 | P3：Agent 能力 | 有权限边界的工具调用、事件展示、取消和审批 | 未开始 |
 | P4：语音与 Pad | ASR / TTS 语音交互和 Pad 自适应布局 | 未开始 |
 | P5：稳定性与 Windows | Termux 真机稳定性、完整 Windows 服务端适配 | Windows 延后 |
@@ -29,18 +29,17 @@ S-007 CI 记录：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/5
 S-006 Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
 S-007 Termux Python 3.13 pure-Python dependency verification：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194
 
-## 当前唯一接续点：S-008 图形服务端 App 真机迁移 / 后台验收（代码与 CI 已完成）
+## 当前唯一接续点：S-009 — P2 普通 AI 聊天完整闭环
 
 S-007 的 Android 客户端和服务端 API 已完成 CI 与目标手机核心闭环验收。用户确认 Termux 启动、客户端连接、设备配对、会话 / 消息使用以及 App 完全退出后重新打开均正常。Termux 必须保持前台才能满足持续运行需求，因此开始 S-008。
 
-S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设计](SERVER_ANDROID_APP_DESIGN.md)。目标是新增独立 APK，将当前仓库 `server/app` 通过 Chaquopy 嵌入 Android App，使用前台服务托管 Uvicorn；提供控制台、启动 / 停止、运行状态、配对码、常驻通知，并明确电池 / 厂商后台限制。服务默认仅绑定 `127.0.0.1:8765`，不暴露公网。基础图形版 APK 已通过 run #50458407949。随后加入 Termux SQLite 导入：在图形服务停止状态选取导出文件，验证四张表与 integrity_check，替换前备份；导入操作在 IO 线程执行。含导入功能的最终 APK run #50458811790 已成功：Python bridge lifecycle test 1 passed in 0.41s；Gradle Build SUCCESSFUL；Artifact 29,406,315 bytes，2026-12-26 到期。旧 Termux 文件仍保留，验证前不要卸载 Termux。 现在只等待用户在手机导入旧数据库、启动图形服务、切换到聊天客户端及通知栏停止操作的实机验证。
-
+S-008 已关闭。用户在 2026-12-19 确认图形化服务端 App“可以用了”；最终 APK（含 Termux SQLite 导入）CI run #50458811790 成功，Artifact 29,406,315 bytes。用户未逐项描述锁屏、长时间运行、强制停止和厂商后台策略矩阵，因此这些极端边界不宣称已专项验证；这不阻塞进入 P2。
 
 S-008 最终 CI：Android Server App CI run #50458811790 success。Python bridge lifecycle test 1 passed；Gradle `:app:assembleDebug` successful；Artifact `zhixing-ai-server-debug-apk`，29,406,315 bytes，Artifact ID 17298505674，2026-12-26 到期。下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790
 
 ## 后续范围（暂不编号）
 
-- **P2 普通 AI 聊天：** 在图形化服务端配置 DeepSeek Key；实现普通聊天请求、SSE 增量返回、停止生成和 assistant 历史持久化。待 S-008 完成并验收后进入。
+- **P2 普通 AI 聊天（当前 S-009）：** 在图形化服务端安全配置 DeepSeek Key；实现普通聊天请求、SSE 增量返回、停止生成和 assistant 历史持久化。完整范围见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。
 - **P3 Agent：** 工具白名单、权限审批、事件恢复和取消。
 - **P4 语音与 Pad：** ASR / TTS、Pad 自适应布局。
 - **P5 稳定性与 Windows：** Termux 后台 / 电池策略，之后再适配 Windows 7 64 位服务端。
