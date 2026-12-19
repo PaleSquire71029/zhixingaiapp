@@ -36,6 +36,13 @@
 
 注意：测试 Mock 初版曾依赖 Android Kotlin JVM 测试环境不可见的 `com.sun.net.httpserver`，对应 CI 失败后已改用标准 `ServerSocket` Mock；最终 run #50452090812 成功。Actions runner 另有 Node.js 20 / setup-java v4 的弃用提醒，不影响此次成功结果。
 
+## Termux 设备验收阻塞修复（已提交，CI 待验证）
+
+- 用户实测 Termux / Python 3.13 / aarch64 安装旧依赖时，Pydantic 2 的 Rust `pydantic-core` 构建失败。
+- 已将 FastAPI 约束为 `>=0.115,<0.126`、Pydantic 固定为 `1.10.26`；请求模型改为 Pydantic v1 配置。
+- Termux 启动脚本设置 `SKIP_CYTHON=1` 并使用 `--no-binary=pydantic` 安装纯 Python 包，不需要用户安装 Rust。
+- Server Tests 工作流已改为 Python 3.13，并按相同纯 Python 安装路径运行；等待 CI 结果，不提前标记通过。
+
 ## 已实现但待真机验收
 
 - [ ] 在目标 Android 手机上安装 Termux 并实际启动服务。
