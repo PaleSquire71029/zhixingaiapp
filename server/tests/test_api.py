@@ -101,3 +101,19 @@ def test_history_survives_restart_and_is_user_scoped(tmp_path):
         )
         assert isolated.status_code == 200
         assert isolated.json()["items"] == []
+
+
+def test_pairing_locks_after_repeated_wrong_codes(tmp_path):
+    with make_client(tmp_path) as client:
+        for _ in range(8):
+            denied = client.post(
+                "/api/v1/mobile/pair",
+                json={"code": "000000", "device_name": "test-device"},
+            )
+            assert denied.status_code == 401
+
+        correct_but_locked = client.post(
+            "/api/v1/mobile/pair",
+            json={"code": "482913", "device_name": "test-device"},
+        )
+        assert correct_but_locked.status_code == 401
