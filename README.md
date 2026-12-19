@@ -4,7 +4,7 @@
 
 > 仓库：`PaleSquire71029/zhixingaiapp`  
 > 当前路线：Android 原生客户端 + 独立图形化 Android 服务端 App；Termux 作为备用启动路径，Windows 7 64 位完整服务端延后。  
-> 当前已完成：Termux 服务端基础 API 与测试、Android 原生客户端配对和会话 / 消息闭环；目标手机已确认配对、会话、消息及 App 重启恢复正常。S-008 图形化服务端已由用户确认可用；当前 S-009 的代码与 CI 已通过，唯一待办为真实 DeepSeek Key 的目标手机验收。
+> 当前已完成：S-009 普通 AI 聊天已由用户确认可用并关闭验收；S-010 首版只读联网 Agent 已实现服务端 SSE 接口和 Android 客户端入口，后端测试通过，客户端构建成功，服务端 APK 构建 / 真机 Agent 验收正在完成。
 
 ## 如何只凭仓库继续开发
 
@@ -44,7 +44,7 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 
 用户首次实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Android Termux 编译。仓库已切换到仍支持 Pydantic 1 的 FastAPI 版本范围，固定 Pydantic 1.10.26，并在启动脚本中启用纯 Python 安装。GitHub Actions Python 3.13.18 已使用相同纯 Python 安装路径成功构建 `pydantic-1.10.26-py3-none-any.whl`，12 项 API 测试通过；这仍不替代 Termux 真机验收。
 
-## 当前已验证结果（S-009）
+## S-009 历史验收与 S-010 当前交付
 
 - Server Tests：**19 passed, 1 warning**；覆盖 DeepSeek SSE、user / assistant 持久化、无 Key、错误脱敏、用户隔离、输入上限、部分回复保留、Key 不进入 SQLite。  
   [CI Run #50460448214](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460448214)
@@ -62,4 +62,15 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 / S-008 均已关闭。S-009 的代码与三类 CI 已通过，仍待真实 Key 的手机验收。**新版聊天客户端与图形服务端使用独立包名，与旧版并存；不要卸载旧版。新版服务端可导入 Termux 导出的 SQLite，但不会自动读取旧图形服务端 APK 的私有目录；旧版两 App 必须保留作为历史入口 / 回退。验收步骤见 `docs/NEXT_SESSION_HANDOFF.md`，设计见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 / S-008 / S-009 均已关闭。S-010 首版只读联网 Agent 已实现并通过服务端测试、Android 客户端 CI；当前唯一接续点是核实新版服务端 APK 构建结果并完成 S-010 真机体验。**新版聊天客户端与图形服务端使用独立包名，与旧版并存；不要卸载旧版。新版服务端可导入 Termux 导出的 SQLite，但不会自动读取旧图形服务端 APK 的私有目录；旧版两 App 必须保留作为历史入口 / 回退。验收步骤见 `docs/NEXT_SESSION_HANDOFF.md`，设计见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+
+
+### S-010 — 首版只读联网 Agent
+
+- 后端：新增 `POST /api/v1/conversations/{id}/agent/stream`，使用 DeepSeek Messages API、`deepseek-flash`、`deepseek_web_search` / `deepseek_read_url` 和高等级 safety check。
+- 客户端：会话输入区新增“Agent”按钮；检索阶段、增量回答与停止操作接入现有 SSE 流。
+- 安全范围：只读网页搜索 / 阅读；没有本地命令执行、任意代码、文件写入或第三方副作用工具；尚未实现本地 Tool Registry / 审批 / AgentRun 事件恢复。
+- Server Tests：**26 passed, 1 warning**；[Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836)。
+- Android Client CI：**success**，版本 0.3.0，Artifact ID 17300177903；[Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)。
+- Android Server App CI：包含同一份新服务端代码的构建正在最终核验；请以后续更新的本节记录为准。
+- 真实 DeepSeek API 请求与 Agent 真机体验尚未专项验收；CI provider 使用 Mock。
