@@ -246,3 +246,13 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 目标手机验收：等待 0.5.2 Artifact 与新截图。
 
 本轮只修正截图能直接证明的可见差异；不把所有底层 Compose / Material3 primitives 去掉，因为 DSH 上游本身也使用 Compose Material3 TopAppBar、DropdownMenu 等。重点在于完整复用上游的版式、尺寸、控件样式和布局结构。
+
+
+### 0.5.2 最终验证结果
+
+- [x] Android Client CI [Run #50494760698](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698) **success**。
+- [x] `:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传及 CI cleanup 全部通过。
+- [x] Artifact：`zhixing-ai-debug-apk`，ID `17312293348`，16,709,661 bytes；到期 `2026-12-26T13:46:43Z`。
+- [x] [下载 0.5.2 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348)。
+- [ ] 目标手机视觉验收尚未进行；需用户安装后提供新截图。
+- 首轮 #50494476555 因旧 `MainActivity.kt` 页面仍使用旧 Composer 参数失败；修复提交 `cd605a4881536a0f7e4f1e217d6570b4688d3cd7` 后，Run #50494760698 全部通过。
