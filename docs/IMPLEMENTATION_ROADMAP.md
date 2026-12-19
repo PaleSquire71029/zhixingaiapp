@@ -23,14 +23,14 @@
 | S-004 | 建立 Compose 客户端、连接 / 配对 UI、Keystore 令牌加密 | Android 源码已提交 |
 | S-005 | 修复 Maven 依赖限流并上传 Debug APK Artifact | Android CI success |
 | S-006 | 增加受保护的用户消息写入接口、32 KiB 限制与用户隔离校验 | **11 passed, 1 warning** |
-| S-007 | Android 会话列表 / CRUD、消息历史 / 写入、连接状态和 API Mock 测试 | **4 个 API Mock 测试通过；Debug APK 构建与上传成功** |
+| S-007 | Android 会话列表 / CRUD、消息历史 / 写入、连接状态和 API Mock 测试；Termux 依赖兼容修复 | **Android CI 通过；Termux Python 3.13 纯 Python 依赖 CI 待验证，真机待验收** |
 
 S-007 CI 记录：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812  
 S-006 Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
 
-## 当前唯一接续点：S-007 真机验收
+## 当前唯一接续点：S-007 Termux 启动恢复与真机验收
 
-S-007 的 Android 代码和自动化验证已完成，不再人为拆成更多研发编号。现在需要在目标 Android 手机上做一次真实端到端验收：
+S-007 的 Android 代码和原 Android CI 已完成。首次 Termux 实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Python 3.13 / aarch64 Android 环境编译；已将服务端切换为 FastAPI `<0.126` + Pydantic `1.10.26`，并在启动脚本中采用 `SKIP_CYTHON=1` + `--no-binary=pydantic`。Server Tests CI 已同步到 Python 3.13 和相同安装方式，需等本次 CI 通过后再在手机重试。无需重新克隆已有仓库，先执行 `cd ~/zhixingaiapp && git pull && cd server && bash scripts/start-termux.sh`。不新增研发编号。修复已由开发日志记录。通过启动并显示配对码后，再做一次真实端到端验收：
 
 1. 按 `docs/ANDROID_TERMUX_SERVER_QUICKSTART.md` 在手机 Termux 安装并启动服务，默认监听 `127.0.0.1:8765`。
 2. 从 Android CI Run #50452090812 下载 `zhixing-ai-debug-apk` Artifact 并安装。
