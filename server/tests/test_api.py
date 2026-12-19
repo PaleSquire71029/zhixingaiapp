@@ -322,6 +322,18 @@ def test_stream_chat_requires_server_side_api_key_and_does_not_save_message(tmp_
         ).json()["items"]
         assert history == []
 
+        # A different device must not learn whether a foreign conversation exists,
+        # even when the service has no configured provider key.
+        other_app = create_app(data_dir=tmp_path / "other", pairing_code="975310")
+        with TestClient(other_app) as other_client:
+            other_token = pair(other_client, "975310")
+            foreign = other_client.post(
+                f"/api/v1/conversations/{conversation['id']}/chat/stream",
+                headers={"Authorization": f"Bearer {other_token}"},
+                json={"content": "不能访问"},
+            )
+            assert foreign.status_code == 404
+
 
 def test_stream_chat_does_not_leak_provider_error_body_or_secret(tmp_path):
     secret = "mock-deepseek-secret"
