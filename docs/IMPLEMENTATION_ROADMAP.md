@@ -41,7 +41,7 @@
 
 - Server Tests：26 passed, 1 warning；[Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836)。
 - Android Client：success；[Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact ID `17300177903`。
-- Android Server App：success；[Run #50464975782](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782)，Artifact ID `17299913832`。
+- Android Server App：success；[Run #50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，Artifact ID `17301041185`。
 - 两个 APK 都是 0.3.0，包名保持 `us.zhixing.ai.next` / `us.zhixing.ai.server.next`，可升级 S-009 的 0.2.0 新版包。
 
 ## 当前唯一接续点
