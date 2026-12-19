@@ -7,23 +7,21 @@
 
 ## 当前版本
 
-0.3.0 已具备普通聊天和首版只读联网 Agent。普通聊天与托管联网搜索已由用户确认可用。当前搜索 / 网页读取仍由 DeepSeek 云端 Web Tools 执行，还不是手机本地搜索。
+**Android 客户端 0.5.0**：已将 DSH Mobile 的完整聊天工作区布局接入主流程，不再停留在上一次的 Markdown / Composer 局部组件移植。当前包括 DSH 风格顶栏、会话抽屉、搜索 / 新建 / 删除、欢迎页、阅读式消息列表、思考过程卡、Agent 活动卡、普通 / Agent 输入区和独立设置页。
+
+客户端只替换 UI；配对、Android Keystore 令牌、ServerApi、SSE、服务端 SQLite 历史与模型密钥边界均保持不变。升级只需安装 0.5.0 客户端，0.4.0 图形化服务端可继续使用，不需要重新配对。
 
 ## 当前唯一下一步
 
-**S-011 — DSH 风格响应式聊天工作区与会话侧栏。**
+**S-011 — 完整 DSH 工作区移植后的目标手机视觉验收。**
 
-本步只做 Android 客户端聊天 UI，不同时改服务端或 Agent 后端：
+- 检查主聊天工作区、侧栏抽屉、搜索、新建 / 删除和设置页。
+- 检查 Markdown / 表格 / 代码块、历史思考卡、普通聊天与联网 Agent、停止生成和键盘避让。
+- 若真机发现问题，按实际反馈修复；不再回到旧版自绘聊天布局继续叠加局部组件。
 
-- 宽屏 / 平板采用固定左侧会话栏，手机采用可呼出的抽屉侧栏。
-- 侧栏支持新建、搜索、切换、删除会话和连接设置。
-- 聊天页采用白色阅读区，用户消息浅蓝靠右，助手回答直接排版。
-- 输入区适配软键盘和系统导航栏；可在普通对话与现有 Agent 模式间切换。
-- 保留原有 SSE、停止生成、历史读取、设备配对和服务端 API。
+Android Client CI #50478998875 已通过：`:app:testDebugUnitTest`、`:app:assembleDebug` 和 APK Artifact 上传均成功。0.5.0 客户端 Artifact `zhixing-ai-debug-apk`，ID `17306127235`，16,692,490 bytes，保留至 2026-12-26 UTC。下载：[0.5.0 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235)。
 
-详细方案见 docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md。工具规划见 docs/LOCAL_AGENT_TOOLS_PLAN.md。服务端管理台另见 docs/SERVER_ANDROID_APP_DESIGN.md。
-
-本步代码已提交，Android CI #50472030329 已通过（单元测试、Debug APK 构建和 Artifact 上传成功）。APK Artifact：zhixing-ai-debug-apk，9,706,046 bytes，Artifact ID 17303188425，下载入口见 [Android CI](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50472030329)。目标手机视觉 / 键盘验收尚未完成。它不会被误记为完整 DSH 功能已交付：折叠思考、结构化工具活动、Markdown / LaTeX 和模型选择仍需后续实现。
+本步没有修改服务端 API。模型切换、附件上传、单条消息编辑 / 删除 / 重新生成、LaTeX 与真实 Token / 耗时统计仍受后端能力限制，因此未放置无效控件。
 
 ## 开发与交接
 
@@ -59,7 +57,7 @@
 - S-008：独立图形化 Android 服务端 App 已由用户确认可用。
 - S-009：DeepSeek 普通聊天、SSE 流式输出、停止生成和历史恢复已由用户确认可用。
 - S-010：首版只读联网 Agent 已实现；搜索执行仍在 DeepSeek 云端。
-- S-011：基于 DSH Mobile（MIT）移植原生聊天 UI；Markdown / 代码高亮 / 表格、Agent 活动卡、DSH 风格 Composer、真实 reasoning_content 流式 / 持久化链路均已通过 Server Tests、Android Client 和 Android Server App 三类 CI。0.4.0 双 APK 已产出；目标手机验收待完成。
+- S-011：完整 DSH 聊天工作区 UI 已接入 Android 客户端主流程；真实 reasoning_content 链路与 UI 已通过 CI。0.5.0 客户端 CI #50478998875 通过，目标手机视觉验收待完成。
 
 S-010 CI：
 - Server Tests #50465966687
@@ -77,8 +75,14 @@ S-010 CI：
 聊天界面适配记录：docs/DSH_MOBILE_UI_INTEGRATION.md；第三方开源许可：docs/THIRD_PARTY_NOTICES.md。
 
 
-### 0.4.0 Android APK（需配套升级）
+### 历史版本：0.4.0 Android APK（当时需配套升级）
 
 - 客户端：<https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476175297/artifacts/17304774247>
 - 图形化服务端：<https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033046/artifacts/17305111658>
 - 下载 ZIP 并解压 app-debug.apk；两个 Artifact 保留至 2026-12-26 UTC。服务端升级会自动迁移 SQLite，不需要重新配对。
+
+
+### 当前客户端：0.5.0
+
+- 客户端：[Android CI #50478998875 / Artifact 17306127235](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235)，16,692,490 bytes。
+- 仅更新客户端即可；已配对的 0.4.0 图形化服务端无需升级，既有令牌与服务端 SQLite 历史不变。
