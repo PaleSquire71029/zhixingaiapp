@@ -63,7 +63,7 @@
 
 ### 本次 Termux 安装失败的已提交修复
 
-用户实际环境为 Termux / Python 3.13 / aarch64。旧依赖选择 Pydantic 2，导致 pip 编译 Rust `pydantic-core` 失败。当前 `main` 已改用 FastAPI `<0.126` + Pydantic `1.10.26`，请求模型已适配 Pydantic v1；启动脚本使用 `SKIP_CYTHON=1` 和 `--no-binary=pydantic`，避免本机编译原生扩展。CI 已调整为 Python 3.13 并使用相同安装路径，最终运行结果需以本记录后续补录为准。
+用户实际环境为 Termux / Python 3.13 / aarch64。旧依赖选择 Pydantic 2，导致 pip 编译 Rust `pydantic-core` 失败。当前 `main` 已改用 FastAPI `<0.126` + Pydantic `1.10.26`，请求模型已适配 Pydantic v1；启动脚本使用 `SKIP_CYTHON=1` 和 `--no-binary=pydantic`，避免本机编译原生扩展。Server Tests run #50456189194 已通过：GitHub Actions Python 3.13.18 使用相同安装方式成功生成 `pydantic-1.10.26-py3-none-any.whl`，未编译 Rust / Cython 原生扩展；API 测试 12 passed, 1 warning。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194。该 CI 验证依赖安装路径和 API 行为，不等同 Android Termux 真机验收。
 
 用户已有克隆目录 `~/zhixingaiapp`，无需重新 clone。先执行：
 
