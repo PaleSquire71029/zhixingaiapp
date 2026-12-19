@@ -20,7 +20,13 @@ _pairing_code: str | None = None
 _lock = threading.RLock()
 
 
-def start(host: str, port: int, data_dir: str) -> str:
+def start(
+    host: str,
+    port: int,
+    data_dir: str,
+    deepseek_api_key: str = "",
+    deepseek_model: str = "deepseek-flash",
+) -> str:
     """Start Uvicorn and return the one-time pairing code after bind succeeds."""
     global _server, _thread, _app, _pairing_code
 
@@ -39,7 +45,11 @@ def start(host: str, port: int, data_dir: str) -> str:
         from app.main import create_app
         import uvicorn
 
-        _app = create_app(data_dir=target)
+        _app = create_app(
+            data_dir=target,
+            deepseek_api_key=deepseek_api_key,
+            deepseek_model=deepseek_model,
+        )
         _pairing_code = str(_app.state.pairing.code)
         config = uvicorn.Config(
             _app,
