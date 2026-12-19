@@ -18,7 +18,8 @@ if [ ! -d .venv ]; then
 fi
 
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements.txt
+# Pydantic v1 is pure Python; avoid Cython/native compilation on Android.
+SKIP_CYTHON=1 .venv/bin/python -m pip install --no-binary=pydantic -r requirements.txt
 
 export ZHIXING_DATA_DIR="${ZHIXING_DATA_DIR:-$HOME/.zhixingai-server}"
 export ZHIXING_HOST="${ZHIXING_HOST:-127.0.0.1}"
