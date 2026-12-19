@@ -75,3 +75,17 @@
 - 真机验收：未进行；Artifact 构建成功不等于 APK 已在手机安装 / 运行。
 - 遗留问题：当前 APK 仅有配对入口；需完成 Termux 启动与同机配对真机验收。
 - 下一步：S-006。
+
+
+### S-006 — 增加受保护的会话消息写入 API
+
+- 日期：2026-12-19
+- 目标：补齐消息表只有读取、没有写入接口的问题，为 Android 客户端后续本地消息历史提供基础。
+- 修改文件：`server/app/storage.py`、`server/app/main.py`、`server/tests/test_api.py`；接口契约同步至 `docs/MOBILE_BACKEND_INTEGRATION.md`、`docs/LAN_TEST_SERVER_PLAN.md` 和 `server/README.md`。
+- 实现：新增 `POST /api/v1/conversations/{conversation_id}/messages`；必须携带 Bearer 设备令牌；请求只接受 `content` 字段，服务端固定写入 `role=user`；拒绝空白内容，单条内容上限 32 KiB UTF-8；会话不存在或不属于当前用户统一返回 404；写入时更新会话 `updated_at`。
+- 安全边界：请求模型禁止额外字段，客户端不能自行传入 `role=assistant` 或 system；仓储层按 user_id 在同一 SQLite 事务中更新会话并写入消息。
+- 验证：GitHub Actions Server Tests #50447455363 成功，**11 passed, 1 warning in 0.62s**。新增测试覆盖写入并回读、未认证拒绝、跨用户拒绝、空白文本 / 伪造角色拒绝、超过 32 KiB 的 UTF-8 内容拒绝。运行链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
+- 警告：Starlette TestClient 对当前 httpx 用法的弃用提示；不影响测试通过，后续维护测试依赖时再单独处理。
+- 真机验收：未进行；未在目标手机启动 Termux，也未将客户端连接到本接口。
+- 遗留问题：Android 客户端尚未接入会话和消息接口；当前没有 assistant 消息生成，不能称为完整 AI 聊天。
+- 下一步：S-007 — Android 客户端本地会话与消息闭环（范围和验收标准见 `docs/NEXT_SESSION_HANDOFF.md`）。
