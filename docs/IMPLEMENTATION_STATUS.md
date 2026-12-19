@@ -56,7 +56,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 **S-007 核心闭环真机验收通过。**服务离线 / 无效令牌 UI 和长时间后台稳定性未纳入本次核心验收，后续按实际需求处理。用户发现 Termux 需保持前台才能满足持续后台服务器的使用目标，因此当前接续点转为 S-008 图形化服务端 App。
 
-## S-008 图形化 Android 服务端 App（代码与最终 APK CI 通过，真机待验收）
+## S-008 图形化 Android 服务端 App（代码、CI 与用户可用性确认通过）
 
 已提交的工程与实现：
 - [x] 独立 Gradle 工程 `server-android/`，applicationId 为 `us.zhixing.ai.server`。
@@ -68,11 +68,12 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Python bridge lifecycle integration test：验证 Uvicorn 启动、健康检查、SQLite 创建和优雅停止。
 - [x] CI 已通过共享依赖安装、Pydantic 纯 Python wheel 生成、Python 语法检查和 Uvicorn 生命周期测试。
 - [x] Android Server App Gradle 构建通过并上传独立 APK Artifact：最终包含数据库导入 UI 的 run #50458811790 success，Artifact 29,406,315 bytes。
-- [ ] 目标手机安装后验证切后台、通知栏停止、锁屏表现和现有聊天客户端连接。
+- [x] 用户在目标手机确认图形化服务端 App 已可正常使用。
+- [ ] 锁屏、长时间运行、强制停止、重启及厂商电池管控的专项边界测试未逐项完成；不作为当前继续开发 P2 的阻塞项。
 
 最终 CI：Android Server App CI run #50458811790 success；Pydantic 纯 Python wheel / Python syntax 检查通过；Python bridge lifecycle test 1 passed in 0.41s；Gradle Build SUCCESSFUL；Artifact `zhixing-ai-server-debug-apk` 29,406,315 bytes，Artifact ID 17298505674，2026-12-26 到期。`:app:testDebugUnitTest` 显示 NO-SOURCE（当前无 Kotlin 单元测试）；Python bridge 集成测试已实际执行。详见 [CI 与下载](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790)。
 
-设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。图形版使用独立私有 SQLite，但现在提供手动导入 Termux 数据库的功能；停止 Termux 后导出数据库、在图形版停止状态导入，可保留原设备令牌摘要和聊天历史，不需要重新配对。含导入功能的最终 APK 已通过 CI；当前只剩用户真机迁移 / 后台验收。
+设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。图形版使用独立私有 SQLite，但现在提供手动导入 Termux 数据库的功能；停止 Termux 后导出数据库、在图形版停止状态导入，可保留原设备令牌摘要和聊天历史，不需要重新配对。含导入功能的最终 APK 已通过 CI；用户已确认图形化服务端可用。用户未逐项描述极端后台情形的测试结果，仍按 Android 系统和厂商可能中断服务的边界处理。
 
 ## 尚未实现
 
@@ -85,8 +86,9 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 ## 当前唯一接续点
 
-**S-007 核心闭环已完成真机验收。**S-008 代码与最终 APK CI 已完成；当前唯一接续点是目标手机上的数据库迁移 / 后台运行验收。
+**S-008 已关闭：**代码、CI、最终 APK 与用户“可以用了”的真机可用性确认均已记录。
 
+**当前唯一研发步骤：S-009 — P2 普通 AI 聊天完整闭环。**设计与验收标准见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。
 ## 维护规则
 
 每次只执行一个有限、可验收的交付步骤，不人为制造连续微任务。完成后必须先追加 `docs/DEVELOPMENT_LOG.md`，再更新本文件、`docs/IMPLEMENTATION_ROADMAP.md` 和 `docs/NEXT_SESSION_HANDOFF.md`。详细规则见 `docs/DEVELOPMENT_PROTOCOL.md`。
