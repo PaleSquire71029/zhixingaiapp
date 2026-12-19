@@ -17,13 +17,22 @@
     cd zhixingaiapp/server
     bash scripts/start-termux.sh
 
-脚本会创建 Python 虚拟环境、安装 FastAPI / Uvicorn 并启动服务。首次启动时终端会打印一次性配对码，有效期 5 分钟。
+脚本会创建 Python 虚拟环境，并以纯 Python 模式安装兼容 Termux 的依赖后启动服务。当前依赖锁定在 FastAPI 0.115–0.125 与 Pydantic 1.10.26；启动时会设置 `SKIP_CYTHON=1` 并对 Pydantic 使用 `--no-binary`，避免构建 Rust `pydantic-core` 或 Cython 原生扩展。不要在 Termux 中手动升级到 Pydantic 2。首次启动时终端会打印一次性配对码，有效期 5 分钟。
 
 默认监听 127.0.0.1:8765，因此同一台手机上的 Android 客户端可使用：
 
     http://127.0.0.1:8765
 
 如果要让其他设备连接，需明确设置 ZHIXING_HOST=0.0.0.0，并限制在可信 Wi-Fi 内使用；不能将它暴露到公网。
+
+若此前运行旧版脚本时依赖安装失败，先回到仓库根目录拉取修复：
+
+    cd ~/zhixingaiapp
+    git pull
+    cd server
+    bash scripts/start-termux.sh
+
+脚本会复用现有 `.venv` 并按新依赖约束安装；不需要重新克隆仓库。
 
 ## 3. 客户端配对
 
