@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.markdown.MarkdownText
 import us.zhixing.ai.ui.components.DshModeCapsule
+import us.zhixing.ai.ui.components.DshSmallIconButton
+import us.zhixing.ai.ui.components.DshTypingDots
 
 private val DshUserBubble = Color(0xFFEAF0FF)
 private val DshBorder = Color(0xFFE6EAF1)
@@ -72,37 +74,36 @@ internal fun DshChatMessageRow(
 ) {
     val isUser = message.role.equals("user", ignoreCase = true)
     if (isUser) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.End,
-        ) {
-            Surface(
-                modifier = Modifier.widthIn(max = 360.dp),
-                color = DshUserBubble,
-                shape = RoundedCornerShape(
-                    topStart = 22.dp,
-                    topEnd = 22.dp,
-                    bottomStart = 22.dp,
-                    bottomEnd = 7.dp,
-                ),
-            ) {
-                SelectionContainer {
-                    Text(
-                        text = message.content,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
-                    )
+        var actionsVisible by remember(message.id) { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+            if (message.content.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.widthIn(max = 320.dp).clickable { actionsVisible = !actionsVisible },
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp),
+                ) {
+                    SelectionContainer {
+                        Text(
+                            message.content,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                 }
+            }
+            if (actionsVisible) {
+                DshSmallIconButton(
+                    icon = Icons.Outlined.ContentCopy,
+                    contentDescription = "复制消息",
+                    onClick = { onCopy(message.content); actionsVisible = false },
+                    size = 32.dp,
+                    iconSize = 17.dp,
+                )
             }
         }
     } else {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateContentSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (message.reasoning.isNotBlank()) {
                 DshReasoningBlock(
                     reasoning = message.reasoning,
@@ -110,51 +111,24 @@ internal fun DshChatMessageRow(
                     hasAnswer = message.content.isNotBlank(),
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.size(27.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+            if (message.content.isNotBlank()) {
+                SelectionContainer {
+                    MarkdownText(
+                        markdown = message.content,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                        onCopyCode = onCopy,
+                    )
                 }
-                Spacer(Modifier.width(9.dp))
-                Text(
-                    text = "知行 AI",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            SelectionContainer {
-                MarkdownText(
-                    markdown = message.content,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
-                    onCopyCode = onCopy,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = { onCopy(message.content) },
-                    modifier = Modifier.size(34.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 1.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                    DshSmallIconButton(
+                        icon = Icons.Outlined.ContentCopy,
                         contentDescription = "复制回复",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp),
+                        onClick = { onCopy(message.content) },
                     )
                 }
             }
@@ -177,8 +151,8 @@ internal fun DshReasoningBlock(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFF7F8FC), RoundedCornerShape(14.dp))
-            .border(1.dp, DshBorder, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
             .animateContentSize(),
     ) {
         Row(
@@ -328,54 +302,28 @@ internal fun DshStreamingAssistantRow(
     reasoning: String,
     onCopy: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.size(27.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
+    Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (reasoning.isNotBlank()) {
+            DshReasoningBlock(reasoning = reasoning, streaming = true, hasAnswer = content.isNotBlank())
+        }
+        if (content.isBlank()) {
+            if (reasoning.isBlank()) {
+                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DshTypingDots()
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "正在连接…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            Spacer(Modifier.width(9.dp))
-            Text(
-                text = "知行 AI",
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "生成中",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        if (reasoning.isNotBlank()) {
-            DshReasoningBlock(
-                reasoning = reasoning,
-                streaming = true,
-                hasAnswer = content.isNotBlank(),
-            )
-        }
-        if (content.isBlank()) {
-            if (reasoning.isBlank()) DshTypingIndicator()
         } else {
             SelectionContainer {
                 MarkdownText(
                     markdown = content,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
                     onCopyCode = onCopy,
                 )
             }
