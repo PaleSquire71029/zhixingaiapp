@@ -716,7 +716,7 @@ private fun ConversationDetailScreen(
     var streamingContent by remember { mutableStateOf("") }
     var stopRequested by remember { mutableStateOf(false) }
     var userMessageAccepted by remember { mutableStateOf(false) }
-    var agentStatus by remember { mutableStateOf<String?>(null) }
+    var agentSteps by remember { mutableStateOf<List<String>>(emptyList()) }
     var useAgent by remember { mutableStateOf(false) }
 
     suspend fun reloadMessages() {
@@ -749,7 +749,7 @@ private fun ConversationDetailScreen(
         error = null
         unauthorized = false
         streamingContent = ""
-        agentStatus = if (useAgent) "正在准备联网 Agent…" else null
+        agentSteps = if (useAgent) listOf("正在准备联网 Agent…") else emptyList()
         sending = true
         stopRequested = false
         userMessageAccepted = false
@@ -770,7 +770,11 @@ private fun ConversationDetailScreen(
             }
 
             override fun onStatus(status: String) {
-                scope.launch { agentStatus = status }
+                scope.launch {
+                    if (agentSteps.lastOrNull() != status) {
+                        agentSteps = (agentSteps + status).takeLast(8)
+                    }
+                }
             }
 
             override fun onCompleted(message: ChatMessage?) {
@@ -778,7 +782,6 @@ private fun ConversationDetailScreen(
                     sending = false
                     streamCall = null
                     streamingContent = ""
-                    agentStatus = null
                     reloadMessages()
                 }
             }
@@ -788,7 +791,6 @@ private fun ConversationDetailScreen(
                     sending = false
                     streamCall = null
                     streamingContent = ""
-                    agentStatus = null
                     if (stopRequested) {
                         error = null
                         delay(250)
@@ -862,12 +864,33 @@ private fun ConversationDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp)
                 ) {
-                    items(messages, key = { it.id }) { message ->
-                        ChatMessageRow(message)
+                    val latestAssistantId = messages.lastOrNull { it.role == "assistant" }?.id
+                    messages.forEach { message ->
+                        if (message.id == latestAssistantId && agentSteps.isNotEmpty()) {
+                            item(key = "agent-activity") {
+                                DshAgentActivityCard(steps = agentSteps, running = sending)
+                            }
+                        }
+                        item(key = message.id) {
+                            DshChatMessageRow(message) { copied ->
+                                clipboardManager.setText(
+                                    androidx.compose.ui.text.AnnotatedString(copied)
+                                )
+                            }
+                        }
+                    }
+                    if (agentSteps.isNotEmpty() && latestAssistantId == null) {
+                        item(key = "agent-activity") {
+                            DshAgentActivityCard(steps = agentSteps, running = sending)
+                        }
                     }
                     if (sending) {
                         item(key = "streaming-assistant") {
-                            StreamingAssistantRow(status = agentStatus, content = streamingContent)
+                            DshStreamingAssistantRow(content = streamingContent) { copied ->
+                                clipboardManager.setText(
+                                    androidx.compose.ui.text.AnnotatedString(copied)
+                                )
+                            }
                         }
                     }
                 }
@@ -894,7 +917,7 @@ private fun ConversationDetailScreen(
             }
         }
 
-        Composer(
+        DshComposer(
             draft = draft,
             onDraftChange = { draft = it },
             useAgent = useAgent,
