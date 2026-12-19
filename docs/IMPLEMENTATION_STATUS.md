@@ -214,3 +214,19 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - 客户端版本升至 0.5.1 / versionCode 6；服务端 API、配对、SQLite、SSE 均未修改。
 
 验证：Android CI Run #50488598955 正在执行 `:app:testDebugUnitTest` 与 `:app:assembleDebug`，当前尚未完成；Artifact 尚未上传。本轮不把代码提交视为构建成功，不提供 0.5.1 下载链接。
+
+
+## 0.5.1 DSH 视觉一致性修正 — CI 已通过，真机验收待完成
+
+对 0.5.0 真机截图的复核确认：旧实现虽然换了工作区结构，但关键控件仍是默认 Material 3 外观。上游 DSH Mobile 本身是 Compose 原生应用；本轮改为适配其真实的固定主题与自定义组件，而不是改为 WebView。
+
+- [x] 固定 DSH Light 色板、Typography、状态栏 / 导航栏样式（`ui/theme/ZhixingDshTheme.kt`）。
+- [x] 紧凑图标按钮、模式 capsule、打字点 / 呼吸动效（`ui/components/DshCommon.kt`）。
+- [x] Composer 改为紧凑 BasicTextField 输入面板和圆形发送 / 停止按钮；普通 / Agent / 深度思考改用自定义 capsule，默认 Material FilterChip 已从主 Composer 移除。
+- [x] 顶栏按钮、会话抽屉、欢迎页、消息正文、用户气泡和 reasoning 卡按 DSH 上游对应组件调整。
+- [x] 客户端升至 0.5.1 / versionCode 6；服务端未修改，0.4.0 服务端继续兼容。
+- [x] Android Client CI Run #50488932635 **success**：`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传成功。
+- [x] Artifact：`zhixing-ai-debug-apk`，ID `17309528415`，16,708,558 bytes；到期 `2026-12-26T12:45:54Z`。
+- [ ] 目标手机验收：主页面真实视觉、Composer 高度、模式切换、抽屉、键盘避让、消息与 reasoning 样式。
+
+首轮 CI #50488598955 曾因 `DshChatComponents.kt` 漏导入 `androidx.compose.ui.draw.clip` 失败；补齐 import 的提交 `7864a74f2555f2c631632014570d37a840e41192` 后，Run #50488932635 完整通过。不可把首轮失败误记为成功。
