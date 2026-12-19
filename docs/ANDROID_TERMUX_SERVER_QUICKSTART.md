@@ -40,6 +40,15 @@
 
 脚本会复用现有 `.venv` 并按新依赖约束安装；不需要重新克隆仓库。
 
+## 从 Termux 迁移旧历史到图形服务端
+
+如需保留当前 Termux 中的设备配对、会话与消息，先在 Termux 服务所在终端按 Ctrl+C 停止服务，再执行：
+
+    termux-setup-storage
+    cp ~/.zhixingai-server/zhixingai.sqlite3 ~/storage/shared/Download/zhixingai.sqlite3
+
+打开“知行 AI 服务端”，保持服务停止，点“选择 Termux 数据库并导入”，从 Download / 下载目录选择该文件。图形 App 会校验数据表和 SQLite 完整性再导入；之后启动新服务，现有聊天客户端可保留旧令牌和历史，无需重新配对。旧数据库文件仍在 Downloads 与 Termux 私有目录中，确认新 App 正常前不要卸载 Termux。
+
 ## 3. 客户端配对
 
 安装 Android Debug APK 后，打开知行 AI，在服务地址填写上面的本机地址，点“测试连接”，再输入 Termux 输出的一次性配对码，完成配对。
