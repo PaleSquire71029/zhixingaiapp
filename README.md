@@ -4,7 +4,7 @@
 
 > 仓库：`PaleSquire71029/zhixingaiapp`  
 > 当前路线：Android 原生客户端 + 独立图形化 Android 服务端 App；Termux 作为备用启动路径，Windows 7 64 位完整服务端延后。  
-> 当前已完成：Termux 服务端基础 API 与测试、Android 原生客户端配对和会话 / 消息闭环；目标手机已确认配对、会话、消息及 App 重启恢复正常。S-008 图形化服务端已由用户确认可用；当前开发 S-009 普通 AI 聊天。
+> 当前已完成：Termux 服务端基础 API 与测试、Android 原生客户端配对和会话 / 消息闭环；目标手机已确认配对、会话、消息及 App 重启恢复正常。S-008 图形化服务端已由用户确认可用；当前 S-009 的代码与 CI 已通过，唯一待办为真实 DeepSeek Key 的目标手机验收。
 
 ## 如何只凭仓库继续开发
 
@@ -44,13 +44,15 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 
 用户首次实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Android Termux 编译。仓库已切换到仍支持 Pydantic 1 的 FastAPI 版本范围，固定 Pydantic 1.10.26，并在启动脚本中启用纯 Python 安装。GitHub Actions Python 3.13.18 已使用相同纯 Python 安装路径成功构建 `pydantic-1.10.26-py3-none-any.whl`，12 项 API 测试通过；这仍不替代 Termux 真机验收。
 
-## 当前已验证结果
+## 当前已验证结果（S-009）
 
-- Server Tests：**12 passed, 1 warning**，Python 3.13 纯 Python 安装路径通过，覆盖消息写入、权限隔离和 UTF-8 长度限制。  
-  [CI Run #50456189194](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194)
-- Android CI：4 个 API Mock 单元测试、Debug APK 构建和 Artifact 上传全部成功；APK 9,119,841 bytes，保留 7 天。  
-  [CI Run #50452090812](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812)
-- S-007 核心真机流程已通过：Termux 启动、连接、配对、会话 / 消息操作、App 重启恢复。S-008 图形化服务端 APK 已通过 CI，含 Termux SQLite 导入，目标手机后台验证待做。
+- Server Tests：**19 passed, 1 warning**；覆盖 DeepSeek SSE、user / assistant 持久化、无 Key、错误脱敏、用户隔离、输入上限、部分回复保留、Key 不进入 SQLite。  
+  [CI Run #50460448214](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460448214)
+- Android Client CI：单元测试与 Debug APK 构建成功，含 SSE 客户端测试；新版 APK 9,675,788 bytes，Artifact ID 17298244738，包名 `us.zhixing.ai.next`。  
+  [CI Run #50460853066](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460853066)
+- Android Server App CI：Python bridge、Gradle 构建和 APK 上传成功；新版 APK 29,866,669 bytes，Artifact ID 17297884467，包名 `us.zhixing.ai.server.next`。  
+  [CI Run #50460877658](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460877658)
+- S-007 核心真机流程已通过；S-008 图形服务端已获用户确认可用。S-009 代码和 CI 已完成，但真实 DeepSeek Key / 流式回复 / 停止生成仍待目标手机验收。
 
 ## 代码目录
 
@@ -60,4 +62,4 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 的最终 APK（含 Termux SQLite 导入）已通过 CI，用户确认可用。S-009 正在完成 DeepSeek 普通文本流式聊天，CI 会生成新版并存安装的聊天客户端和服务端 APK。为避免旧版数据与令牌丢失，不要卸载旧 App；新版服务器导入 Termux 数据库，旧聊天客户端保留为历史入口。范围见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 / S-008 均已关闭。S-009 的代码与三类 CI 已通过，仍待真实 Key 的手机验收。**新版聊天客户端与图形服务端使用独立包名，与旧版并存；不要卸载旧版。新版服务端可导入 Termux 导出的 SQLite，但不会自动读取旧图形服务端 APK 的私有目录；旧版两 App 必须保留作为历史入口 / 回退。验收步骤见 `docs/NEXT_SESSION_HANDOFF.md`，设计见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
