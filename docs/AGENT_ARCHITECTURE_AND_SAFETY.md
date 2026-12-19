@@ -1,6 +1,6 @@
 # Agent 架构与安全设计
 
-> 日期：2026-12-19；S-010 首版只读联网模式已实现；本文件其余自有 Agent Runtime、工具注册 / 审批、持久化与恢复设计仍属后续架构。
+> 日期：2026-12-19；S-010 provider-managed 只读联网模式已实现并由用户确认可用；S-011 本地搜索工具 / 白色 UI 正在规划；自有 Agent Runtime 其余设计仍属后续架构。
 
 ## S-010 已交付能力与边界
 
@@ -8,13 +8,26 @@
 
 这不是本地 Agent Runtime。DeepSeek 官方说明托管 Web Tools 是面向 Chatbot 的对话工具；通用自有 Agent 应使用单独的 Search / Fetch API。URL 阅读只解析最新 user message 中最多前 10 个不同 URL。当前不具备自有 Tool Registry、AgentRun / Step 记录、用户审批、断线恢复、文件读写、Shell 或任意代码执行。网页结果仍是不可信数据，不能覆盖 system prompt。
 
-S-010 测试：Server Tests 26 passed, 1 warning；Android Client CI success；Android Server App CI success。真实联网请求和手机体验仍待用户验收，详见 `docs/NEXT_SESSION_HANDOFF.md`。
+S-010：Server Tests 26 passed, 1 warning；Android Client / Android Server App CI success。用户确认当前联网搜索可以用，但搜索 / 抓取由 DeepSeek 托管执行；这不等于本地搜索引擎已实现。下一步按 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md` 验证 Android 本地引擎候选。
+
+## S-011 目标架构：手机本地搜索工具
+
+S-010 现状与 S-011 目标必须区分：
+
+- S-010 使用 DeepSeek provider-managed `deepseek_web_search` / `deepseek_read_url`；搜索与 URL 读取由 DeepSeek 服务端执行。
+- S-011 目标是让搜索引擎、网页读取、来源清洗和工具预算运行在用户自己的 Android 图形化服务端 App 中。DeepSeek 只做模型推理与 function tool selection。
+- 优先验证 RustXNG 本地元搜索引擎，目标只绑定 loopback；其 Standard profile 使用公共 API / RSS / JSON 来源，不要求单独 provider API Key。Android ARM64 构建和运行仍未验证。
+- RustXNG 是 AGPL-3.0-or-later，合入前必须审核许可证、NOTICE、上游归属和源码提供义务。
+- 若 S-011 通过，DeepSeek function tool schema 提供 `web_search` / `web_fetch`；模型返回工具调用后由服务端白名单调度器执行本地函数，再把限长、已清洗的结果以 tool message 回传模型。
+- 外网搜索仍会访问搜索来源和网页；“本地”是工具宿主在手机，不代表离线或自带全网索引。
+
+S-011 完整验证条件、回退原则与白色 UI 方向见 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md`。
 
 ## 1. 部署形态
 
-Android App 通过局域网连接用户启动的测试服务。服务端包含 API / Worker 兼容层、会话与历史存储、Agent Runtime、工具注册表和 DeepSeek API Adapter。
+Android App 目前连接同机图形化服务端的 loopback API；未来跨设备访问须另行设计可信 LAN / TLS。服务端包含 API / Worker 兼容层、会话与历史存储、Agent Runtime、工具注册表、本地搜索适配器和 DeepSeek API Adapter。
 
-Agent 运行在 LAN 主机进程中；手机不负责 Agent 编排，也不执行模型返回的代码。DeepSeek 官方模型 API 是云端推理服务，因此此架构是“本地部署 Agent + 云端模型”，不是完全离线 AI。
+Agent 编排和本地工具运行在 Android 手机服务端进程体系内；DeepSeek 模型推理仍调用云端官方 API。因此目标架构是“手机本地 Agent / 搜索工具 + 云端模型”，不是完全离线 AI。
 
 ## 2. 开源框架选择
 
