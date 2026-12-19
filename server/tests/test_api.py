@@ -510,3 +510,188 @@ def test_stream_chat_persists_partial_reply_when_upstream_ends_early(tmp_path):
         ).json()["items"]
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert history[-1]["content"] == "部分回答"
+
+
+
+def test_agent_stream_uses_read_only_web_tools_and_persists_citations(tmp_path):
+    provider_requests = []
+    secret = "mock-agent-secret"
+    source_url = "https://example.com/reference"
+
+    def provider(request):
+        provider_requests.append(request)
+        stream = (
+            'event: content_block_start\\n'
+            'data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"tool-1","name":"deepseek_web_search","input":{"action":"search","queries":["测试主题"]}}}\\n\\n'
+            'event: content_block_start\\n'
+            'data: {"type":"content_block_start","index":1,"content_block":{"type":"web_search_tool_result","content":[{"url":"https://example.com/result"}]}}\\n\\n'
+            'event: content_block_delta\\n'
+            'data: {"type":"content_block_delta","index":2,"delta":{"type":"text_delta","text":"已检索并整理。"}}\\n\\n'
+            'event: content_block_delta\\n'
+            'data: {"type":"content_block_delta","index":2,"delta":{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"'
+            + source_url
+            + '","title":"参考来源"}}}\\n\\n'
+            'event: message_stop\\n'
+            'data: {"type":"message_stop"}\\n\\n'
+        )
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=stream.encode("utf-8"),
+        )
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key=secret,
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "Agent 联网检索"},
+        ).json()
+
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/agent/stream",
+            headers=headers,
+            json={"content": "请查询测试主题并给出来源"},
+        )
+
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert '"type":"user_message"' in response.text
+        assert "正在联网搜索：测试主题" in response.text
+        assert "已获取 1 条搜索结果" in response.text
+        assert '"type":"delta","content":"已检索并整理。"' in response.text
+        assert '"type":"completed"' in response.text
+        assert source_url in response.text
+
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert [item["role"] for item in history] == ["user", "assistant"]
+        assert "已检索并整理。" in history[-1]["content"]
+        assert f"[参考来源]({source_url})" in history[-1]["content"]
+        assert secret.encode("utf-8") not in (
+            tmp_path / "zhixingai.sqlite3"
+        ).read_bytes()
+
+    request = provider_requests[0]
+    assert request.url.path == "/anthropic/v1/messages"
+    assert request.headers["x-api-key"] == secret
+    assert request.headers["anthropic-version"] == "2023-06-01"
+    payload = json.loads(request.content.decode("utf-8"))
+    assert payload["model"] == "deepseek-flash"
+    assert payload["stream"] is True
+    assert payload["thinking"] == {"type": "disabled"}
+    assert payload["max_tokens"] == 4096
+    assert len(payload["tools"]) == 2
+    assert {tool["type"] for tool in payload["tools"]} == {
+        "deepseek_web_search",
+        "deepseek_read_url",
+    }
+    assert payload["messages"][-1] == {
+        "role": "user",
+        "content": "请查询测试主题并给出来源",
+    }
+
+
+def test_agent_stream_requires_auth_key_and_owned_conversation(tmp_path):
+    with make_client(tmp_path) as client:
+        conversation_token = pair(client)
+        headers = {"Authorization": f"Bearer {conversation_token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "Agent 请求校验"},
+        ).json()
+        url = f"/api/v1/conversations/{conversation['id']}/agent/stream"
+
+        unauthenticated = client.post(url, json={"content": "你好"})
+        assert unauthenticated.status_code == 401
+
+        oversized = client.post(
+            url,
+            headers=headers,
+            json={"content": "界" * 10923},
+        )
+        assert oversized.status_code == 413
+
+        no_key = client.post(
+            url,
+            headers=headers,
+            json={"content": "尝试联网"},
+        )
+        assert no_key.status_code == 503
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history == []
+
+    other_app = create_app(
+        data_dir=tmp_path / "foreign",
+        pairing_code="864209",
+        deepseek_api_key="another-key",
+        deepseek_transport=httpx.MockTransport(
+            lambda _request: httpx.Response(200, content=b"")
+        ),
+    )
+    with TestClient(other_app) as other_client:
+        other_token = pair(other_client, "864209")
+        foreign = other_client.post(
+            url,
+            headers={"Authorization": f"Bearer {other_token}"},
+            json={"content": "不能读取别人的会话"},
+        )
+        assert foreign.status_code == 404
+
+
+def test_agent_stream_sanitizes_provider_errors_and_saves_partial_reply(tmp_path):
+    secret = "private-agent-key"
+
+    def provider(_request):
+        stream = (
+            'event: content_block_delta\\n'
+            'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"部分回答"}}\\n\\n'
+            'event: error\\n'
+            'data: {"type":"error","error":{"message":"'
+            + secret
+            + '"}}\\n\\n'
+        )
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=stream.encode("utf-8"),
+        )
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key=secret,
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "Agent 失败安全"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/agent/stream",
+            headers=headers,
+            json={"content": "请检索"},
+        )
+
+        assert response.status_code == 200
+        assert secret not in response.text
+        assert "Agent 执行失败" in response.text
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert [item["role"] for item in history] == ["user", "assistant"]
+        assert history[-1]["content"] == "部分回答"
