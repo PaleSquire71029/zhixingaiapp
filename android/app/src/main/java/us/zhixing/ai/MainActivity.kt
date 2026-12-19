@@ -738,8 +738,9 @@ private fun ConversationDetailScreen(
     DisposableEffect(conversation.id) {
         onDispose { streamCall?.cancel() }
     }
-    LaunchedEffect(messages.size, streamingContent.length, sending) {
-        val target = messages.size + if (sending) 1 else 0
+    LaunchedEffect(messages.size, streamingContent.length, sending, agentSteps.size) {
+        val target = messages.size + (if (agentSteps.isNotEmpty()) 1 else 0) +
+            (if (sending) 1 else 0)
         if (target > 0) listState.animateScrollToItem(target - 1)
     }
 
