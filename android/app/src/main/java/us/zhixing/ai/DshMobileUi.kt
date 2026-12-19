@@ -495,36 +495,36 @@ internal fun DshMobileMessageItem(
                             .clickable { actionsVisible = !actionsVisible }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
-                    SelectionContainer {
-                        Text(
-                            text = message.content,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = SimpleChatPalette.TextPrimary,
-                        )
+                        SelectionContainer {
+                            Text(
+                                text = message.content,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = SimpleChatPalette.TextPrimary,
+                            )
+                        }
                     }
                 }
-            }
-            AnimatedVisibility(visible = actionsVisible) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 2.dp),
-                ) {
-                    Text(
-                        text = dshMobileMessageTime(message.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    DshSmallIconButton(
-                        icon = Icons.Outlined.ContentCopy,
-                        contentDescription = "复制消息",
-                        onClick = {
-                            onCopy(message.content)
-                            actionsVisible = false
-                        },
-                        size = 32.dp,
-                        iconSize = 17.dp,
-                    )
-                }
+                AnimatedVisibility(visible = actionsVisible) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) {
+                        Text(
+                            text = dshMobileMessageTime(message.createdAt),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                        DshSmallIconButton(
+                            icon = Icons.Outlined.ContentCopy,
+                            contentDescription = "复制消息",
+                            onClick = {
+                                onCopy(message.content)
+                                actionsVisible = false
+                            },
+                            size = 32.dp,
+                            iconSize = 17.dp,
+                        )
+                    }
                 }
             }
         }
@@ -545,7 +545,9 @@ internal fun DshMobileMessageItem(
                     MarkdownText(
                         markdown = message.content,
                         color = scheme.onSurface,
-                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                        ),
                     )
                 }
                 Row(
