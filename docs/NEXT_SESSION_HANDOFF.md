@@ -18,9 +18,11 @@
 
 ## CI 状态
 
-- Android Client Run #50494476555：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494476555
-- 截止最近更新，CI 正在执行；最终结论和 Artifact ID 尚待读取。
-- 未取得成功 Artifact 前不发 APK 下载链接，不宣称构建通过。
+- Android Client Run #50494760698：**success**。
+- 已通过：`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传、CI cleanup。
+- APK Artifact：ID `17312293348`，16,709,661 bytes，到期 `2026-12-26T13:46:43Z`。
+- 下载：[0.5.2 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348)。
+- 首轮 #50494476555 因旧页面保留旧 Composer 参数失败；修复提交 `cd605a4881536a0f7e4f1e217d6570b4688d3cd7` 后，第二轮通过。
 
 ## 代码边界
 
