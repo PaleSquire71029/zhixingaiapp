@@ -4,7 +4,7 @@
 
 > 仓库：`PaleSquire71029/zhixingaiapp`  
 > 当前路线：Android 原生客户端 + 独立图形化 Android 服务端 App；Termux 作为备用启动路径，Windows 7 64 位完整服务端延后。  
-> 当前已完成：Termux 服务端基础 API 与测试、Android 原生客户端配对和会话 / 消息闭环；目标手机已确认配对、会话、消息及 App 重启恢复正常。当前开发 S-008 独立图形化 Android 服务端 App。
+> 当前已完成：Termux 服务端基础 API 与测试、Android 原生客户端配对和会话 / 消息闭环；目标手机已确认配对、会话、消息及 App 重启恢复正常。S-008 图形化服务端已由用户确认可用；当前开发 S-009 普通 AI 聊天。
 
 ## 如何只凭仓库继续开发
 
@@ -56,8 +56,8 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 
 - `server/`：Termux 可运行的 FastAPI / SQLite 服务端。
 - `android/`：原生 Android 聊天客户端。
-- `server-android/`：独立图形化 Android 服务端 App（S-008 开发中）。
+- `server-android/`：独立图形化 Android 服务端 App（S-008 已完成）。
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 的最终 APK（含 Termux SQLite 导入）已通过 CI run #50458811790；Artifact 29,406,315 bytes，保留至 2026-12-26。当前只剩目标手机的数据迁移和后台运行验收。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 的最终 APK（含 Termux SQLite 导入）已通过 CI run #50458811790，用户确认可用。当前唯一研发步骤为 S-009 普通 AI 聊天，范围见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
