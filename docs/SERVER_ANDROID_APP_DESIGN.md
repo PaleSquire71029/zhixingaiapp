@@ -52,11 +52,11 @@
 2. APK 内包含 Python 3.13、FastAPI、Pydantic 1.10.26、Uvicorn，以及仓库当前 `server/app` 源码。
 3. 控制台可以启动服务，并在服务确实监听成功后显示配对码和地址。
 4. 点击停止或通知栏停止操作后，Uvicorn 退出且状态回到停止。
-5. 可以从 Termux 导入数据库；文件 schema 和完整性校验成功后才替换当前数据库；导入后原设备令牌和历史可被现有聊天客户端继续使用。
 5. 服务在控制台退出 / 切换后台后由 Foreground Service 持续托管，通知显示运行状态。
-6. 现有聊天客户端不需要改地址、不需要重新配对流程改造；原 API 路径和 SQLite 语义保持兼容。
-7. CI 增加 Python bridge 的静态语法检查和原服务端 API 测试；记录完整 CI 结果。
-8. README、Termux 启动说明、开发日志、状态、路线图和交接单同步；明确 APK 下载方法和服务端数据位置。
+6. 可以从 Termux 导入数据库；文件 schema 和完整性校验成功后才替换当前数据库；导入后原设备令牌和历史可被现有聊天客户端继续使用。
+7. 现有聊天客户端不需要改地址、不需要重新配对流程改造；原 API 路径和 SQLite 语义保持兼容。
+8. CI 增加 Python bridge 的静态语法检查和原服务端 API 测试；记录完整 CI 结果。
+9. README、Termux 启动说明、开发日志、状态、路线图和交接单同步；明确 APK 下载方法和服务端数据位置。
 10. 真机验收单独记录：安装服务端 APK、从 Termux 备份并导入数据库、启动、检查原令牌和历史继续可用、切后台、锁屏验证可选、通知栏停止。
 
 ## 不做
@@ -76,4 +76,4 @@
 
 ## 当前状态
 
-设计已定，独立工程、Compose 控制台、Chaquopy Python bridge、前台服务、Termux SQLite 导入能力和 Python 生命周期测试已经提交。Android APK 编译 / Artifact 上传仍在 CI 验证；目标手机安装与后台验收未完成。
+设计已定，独立工程、Compose 控制台、Chaquopy Python bridge、前台服务、Termux SQLite 导入能力和 Python 生命周期测试已经提交。最终 Android Server App CI run #50458811790 success；Python bridge test 1 passed，Gradle APK 构建和 Artifact 上传成功；目标手机安装与后台验收未完成。
