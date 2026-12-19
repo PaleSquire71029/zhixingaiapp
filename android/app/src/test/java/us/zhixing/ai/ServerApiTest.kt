@@ -277,4 +277,88 @@ class ServerApiTest {
         assertEquals(null, failure.get())
     }
 
+    @Test
+    fun streamAgentChatParsesProgressAndUsesAgentEndpoint() {
+        val receivedUser = AtomicReference<ChatMessage?>()
+        val receivedAssistant = AtomicReference<ChatMessage?>()
+        val receivedStatus = AtomicReference<String?>()
+        val receivedDelta = StringBuilder()
+        val failure = AtomicReference<Throwable?>()
+        val completed = CountDownLatch(1)
+
+        val userMessage = JSONObject()
+            .put("id", "agent-user-1")
+            .put("role", "user")
+            .put("content", "查资料")
+            .put("created_at", "now")
+        val assistantMessage = JSONObject()
+            .put("id", "agent-assistant-1")
+            .put("role", "assistant")
+            .put("content", "检索完成")
+            .put("created_at", "later")
+        val sse = buildString {
+            append("data: ")
+            append(JSONObject().put("type", "user_message").put("message", userMessage))
+            append("\\n\\n")
+            append("data: ")
+            append(JSONObject().put("type", "stage").put("message", "正在联网搜索"))
+            append("\\n\\n")
+            append("data: ")
+            append(JSONObject().put("type", "delta").put("content", "检索"))
+            append("\\n\\n")
+            append("data: ")
+            append(JSONObject().put("type", "delta").put("content", "完成"))
+            append("\\n\\n")
+            append("data: ")
+            append(JSONObject().put("type", "completed").put("message", assistantMessage))
+            append("\\n\\n")
+        }
+
+        val request = withServer(
+            handler = { MockResponse(200, sse) }
+        ) { baseUrl ->
+            ServerApi.streamAgentChat(
+                baseUrl,
+                "device-secret",
+                "conversation-2",
+                "查资料",
+                object : ChatStreamListener {
+                    override fun onUserMessage(message: ChatMessage) {
+                        receivedUser.set(message)
+                    }
+
+                    override fun onDelta(content: String) {
+                        receivedDelta.append(content)
+                    }
+
+                    override fun onStatus(status: String) {
+                        receivedStatus.set(status)
+                    }
+
+                    override fun onCompleted(message: ChatMessage?) {
+                        receivedAssistant.set(message)
+                        completed.countDown()
+                    }
+
+                    override fun onFailure(error: Throwable) {
+                        failure.set(error)
+                        completed.countDown()
+                    }
+                }
+            )
+            assertTrue("Agent SSE callback timed out", completed.await(5, TimeUnit.SECONDS))
+        }
+
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/conversations/conversation-2/agent/stream", request.path)
+        assertEquals("Bearer device-secret", request.headers["authorization"])
+        assertEquals(1, JSONObject(request.body).length())
+        assertEquals("查资料", JSONObject(request.body).getString("content"))
+        assertEquals("查资料", receivedUser.get()?.content)
+        assertEquals("正在联网搜索", receivedStatus.get())
+        assertEquals("检索完成", receivedDelta.toString())
+        assertEquals("检索完成", receivedAssistant.get()?.content)
+        assertEquals(null, failure.get())
+    }
+
 }
