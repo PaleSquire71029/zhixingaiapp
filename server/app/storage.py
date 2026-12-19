@@ -165,6 +165,7 @@ class Store:
             "id": message_id,
             "role": "user",
             "content": content,
+            "reasoning_content": "",
             "created_at": now,
         }
 

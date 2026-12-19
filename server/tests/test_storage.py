@@ -35,8 +35,8 @@ def test_existing_database_migrates_reasoning_column_without_losing_history(tmp_
                 created_at TEXT NOT NULL
             );
             INSERT INTO users VALUES ('user-1', 'now');
-            INSERT INTO conversations VALUES ('conversation-1', 'user-1', '旧会话', 'now', 'now');
-            INSERT INTO messages VALUES ('message-1', 'conversation-1', 'assistant', '旧回答', 'now');
+            INSERT INTO conversations VALUES ('conversation-1', 'user-1', '旧会话', '2000-01-01T00:00:00+00:00', '2000-01-01T00:00:00+00:00');
+            INSERT INTO messages VALUES ('message-1', 'conversation-1', 'assistant', '旧回答', '2000-01-01T00:00:00+00:00');
             """
         )
 

@@ -406,3 +406,14 @@
 - 验证：已加入 Server API 默认开启 / 可关闭 / 部分中断恢复测试、SQLite 旧库迁移测试、Android reasoning SSE / 禁用开关测试。代码提交后 Server Tests、Android Client、Android Server App CI 待运行；当前不得标记通过或提供新版 APK。
 - 真机验收：未进行。
 - 下一步：修正测试接线问题后运行三类 CI；CI 全部通过后在目标手机同时更新 0.4.0 客户端 / 服务端，测试思考生成、关闭思考、停止后历史和重开会话折叠状态。
+
+
+### S-011 reasoning 首轮 CI 问题与修复
+
+- 日期：2026-12-19
+- 首轮提交：ad94ffa2bce9b5e9da6f22d654c9bac6ba0c9a95。
+- CI 结果：Android Server App CI #50475849383 的 Python bridge / Uvicorn 生命周期测试与 Gradle 构建步骤成功，Artifact 正在上传；Server Tests #50475849385 结果 **26 passed, 2 failed**；Android Client #50475849418 当时仍在运行。
+- 服务端失败 1：消息 schema 增加 reasoning_content 后，GET history 统一返回空串；create_user_message 返回对象未带该默认字段，导致原有“创建后响应应等于 history”测试不匹配。修复 create_user_message 返回 reasoning_content 空串，统一 API 消息结构。
+- 服务端失败 2：旧 SQLite fixture 使用 created_at='now'，而新插入消息用 ISO 时间；字符串排序会将 'now' 排到新时间之后，测试错误取到旧消息。修复 fixture，改用固定早期 ISO timestamp，使测试准确验证新消息可读取。
+- 真机验收：未进行。
+- 下一步：重新跑 Server Tests、Android Client、Android Server App；若有新错误，按日志继续修复，三类通过后才交付 0.4.0 双 APK。
