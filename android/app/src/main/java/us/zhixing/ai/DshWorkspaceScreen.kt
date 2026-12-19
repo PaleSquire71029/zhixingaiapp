@@ -547,7 +547,7 @@ internal fun DshWorkspaceScreen(
                             }
                         }
                         messages.isEmpty() && !sending && pageError == null -> {
-                            DshWelcomePane(onSuggestion = { draft = it }, onNewConversation = ::createNewConversation)
+                            DshWelcomePane(onSuggestion = { draft = it })
                         }
                         else -> {
                             LazyColumn(
@@ -834,7 +834,6 @@ private fun DshConversationDrawer(
 @Composable
 private fun DshWelcomePane(
     onSuggestion: (String) -> Unit,
-    onNewConversation: () -> Unit,
 ) {
     val suggestions = listOf(
         "帮我解释一个复杂概念",
@@ -901,7 +900,14 @@ private fun DshConnectionSettings(
             TopAppBar(
                 title = { Text("设置", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回") }
+                    DshSmallIconButton(
+                        icon = Icons.Outlined.ArrowBack,
+                        contentDescription = "返回",
+                        onClick = onBack,
+                        size = 44.dp,
+                        iconSize = 22.dp,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
@@ -926,7 +932,7 @@ private fun DshConnectionSettings(
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(
+                        TextButton(
                             onClick = {
                                 if (!testing) scope.launch {
                                     testing = true
@@ -939,10 +945,13 @@ private fun DshConnectionSettings(
                                 }
                             },
                             enabled = !testing,
-                            shape = RoundedCornerShape(12.dp),
                         ) {
                             if (testing) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(15.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                                 Spacer(Modifier.width(8.dp))
                             }
                             Text(if (testing) "正在测试…" else "测试连接")
