@@ -59,12 +59,13 @@
 - 现有设备配对、Bearer token、SQLite 会话历史、普通聊天 SSE 和 Agent SSE 均保留。
 - Agent 活动卡展示当前 Agent SSE 阶段，不等同于 DSH 工具原始 trace。
 - 服务端未输出 reasoning_content，因此未实现真实思考轨迹；模型选择、附件、LaTeX、Token / 时间统计暂不显示。
-- 首次 Android CI #50474752939 失败，唯一已观察到的编译错误为缺少 `heightIn` 导入；已补修，等待新提交 CI。未生成 APK；真机验收未进行。第三方授权见 docs/THIRD_PARTY_NOTICES.md，接口 / 组件边界见 docs/DSH_MOBILE_UI_INTEGRATION.md。
+- 首次 Android CI #50474752939 因缺少 `heightIn` 导入失败；提交 `32c8248` 修复后，Android CI #50475215528 **success**（单测 / Debug APK / Artifact 上传均通过）。Artifact ID 17304502578，16,593,540 bytes。真机验收未进行。第三方授权见 docs/THIRD_PARTY_NOTICES.md，接口 / 组件边界见 docs/DSH_MOBILE_UI_INTEGRATION.md。
 
 ### S-011 完成定义
 
-- [x] Android unit tests 与 Debug APK 构建通过（Run #50472030329）。
-- [x] APK Artifact 成功上传（ID 17303188425，9,706,046 bytes）。
+- [x] 侧栏基线 Android unit tests 与 Debug APK 构建通过（Run #50472030329）。
+- [x] 侧栏基线 APK Artifact 成功上传（ID 17303188425，9,706,046 bytes）。
+- [x] DSH Mobile UI 第一批移植 Android CI 成功（Run #50475215528）；Artifact ID 17304502578，16,593,540 bytes。
 - 代码审查确认导航与会话操作复用既有 API，原配对 / 历史 / SSE / 停止生成不回归。
 - 目标手机完成窄屏抽屉、横屏布局、键盘避让和输入区可达性验收后，单独记录设备状态。
 - 完整思考轨迹、原始工具 trace、LaTeX、模型选择、附件与 Token / 耗时仍需真实服务端能力支撑，不能仅靠 UI 假展示。

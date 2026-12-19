@@ -38,14 +38,14 @@
 - 不修改 server/、server-android/ 或 ServerApi API 契约。
 - 不把当前 Agent 模式描述成本地搜索；S-010 仍为 DeepSeek 云端托管搜索。
 - 第一批已新增 DSH Mobile 的 Markdown / 代码 / 表格渲染、Assistant 复制、Agent 活动卡与圆角 Composer。
-- 首次 CI #50474752939 失败，错误为 Composer 漏导入 `heightIn`；已补修提交，必须等后续 CI 通过才可提供 APK。
+- 首次 CI #50474752939 失败，原因是 Composer 漏导入 `heightIn`；修复提交 `32c8248` 后，CI #50475215528 success，Artifact ID 17304502578（16,593,540 bytes）。目标手机验收仍未进行。
 - 服务端尚未输出 reasoning_content，不得伪造思考过程；模型选择、附件、LaTeX、Token / 耗时也不应显示假控件。
 - Agent 活动卡仅展示现有 Agent SSE 的进度字符串，不是 DSH 原生工具 trace。
 - 本步不处理服务端管理台改版或本地 Tool Registry。
 
 ### 验收标准
 
-1. Android Client CI 的 :app:testDebugUnitTest 与 :app:assembleDebug 均成功。
+1. Android Client CI 的 :app:testDebugUnitTest 与 :app:assembleDebug 均成功。已由 Run #50475215528 验证。
 2. APK Artifact 已上传并能从该次 Actions 下载。
 3. 代码审查确认宽屏侧栏、窄屏抽屉、会话新建 / 搜索 / 切换 / 删除回归。
 4. 目标手机分别验证竖屏抽屉、手势打开、切换会话后抽屉自动收起、键盘弹出 / 收起和底部输入区无遮挡。

@@ -381,3 +381,14 @@
 - 验证：修复后的 Android CI 尚未运行 / 完成；未生成 APK。不得把前述失败 run 标记为通过。
 - 真机验收：未进行。
 - 下一步：以修复提交跑完整 :app:testDebugUnitTest 和 :app:assembleDebug；根据后续编译结果继续修复。
+
+
+### S-011 DSH Mobile UI 第一批移植 — CI 修复后通过
+
+- 日期：2026-12-19
+- 修复提交：32c8248ec3745c84a671a7541a5adecebed4f645（补齐 DshChatComponents.kt 对 Modifier.heightIn 的 Compose import，并同步失败记录）。
+- 验证：Android CI Run #50475215528 **success**；:app:testDebugUnitTest、:app:assembleDebug、Artifact upload 全部成功。运行链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50475215528
+- Artifact：zhixing-ai-debug-apk，ID 17304502578，16,593,540 bytes，expires 2026-12-26T10:17:14Z。
+- 失败历史：提交 c631f2f 的 Run #50474752939 因缺失 import 失败；修复后 CI 通过。未把失败 run 误标为成功。
+- 真机验收：尚未进行；仍需检查真实设备的 Markdown / 代码 / 表格、侧栏、键盘避让和 Agent 活动卡。
+- 当前接续：实现真实 reasoning_content 的服务端 SSE、持久化和 Android 折叠展示；不能用假内容代替。
