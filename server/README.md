@@ -1,6 +1,6 @@
 # Android / Termux 测试服务端
 
-这是知行 AI 的第一个服务端运行目标。它使用标准 Python、FastAPI 和 SQLite，不依赖 Docker，也不要求 Root。
+这是知行 AI 的 Python / FastAPI 服务端核心，供 Termux 备用宿主与独立图形化 Android 服务端 App 共用。日常手机使用优先安装 `server-android/` 中的图形化 App；本说明保留 Termux 开发 / 排障路径。
 
 **Termux 依赖兼容说明：** 当前 Android / Termux 优先使用 FastAPI 0.115–0.125 与 Pydantic 1.10.26。Pydantic 2 的 `pydantic-core` 需要 Rust 原生编译，Termux 的 Android Python 环境没有可直接使用的对应 PyPI wheel。启动脚本通过 `SKIP_CYTHON=1` 和 `--no-binary=pydantic` 安装 Pydantic 1 的纯 Python 实现；不要在 Termux 中直接改装 Pydantic 2。
 
