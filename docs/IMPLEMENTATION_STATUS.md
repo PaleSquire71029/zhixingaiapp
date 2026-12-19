@@ -111,7 +111,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 当前搜索和网页读取是在 DeepSeek 服务端执行，不是用户手机本地执行。它保留作现有版本可用路径 / 回退，后续本地搜索功能通过验收后再切换。现有实现不执行 Shell、任意代码、文件写入或第三方副作用操作。完整历史实现记录见 `docs/DEVELOPMENT_LOG.md`。
 
-## S-011 — DSH 风格响应式聊天工作区与会话侧栏（实现中，CI 待确认）
+## S-011 — DSH 风格响应式聊天工作区与会话侧栏（CI 已验证，真机验收待完成）
 
 用户要求聊天界面增加侧边栏并优先保证手机窄屏体验。本步只改 Android 客户端：
 
@@ -121,7 +121,8 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 侧栏支持新建、标题搜索、切换、删除、刷新和连接设置。
 - [x] 用户消息浅蓝靠右，助手回答直接显示在白色阅读区。
 - [x] Composer 适配 IME 和系统导航栏；普通 / Agent 模式继续调用既有接口。
-- [ ] Android Client CI：:app:testDebugUnitTest 与 :app:assembleDebug（Run #50472030329，运行中）。
+- [x] Android Client CI：:app:testDebugUnitTest 与 :app:assembleDebug 均成功；Run #50472030329。
+- [x] Debug APK Artifact 上传成功：zhixing-ai-debug-apk，9,706,046 bytes，Artifact ID 17303188425；链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50472030329。
 - [ ] 目标手机竖屏 / 横屏、抽屉手势、键盘与输入区遮挡验收。
 
 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
@@ -142,7 +143,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 ## 当前唯一接续点
 
-**S-011 — DSH 风格响应式聊天工作区与会话侧栏。** 当前代码已推送，Android CI 正在验证，目标手机验收待完成。验收单和操作要求见 docs/NEXT_SESSION_HANDOFF.md。
+**S-011 — DSH 风格响应式聊天工作区与会话侧栏。** 代码已推送，Android CI 已通过；目标手机验收待完成。验收单和操作要求见 docs/NEXT_SESSION_HANDOFF.md。
 
 ## 维护规则
 

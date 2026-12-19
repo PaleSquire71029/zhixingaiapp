@@ -50,12 +50,12 @@
 - 用户消息浅蓝靠右；助手回答以白色正文呈现；输入卡适配 IME / 系统导航栏。
 - 普通聊天与现有 Agent 模式继续复用 S-009 / S-010 SSE，不改后端。
 - 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
-- Android CI Run #50472030329 正在执行；真机验收尚未完成。
+- Android CI Run #50472030329 success（:app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传通过）；Artifact ID 17303188425，9,706,046 bytes。真机验收尚未完成。
 
 ### S-011 完成定义
 
-- Android unit tests 与 Debug APK 构建通过。
-- APK Artifact 成功上传。
+- [x] Android unit tests 与 Debug APK 构建通过（Run #50472030329）。
+- [x] APK Artifact 成功上传（ID 17303188425，9,706,046 bytes）。
 - 代码审查确认导航与会话操作复用既有 API，原配对 / 历史 / SSE / 停止生成不回归。
 - 目标手机完成窄屏抽屉、横屏布局、键盘避让和输入区可达性验收后，单独记录设备状态。
 - 完整 DSH 体验（折叠思考、工具执行详情、Markdown / LaTeX、模型选择、Token / 耗时）不计入本步骤完成范围。

@@ -347,3 +347,13 @@
 - 真机验收：未完成；需在目标手机检查竖屏抽屉、手势、切换后关闭、横屏固定栏、软键盘和输入区无遮挡。
 - 范围边界：没有实现完整 DSH 的思考折叠、工具步骤、Markdown / LaTeX、模型选择和 Token / 耗时统计；没有改服务端及 S-010 托管搜索。
 - 下一步：完成 CI 与目标手机视觉验收后，再确定下一项有限交付。
+
+
+#### S-011 CI 验收补记（同一交付，不新增编号）
+
+- 日期：2026-12-19
+- 自动化验证：Android CI Run #50472030329 **success**；工作流执行 :app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传步骤，三者均成功。
+- APK Artifact：zhixing-ai-debug-apk，9,706,046 bytes，Artifact ID 17303188425；保留至 2026-12-26（UTC）。构建链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50472030329
+- 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
+- 结论：S-011 已达到代码提交和 CI 验证条件；**目标手机视觉 / 键盘验收尚未完成**，因此不能标记为设备已验证。
+- 下一步：让用户在目标手机安装本次 APK，检查抽屉、会话操作和软键盘避让；根据实测结果决定是否需要修正。

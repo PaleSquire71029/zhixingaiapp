@@ -23,7 +23,7 @@
 
 详细方案见 docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md。工具规划见 docs/LOCAL_AGENT_TOOLS_PLAN.md。服务端管理台另见 docs/SERVER_ANDROID_APP_DESIGN.md。
 
-本步代码已提交，Android CI 正在执行；目标手机视觉 / 键盘验收尚未完成。它不会被误记为完整 DSH 功能已交付：折叠思考、结构化工具活动、Markdown / LaTeX 和模型选择仍需后续实现。
+本步代码已提交，Android CI #50472030329 已通过（单元测试、Debug APK 构建和 Artifact 上传成功）。APK Artifact：zhixing-ai-debug-apk，9,706,046 bytes，Artifact ID 17303188425，下载入口见 [Android CI](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50472030329)。目标手机视觉 / 键盘验收尚未完成。它不会被误记为完整 DSH 功能已交付：折叠思考、结构化工具活动、Markdown / LaTeX 和模型选择仍需后续实现。
 
 ## 开发与交接
 
