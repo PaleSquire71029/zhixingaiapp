@@ -2,9 +2,21 @@
 
 ## DSH Mobile
 
-The Android chat UI's Markdown parser, inline formatter, code highlighter, and renderer in
-android/app/src/main/java/us/zhixing/ai/ui/markdown/ are adapted from
-https://github.com/adgry/dsh-mobile.
+The Android chat UI adapts portions of DSH Mobile from
+https://github.com/adgry/dsh-mobile, pinned at commit
+5a24137267d4d7b6d426f24f152baa2ef6ccf5b5.
+
+Adapted areas include:
+- Markdown block / inline parsing, code highlighting and rendering under
+  android/app/src/main/java/us/zhixing/ai/ui/markdown/.
+- DSH chat component layout and interaction patterns under
+  android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt (drawer, composer,
+  message item and welcome pane), adapted to the Zhixing server-owned DTOs.
+- The compact Material3 IconButton behavior used by DshSmallIconButton in
+  android/app/src/main/java/us/zhixing/ai/ui/components/DshCommon.kt.
+
+The DSH network client, provider settings, credentials, local conversation
+store and unrelated upstream features are not included.
 
 Copyright (c) 2026 DSH Mobile contributors.
 

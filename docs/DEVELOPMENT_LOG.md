@@ -526,3 +526,33 @@
 - 首轮 CI #50494476555 的旧 Composer 调用参数问题已由提交 `cd605a4881536a0f7e4f1e217d6570b4688d3cd7` 修复；第二轮完整通过。
 - 客户端版本 0.5.2 / versionCode 7；服务端保持 0.4.0。
 - 真机验收仍待用户安装后反馈；0.5.2 不代表视觉验收已关闭。
+
+
+---
+
+### S-011 0.5.3 — DSH 核心聊天组件移植、滚动行为与 CI 验证
+
+- 日期：2026-12-19
+- 用户要求继续直接移植 DSH Android 聊天界面，不再只做外观相似的局部仿制。复核上游 adgry/dsh-mobile：本身是 Kotlin + Jetpack Compose 原生 Android 项目，包含 ModalDrawerSheet、NavigationDrawerItem、BasicTextField、Material3 IconButton 等。因此移植目标是组件结构、排版、尺寸、主题和交互细节，不是改成 WebView 或移除所有 Material 原生组件。
+- 上游版本固定：5a24137267d4d7b6d426f24f152baa2ef6ccf5b5，MIT。第三方来源与许可证已补充到 docs/THIRD_PARTY_NOTICES.md。
+- 新增 android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt：
+  - DshMobileConversationDrawer：按 DSH 抽屉结构移植搜索、新建、会话列表和删除菜单；对接知行现有 Conversation DTO。
+  - DshMobileComposer：按上游紧凑输入器结构移植；保留语音识别与普通 / Agent 发送文案；附件上传未开放，因为服务端没有对应 API。
+  - DshMobileMessageItem：按 DSH 用户浅蓝气泡和 Assistant 阅读式正文布局移植；保留复制和已有 reasoning 展示；不显示后端未支持的单条消息操作。
+  - DshMobileWelcomePane：移植欢迎图形、标题与建议问题。
+- 修改 DshWorkspaceScreen.kt：主流程切换到新组件；语音识别通过 Android Activity 返回后填入草稿，不直接发送；不修改配对、ServerApi、SQLite 或 SSE。
+- 修改 DshCommon.kt：DshSmallIconButton 改为上游对应的 Material3 IconButton 行为。
+- Composer 多行修复：固定高度 24dp 会剪裁多行文本；改为 heightIn(min = 24.dp, max = 144.dp)，最多 6 行。
+- 进一步按上游调整欢迎页居中和消息区边距；流式滚动改为仅在用户靠近底部时自动跟随，主动上滑阅读不被强制拉回，并增加回到底部入口。
+- 客户端版本从 0.5.2 / versionCode 7 升至 0.5.3 / versionCode 8；服务端仍为 0.4.0，API / SQLite / 配对兼容不变。
+- 主要代码提交：
+  - d9dee2be87749b5f237e0ebda2df28e583fcad3a — 首轮 DSH 核心组件移植。
+  - adedb636a6e3d56962c0e05b12a944eef8ac1725 — Composer 多行输入高度修正。
+  - 4a831c867c1bae1d79850ca49a03edeccb8c8973 — 欢迎页居中、滚动跟随 / 回到底部、0.5.3 版本更新。
+  - 282c816c6a3ceb0c7213fd719e780684b0d97dd4 — 补齐抽屉 Add 与欢迎页 AutoAwesome 图标导入。
+- CI 过程：Android Client Run #50496564631 / #50496615470 因 DshMobileUi.kt 漏掉 Icons.Outlined.AutoAwesome 和 Icons.Outlined.Add 导入而失败，未上传 APK；在 282c816c6a3ceb0c7213fd719e780684b0d97dd4 补齐导入后，Android Client Run #50496969675 success。
+- 最终验证：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传、cleanup 全部通过。
+- APK Artifact：zhixing-ai-debug-apk，ID 17312944190，16,729,333 bytes；到期 2026-12-26T14:09:35Z；SHA-256 8c7885ce2430887076c1b409375529636935e95818b0d2de080cd413844408b1。
+- 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190
+- 真机验收：尚未进行。需检查欢迎页、抽屉、消息、Composer 多行、语音、键盘避让、滚动跟随 / 回到底部、深度思考、Agent 和设置页。
+- 当前唯一下一步：目标手机验收 0.5.3；不把 CI 结果当成设备视觉 / 性能验收，也不提前开始下一开发主题。

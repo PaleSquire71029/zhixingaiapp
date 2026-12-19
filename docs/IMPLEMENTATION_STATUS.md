@@ -256,3 +256,30 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] [下载 0.5.2 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348)。
 - [ ] 目标手机视觉验收尚未进行；需用户安装后提供新截图。
 - 首轮 #50494476555 因旧 `MainActivity.kt` 页面仍使用旧 Composer 参数失败；修复提交 `cd605a4881536a0f7e4f1e217d6570b4688d3cd7` 后，Run #50494760698 全部通过。
+
+
+---
+
+## S-011 最新状态覆盖 — 0.5.3 DSH 核心组件移植（CI 通过，真机待验收）
+
+> 本节覆盖本文件中早期 0.5.0 / 0.5.1 / 0.5.2 的“当前接续点”描述；历史记录保留用于追溯。
+
+- [x] 新增 android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt，按 DSH Mobile 上游组件实现适配知行数据模型：会话抽屉、Composer、消息行、欢迎页。
+- [x] DshWorkspaceScreen.kt 主流程已切换为调用上述组件；旧手写 Drawer / Welcome 克隆不再作为主页面实现。
+- [x] DshCommon.kt 的小图标按钮改为上游实际使用的 Material3 IconButton 组件。
+- [x] Composer 支持多行高度增长（24dp 到 144dp，最多 6 行），语音输入使用 Android 系统识别 Activity，并将识别结果作为草稿。
+- [x] 欢迎页居中和 DSH 聊天内容留白已对齐。
+- [x] 滚动行为改为仅在用户仍靠近底部时跟随流式输出；上滑阅读期间不因每个 token 强制拉回，并提供“回到底部”入口。
+- [x] 客户端升级为 0.5.3 / versionCode 8；图形化服务端保持 0.4.0。
+- [x] Android Client CI #50496969675 success：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 cleanup 全部通过。
+- [x] APK Artifact：zhixing-ai-debug-apk，ID 17312944190，16,729,333 bytes；SHA-256 8c7885ce2430887076c1b409375529636935e95818b0d2de080cd413844408b1；到期 2026-12-26 UTC。
+- [x] 仅客户端 UI / 滚动逻辑变化；配对、Android Keystore、ServerApi、SSE、服务端 SQLite 和模型 Key 边界未修改。
+- [ ] 目标手机验收：欢迎页、抽屉、消息区、Composer 多行、语音、软键盘、流式滚动 / 回到底部、深度思考、Agent 和设置页。
+- [ ] 根据真实截图决定是否需要小范围视觉修复；设备验收结束前不标记 S-011 关闭。
+
+### 本轮 CI 编译修复记录
+
+- 初轮提交 d9dee2be87749b5f237e0ebda2df28e583fcad3a 漏掉 Icons.Outlined.AutoAwesome 导入。
+- 清理未用 import 时又误删了抽屉新建按钮需要的 Icons.Outlined.Add。
+- Android Client CI #50496564631 / #50496615470 因这两个图标导入缺失失败，Artifact 未生成。
+- 修复提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 补齐两个导入；Run #50496969675 完整通过并上传 0.5.3 Artifact。

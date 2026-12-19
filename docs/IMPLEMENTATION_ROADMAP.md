@@ -129,3 +129,20 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - Artifact ID 17312293348，16,709,661 bytes；到期 2026-12-26T13:46:43Z。
 - 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348
 - 仅待目标设备确认新 Composer、顶栏模式菜单、欢迎页和设置页视觉；此项未验收前不开始下一个开发主题。
+
+
+---
+
+## S-011 最新接续状态 — 0.5.3 DSH 组件移植已通过 CI
+
+0.5.3 已将上一轮仍由知行手写仿制的几个关键 UI 区域改为按 DSH Mobile 上游组件实现适配：DshMobileConversationDrawer、DshMobileComposer、DshMobileMessageItem 和 DshMobileWelcomePane。小图标按钮也改为上游真实的 Material3 IconButton 行为。上游提交固定为 5a24137267d4d7b6d426f24f152baa2ef6ccf5b5，MIT 授权记录见 docs/THIRD_PARTY_NOTICES.md。
+
+- Composer 多行输入由固定 24dp 高度改为 24–144dp、最多 6 行；语音识别结果先进入草稿，不自动发送。
+- 欢迎页居中；消息区水平 / 垂直间距调整为更接近上游。
+- 流式回答滚动只在用户靠近底部时跟随；用户主动上滑阅读历史时不再每个 token 强拉回，并提供回到底部入口。
+- 客户端 0.5.3 / versionCode 8；图形化服务端维持 0.4.0，API / SQLite / 配对无变化。
+- Android Client CI #50496969675 success：单元测试、Debug APK 和 Artifact 上传通过。Artifact ID 17312944190，16,729,333 bytes。
+- [下载 0.5.3 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190)。
+- 之前 #50496564631 / #50496615470 曾因新组件缺少 Add / AutoAwesome 图标导入失败；提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 修复后，#50496969675 通过。
+
+**当前唯一下一步仍是目标手机验收，不是继续拆开发微步骤。** 验收通过后才转向手机本地搜索和 Tool Registry；S-010 DeepSeek 云端搜索在本地工具验收通过前继续保留。

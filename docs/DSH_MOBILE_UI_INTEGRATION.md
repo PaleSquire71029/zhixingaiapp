@@ -1,6 +1,6 @@
 # DSH Mobile 完整聊天工作区移植记录
 
-> 当前状态：DSH 聊天工作区整体已接入知行 Android 客户端主流程；Android Client CI #50478998875 通过。目标手机视觉 / 交互验收待完成。
+> 当前状态：客户端 0.5.3 已按 DSH Mobile 上游移植主要聊天组件；Android Client CI #50496969675 通过。目标手机视觉 / 交互验收待完成。
 
 ## 上游项目与授权
 
@@ -99,3 +99,29 @@ https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifac
 - CI Run #50494760698 success；单元测试、APK 构建、Artifact 上传和 cleanup 均通过。
 - Artifact ID `17312293348`，16,709,661 bytes；下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348
 - 真机验收尚待用户安装后提供截图。
+
+
+## 0.5.3 — DSH 核心组件按上游实现移植
+
+本轮针对“外观仍像自行拼装的默认原生控件”的反馈，检查上游 DSH Mobile 真实源码后，将核心组件拆出并按上游实现适配知行 DTO / ServerApi；不是用 WebView 替代原生页面，也不是复制其 Provider / 网络 / 本地数据库层。
+
+- 上游仓库：https://github.com/adgry/dsh-mobile。
+- 固定参考提交：5a24137267d4d7b6d426f24f152baa2ef6ccf5b5。
+- 新增 android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt：
+  - DshMobileConversationDrawer：沿用上游 ModalDrawerSheet、标题统计、新建、条件搜索和 NavigationDrawerItem 的组件结构；因服务端无重命名 / 置顶 API，只显示可用操作。
+  - DshMobileComposer：上游紧凑输入面板、圆形发送 / 停止和小图标按钮；保留知行系统语音识别；由于附件接口尚不存在，不放置无效上传入口。
+  - DshMobileMessageItem：沿用用户浅蓝气泡、Assistant 阅读式正文和轻量复制操作，映射既有服务端消息及 reasoning 字段；隐藏未实现的编辑 / 删除 / 重生成。
+  - DshMobileWelcomePane：沿用 DSH 品牌图形、主标题和建议问题，按上游主界面居中。
+- DshWorkspaceScreen.kt 将实际主流程调用这些组件；不改 ServerApi、Android Keystore、SSE 或服务端 SQLite。
+- DshCommon.kt 的小图标按钮使用上游同样的 Material3 IconButton。
+- Composer 的 BasicTextField 使用 heightIn(min = 24.dp, max = 144.dp)，最多 6 行，避免 DSH 原始布局被固定高度限制。
+- 滚动行为：只有用户仍靠近列表底部才跟随流式增量；主动上滑阅读期间不强制拉回；显示回到底部按钮。
+- 客户端 0.5.3 / versionCode 8；服务端保持 0.4.0。
+
+### 验证
+
+- Android Client Run #50496969675：success。
+- :app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 CI cleanup 均通过。
+- Artifact ID 17312944190，16,729,333 bytes；SHA-256 8c7885ce2430887076c1b409375529636935e95818b0d2de080cd413844408b1。
+- [0.5.3 下载](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190)。
+- 真机验收：未进行。CI 构建不能代替目标设备上的视觉、键盘、滚动和性能检查。
