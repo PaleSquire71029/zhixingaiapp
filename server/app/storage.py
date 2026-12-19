@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Store:
+    """Small SQLite repository for the Android-first test server."""
+
+    def __init__(self, database_path: Path) -> None:
+        self.database_path = Path(database_path)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.initialize()
+
+    def connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database_path, timeout=15)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 15000")
+        return connection
+
+    def initialize(self) -> None:
+        with self.connect() as connection:
+            connection.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id TEXT PRIMARY KEY,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS paired_devices (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    token_hash TEXT NOT NULL UNIQUE,
+                    label TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    revoked_at TEXT
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_devices_token
+                    ON paired_devices(token_hash);
+
+                CREATE TABLE IF NOT EXISTS conversations (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    title TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
+                    ON conversations(user_id, updated_at DESC);
+
+                CREATE TABLE IF NOT EXISTS messages (
+                    id TEXT PRIMARY KEY,
+                    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
+                    ON messages(conversation_id, created_at);
+                """
+            )
+
+    def create_device(self, user_id: str, device_id: str, token_hash: str, label: str) -> None:
+        now = utc_now()
+        with self.connect() as connection:
+            connection.execute(
+                "INSERT INTO users(id, created_at) VALUES (?, ?)",
+                (user_id, now),
+            )
+            connection.execute(
+                """INSERT INTO paired_devices
+                   (id, user_id, token_hash, label, created_at)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (device_id, user_id, token_hash, label, now),
+            )
+
+    def find_device_by_token_hash(self, token_hash: str) -> dict[str, Any] | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                """SELECT id AS device_id, user_id, label
+                   FROM paired_devices
+                   WHERE token_hash = ? AND revoked_at IS NULL""",
+                (token_hash,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def list_conversations(self, user_id: str) -> list[dict[str, Any]]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                """SELECT id, title, created_at, updated_at
+                   FROM conversations WHERE user_id = ?
+                   ORDER BY updated_at DESC""",
+                (user_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def create_conversation(self, user_id: str, title: str) -> dict[str, Any]:
+        conversation_id = str(uuid.uuid4())
+        now = utc_now()
+        with self.connect() as connection:
+            connection.execute(
+                """INSERT INTO conversations(id, user_id, title, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (conversation_id, user_id, title, now, now),
+            )
+        return {
+            "id": conversation_id,
+            "title": title,
+            "created_at": now,
+            "updated_at": now,
+        }
+
+    def get_messages(self, user_id: str, conversation_id: str) -> list[dict[str, Any]] | None:
+        with self.connect() as connection:
+            owner = connection.execute(
+                "SELECT id FROM conversations WHERE id = ? AND user_id = ?",
+                (conversation_id, user_id),
+            ).fetchone()
+            if owner is None:
+                return None
+            rows = connection.execute(
+                """SELECT id, role, content, created_at
+                   FROM messages WHERE conversation_id = ?
+                   ORDER BY created_at ASC""",
+                (conversation_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM conversations WHERE id = ? AND user_id = ?",
+                (conversation_id, user_id),
+            )
+        return cursor.rowcount > 0
