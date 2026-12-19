@@ -92,7 +92,7 @@ class ServerForegroundService : Service() {
                         message = "服务器正在运行，可切换到后台。"
                     )
                 )
-                updateNotification("服务器运行中", port)
+                runCatching { updateNotification("服务器运行中", port) }
             }.onFailure { error ->
                 releaseWakeLock()
                 ServerRuntime.update(
@@ -194,7 +194,7 @@ class ServerForegroundService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setSmallIcon(R.drawable.ic_server_notification)
             .setContentTitle(title)
             .setContentText("http://$HOST:$port")
             .setContentIntent(openPendingIntent)
@@ -202,7 +202,7 @@ class ServerForegroundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(0, "停止服务", stopPendingIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "停止服务", stopPendingIntent)
             .build()
     }
 
