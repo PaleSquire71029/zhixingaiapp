@@ -38,12 +38,12 @@
 
 ## Termux Python 3.13 兼容说明
 
-用户首次实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Android Termux 编译。仓库已切换到仍支持 Pydantic 1 的 FastAPI 版本范围，固定 Pydantic 1.10.26，并在启动脚本中启用纯 Python 安装。具体安装验证以最新 Server Tests CI 和设备验收记录为准。
+用户首次实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Android Termux 编译。仓库已切换到仍支持 Pydantic 1 的 FastAPI 版本范围，固定 Pydantic 1.10.26，并在启动脚本中启用纯 Python 安装。GitHub Actions Python 3.13.18 已使用相同纯 Python 安装路径成功构建 `pydantic-1.10.26-py3-none-any.whl`，12 项 API 测试通过；这仍不替代 Termux 真机验收。
 
 ## 当前已验证结果
 
-- Server Tests：**11 passed, 1 warning**，覆盖消息写入、权限隔离和 UTF-8 长度限制。  
-  [CI Run #50447455363](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363)
+- Server Tests：**12 passed, 1 warning**，Python 3.13 纯 Python 安装路径通过，覆盖消息写入、权限隔离和 UTF-8 长度限制。  
+  [CI Run #50456189194](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194)
 - Android CI：4 个 API Mock 单元测试、Debug APK 构建和 Artifact 上传全部成功；APK 9,119,841 bytes，保留 7 天。  
   [CI Run #50452090812](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812)
 - 尚未完成目标手机 Termux 实际启动与 APK 安装配对；详见 [当前实现状态](docs/IMPLEMENTATION_STATUS.md)。
