@@ -297,3 +297,25 @@
 - 最终服务端 APK 已从该 Artifact 下载并验证压缩包完整，提取文件 `/mnt/data/zhixing-ai-server-0.3.0.apk`，48,020,813 bytes，SHA-256 `15c9320334e1bc22bf5d89b328c62ede00b14086cdd9b1efaac547e48ea02fed`。
 - 客户端 APK仍使用已通过 CI 的 0.3.0 构建：[Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact ID `17300177903`；提取文件 `/mnt/data/zhixing-ai-client-0.3.0.apk`，10,093,169 bytes，SHA-256 `57e5b8d92030775b4a83cdc6657e3c63c420bb568f91e94f6fe6f2b49eb9dd2e`。
 - 结论：0.3.0 两端构建与自动化验证完成；真实 DeepSeek Web Tools 的目标手机体验仍是 S-010 唯一接续点。
+
+
+### S-011 规划评估 — 本地联网搜索与白色聊天 UI（仅规划，未开始实现）
+
+- 日期：2026-12-19
+- 用户目标：现有联网搜索能用，但执行依赖 DeepSeek API；希望搜索工具本身运行在本机服务端。同时要求重新规划客户端 UI，白色主题、美观且有动效，优先复用合适开源项目。
+- 基线核对：开始前重新读取 main HEAD `780817eb00eb77ab85c6fc874d0184e4b95633f9` 与开发协议、交接单、状态、路线图、日志和 Agent 安全设计。S-010 用户确认当前托管联网搜索可用，但未实现本地搜索引擎。
+- 搜索项目评估：
+  - RustXNG：优先 Android ARM64 兼容性候选；提供自托管搜索 / 网页提取 JSON API，Standard profile 公开声明 35 个使用 API / RSS / JSON 的无 Key 来源，且抓取遵守 robots 和公网地址检查。尚无 Android 预编译包，源代码要求 Rust 1.89+ / C toolchain；AGPL-3.0-or-later 是采用前必须审核的许可证门槛。
+  - Websift：MIT、具备搜索 / 抓取与较好的 SSRF / DNS 安全机制；但默认依赖 ddgs，后者依赖 primp / lxml，Android native wheel 兼容性未验证；作为备选参考而不是直接安装。
+  - SearXNG / ddgs：因手机嵌入 / 原生依赖 / 容器成本，不作为首选直接方案；Whoogle 因上游终止公告而排除。
+- 搜索架构方向：DeepSeek 继续负责推理；未来通过 DeepSeek Chat Completions Tool Calls 暴露 `web_search` / `web_fetch`，由 FastAPI 服务端校验并执行手机本地搜索函数，再把限长、清洗后的结果回传模型。未通过 Android 构建、来源和许可证门槛前，不更改现有 S-010 正式路径。
+- UI 项目评估：
+  - lovechat：MIT 的 Jetpack Compose `:chatui` 库，支持 ChatService 流式契约、浅色演示、渐进文字、可替换 top bar / composer slots、键盘 spring 动画；优先验证其模块，不复制 Demo App。上游当前规模较小，需检查源码、许可和真机帧率。
+  - huarangmeng/Markdown：MIT，增量流式 / LaTeX / 表格能力较强，但当前主线要求 Kotlin 2.4.21、Compose Multiplatform 1.12.2、compileSdk 37，与当前工程差距较大；不为单一 Markdown 库贸然升级构建链。
+  - jeziellago/compose-markdown：MIT、采用度较高，但包装 TextView renderer，可能影响 Compose 消息流式动画 / 性能；只保留为 Markdown 备选。
+  - JustForPixel ExpressiveLab：JitPack / 新版本 Material 3 BOM 与当前工程不匹配，且上游规模较小；不作为第一批必选依赖。
+- 白色 UI 基线：白色主背景、浅灰次级表面、深色正文、少量蓝色交互强调；轻量淡入 / 位移 / spring、流式文字渐进显示、Agent 搜索状态与来源卡片；优先流畅与可读性，不堆大面积彩色卡片、厚阴影或全屏模糊。
+- 修改文档：新增 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md`；更新 README、`docs/NEXT_SESSION_HANDOFF.md`、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/AGENT_ARCHITECTURE_AND_SAFETY.md`、`docs/PRODUCT_SCOPE_AND_REQUIREMENTS.md` 和 `docs/MOBILE_BACKEND_INTEGRATION.md`。
+- 验证：本条是规划 / 调研交付，没有修改代码，因此未运行 Android / Python CI；最终检查将核对 README、状态、路线图和交接单均只指向一个下一步。
+- 风险：RustXNG Android 交叉编译 / 运行形态、AGPL 义务、lovechat 与当前 Compose BOM / AGP 兼容性均未实际验证；不能写成已集成。
+- 下一步：唯一下一步为 S-011 本地搜索 / Chat UI 兼容性门槛；详见 `docs/NEXT_SESSION_HANDOFF.md`。不预生成 S-012 等步骤。
