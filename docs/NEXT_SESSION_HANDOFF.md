@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 本文件只指定一个当前接续点。S-007 与 S-008 已关闭；用户确认图形化服务端可用。当前唯一研发接续点为 S-009 — P2 普通 AI 聊天完整闭环。不要创建候选任务列表或无限研发编号。
+> 本文件只指定一个当前接续点。S-007 与 S-008 已关闭；用户确认图形化服务端可用。S-009 的代码与 CI 已完成；当前唯一接续点为同一 S-009 的真实 Key / 目标设备验收。不要创建候选任务列表或无限研发编号。
 
 ## 当前快照
 
@@ -15,8 +15,29 @@
 
 **S-008 已关闭。** 用户于 2026-12-19 确认图形化服务端 App“可以用了”。最终含 Termux SQLite 导入功能的 APK CI run #50458811790 success；Artifact 29,406,315 bytes。用户没有逐项列出锁屏、强制停止、厂商电池管控测试，因此不宣称这些边界均专项通过。
 
-S-009 的唯一范围、架构和验收终点见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。它在现有后端与 Android 客户端中完成 DeepSeek 普通文本流式聊天、停止生成、user / assistant 历史持久化，以及图形服务端 Android Keystore 加密 Key 配置。默认模型 deepseek-flash；Key 不进聊天客户端、Git、日志、SQLite 或 API 响应。第一版不做 Agent、tools、语音、图片、Pad 或 Windows。
+S-009 的范围见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。代码已实现 DeepSeek 普通文本流式聊天、停止生成、user / assistant 历史持久化、图形服务端 Android Keystore 加密 Key 配置。默认模型 deepseek-flash；Key 不进聊天客户端、Git、日志、SQLite 或 API 响应。第一版不做 Agent、tools、语音、图片、Pad 或 Windows。真实 Key 设备验收尚未完成，因此不关闭 S-009。
 
+
+## S-009 已提交代码与 CI
+
+- 服务端：POST /api/v1/conversations/{id}/chat/stream；DeepSeek official-compatible endpoint；SSE user_message / delta / completed / error；用户和 assistant 消息写入 SQLite。
+- 密钥：图形化服务端 UI 设置；AndroidKeyStore AES-GCM 保存；服务启动时只传入 Python 进程内存。Termux 可用 DEEPSEEK_API_KEY 环境变量。
+- 客户端：OkHttp SSE 流式展示 / 停止，结束后重新读取历史。
+- Server Tests #50460448214：19 passed, 1 warning。
+- Android Client CI #50460853066：unit tests + APK success；Artifact ID 17298244738，9,675,788 bytes。
+- Android Server App CI #50460877658：bridge / build / upload success；Artifact ID 17297884467，29,866,669 bytes。
+- 新包名：client us.zhixing.ai.next；server us.zhixing.ai.server.next。两个新版与旧版并存；工作流使用稳定 signing cache。旧版不要卸载。
+- 新版服务器可从 Termux 导出文件导入 SQLite；不能自动读取旧图形服务端 APK 私有目录。旧服务端 / 客户端保留作回退和旧历史访问。
+
+## S-009 目标设备验收（唯一下一步）
+
+1. 安装新版“知行 AI 服务端（新版）”APK；停止旧服务端后启动新版。如需 Termux 历史，先从 Termux 停服导出 `~/.zhixingai-server/zhixingai.sqlite3` 并在新版控制台导入。
+2. 在新版服务端的“DeepSeek 模型配置”输入自己的 API Key，安全保存；停止状态保存后启动服务。不要把 Key 发到聊天窗口、GitHub issue 或日志。
+3. 安装新版“知行 AI（新版）”客户端，用新版服务端显示的配对码完成配对。
+4. 发送普通问题，确认回复逐段显示；再发一条长问题点“停止”，确认部分回答保留；退出重进会话确认历史恢复。
+5. 如真实 API 返回鉴权 / 配额错误，记录错误文字即可，不要把密钥截图或粘贴出来。
+
+注意：新旧 App 并存，旧包名 `us.zhixing.ai` / `us.zhixing.ai.server`，新包名 `us.zhixing.ai.next` / `us.zhixing.ai.server.next`。新版客户端首次配对使用新的本地 TokenStore；旧客户端保留原用户历史入口。新版图形服务器不会读取旧版图形服务器的私有目录，只有 Termux 导出 SQLite 可通过已实现导入功能迁移。
 
 ## 已交付服务端
 
@@ -27,7 +48,7 @@ S-009 的唯一范围、架构和验收终点见 [P2_CHAT_IMPLEMENTATION_DESIGN.
 - 启动：按 `docs/ANDROID_TERMUX_SERVER_QUICKSTART.md` 操作；核心脚本为 `cd server && bash scripts/start-termux.sh`。
 - 配对码：6 位数字、5 分钟有效、单次使用、最多 8 次错误尝试。
 - 配对成功后发放随机设备令牌；数据库只保存令牌 SHA-256 摘要。
-- 当前 API：
+- 当前 API（另含 S-009 聊天接口）：
   - `GET /healthz`
   - `GET /api/v1/server/info`
   - `POST /api/v1/mobile/pair`
@@ -35,6 +56,7 @@ S-009 的唯一范围、架构和验收终点见 [P2_CHAT_IMPLEMENTATION_DESIGN.
   - `POST /api/v1/conversations`
   - `GET /api/v1/conversations/{id}/messages`
   - `POST /api/v1/conversations/{id}/messages` — 仅接受 content，role 固定为 user，32 KiB UTF-8 上限
+  - `POST /api/v1/conversations/{id}/chat/stream` — DeepSeek SSE 普通聊天，user / assistant 都持久化
   - `DELETE /api/v1/conversations/{id}`
 - 消息写入必须经过设备 Bearer 认证；跨用户或不存在的会话统一返回 404。空白消息 422，超长消息 413，额外 role 字段 422。
 - 目前仍没有 assistant 回复生成；这是本地用户消息历史，不是完整 AI 聊天。
@@ -49,7 +71,7 @@ S-009 的唯一范围、架构和验收终点见 [P2_CHAT_IMPLEMENTATION_DESIGN.
 - 配对后自动进入会话列表；App 重启后恢复令牌并重新向服务端读取列表。
 - 支持新建、刷新、打开、删除会话；打开会话读取历史；发送用户文本后读取最新历史。
 - 所有受保护请求携带 Bearer 令牌；有空历史、401 重新配对、404、超时和连接失败提示；发送中阻止重复提交。
-- 当前客户端只发送 / 显示用户消息；不调用 DeepSeek，不伪造 assistant 回复。
+- S-009 客户端调用 SSE 聊天接口，显示 assistant delta、停止按钮与历史恢复；真实 Key / 目标手机验收待完成。
 
 ## CI 验证
 
