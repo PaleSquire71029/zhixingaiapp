@@ -1,6 +1,6 @@
 # Android 与后端接入契约
 
-> 日期：2026-12-19；当前契约：v1 配对 / 会话 + P2 普通 AI 聊天 SSE。Agent 和语音接口仍为后续阶段。
+> 日期：2026-12-19；当前契约：v1 配对 / 会话 + P2 普通聊天 SSE + S-010 只读联网 Agent SSE；语音仍为后续阶段。
 
 ## 1. 当前测试拓扑
 
@@ -12,7 +12,7 @@ Termux FastAPI 为备用开发 / 排障方式。两种宿主复用同一套 `ser
 
 Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地址 → 经明确安全设计的服务端部署。当前图形服务端只绑定 127.0.0.1，不开放 LAN。
 
-本机服务端职责：验证设备、代理 DeepSeek 普通聊天请求、保存会话与消息，并在后续为 Agent / 语音提供 API。当前使用 DeepSeek 官方 OpenAI-compatible Chat Completions；不接入生产 Worker 或 Supabase。
+本机服务端职责：验证设备、代理 DeepSeek 普通聊天和首版只读联网 Agent 请求、保存会话与消息；语音仍在后续阶段。当前使用 DeepSeek 官方 OpenAI-compatible Chat Completions；不接入生产 Worker 或 Supabase。
 
 ## 2. 基础服务接口
 
@@ -25,7 +25,7 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 | POST | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
 | GET | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现 |
 | POST | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现：仅写用户消息 |
-| POST | /api/v1/conversations/{id}/chat/stream | Bearer 设备令牌 | 已实现：DeepSeek SSE 普通文本聊天 |
+| POST | /api/v1/conversations/{id}/chat/stream | Bearer 设备令牌 | 已实现：DeepSeek SSE 普通文本聊天 |\n| POST | /api/v1/conversations/{id}/agent/stream | Bearer 设备令牌 | 已实现：S-010 首版只读联网 Agent SSE |
 | DELETE | /api/v1/conversations/{id} | Bearer 设备令牌 | 已实现 |
 
 ## 3. 配对协议
@@ -118,7 +118,47 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 - 503：服务端未配置 DeepSeek API Key。
 - 502 / 504：上游错误或连接超时。
 
-## 6. Agent / 语音接口（后续版本）
+## 6. 首版只读联网 Agent SSE API（S-010 已实现，目标设备验收待完成）
+
+请求：
+
+    POST /api/v1/conversations/{conversation_id}/agent/stream
+    Authorization: Bearer <device_token>
+    Accept: text/event-stream
+    Content-Type: application/json
+
+    {"content":"请联网检索某个主题，或阅读本条消息中的公开网页链接"}
+
+请求只接受 `content`；空白内容 422，UTF-8 超过 32 KiB 返回 413；会话不存在或不属于当前设备用户返回 404；未配置服务端 Key 返回 503。服务端从同一会话取最近 40 条 user / assistant 文本，再追加最新用户消息。
+
+上游使用 DeepSeek Anthropic Messages API：
+
+    POST https://api.deepseek.com/anthropic/v1/messages
+
+请求声明 `deepseek-flash`、`deepseek_web_search` 和 `deepseek_read_url`，关闭 thinking，并设置 `safety_check: {"level":"high"}`。Key 通过 `x-api-key` 头从服务端进程内存读取，不返回客户端、不进入日志或 SQLite。
+
+客户端 SSE 事件：
+
+- `user_message`：用户消息已写入 SQLite。
+- `stage`：正在搜索、读取网页或整理搜索结果。
+- `delta`：assistant 文本增量。
+- `citation`：安全验证后的 HTTP(S) 来源 URL / 标题。
+- `completed`：assistant 消息完成并保存。
+- `error`：安全错误说明和可选的部分回复对象。
+
+用户输入和 assistant 回复沿用已有 messages 表。收到部分文本后发生断流、上游错误或客户端取消时，服务端尽力保存部分回答和已有引用；客户端停止后重新读取历史，以 SQLite 为准。
+
+**首版限制必须明确：**
+
+- 搜索和链接读取是 DeepSeek 服务端托管工具，客户端不执行工具；这是对话型只读联网模式，不是完整本地 Agent Runtime。
+- `deepseek_read_url` 只识别本次最新用户消息中的 URL，最多考虑前 10 个不同链接；不会自动从早期聊天内容搜集旧 URL。
+- 没有本地 Tool Registry、自定义工具执行循环、AgentRun / Step 持久化、断线恢复或审批队列。
+- 不提供用户文件读取、Shell、任意代码执行、文件写入或外部账户操作。
+- DeepSeek 官方将托管 Web Tools 定位为 Chatbot 能力；如要在自有 Agent 中进行通用搜索 / 抓取，应改接独立 Search / Fetch API，并按 SSRF / DNS rebinding / 内容大小等要求建立服务端安全层。
+
+自动化测试通过 Server Tests #50464975836（26 passed, 1 warning）；真实 DeepSeek Web Tools 仍需目标手机验收。相关工作流与 APK 见 `docs/NEXT_SESSION_HANDOFF.md`。
+
+## 7. 后续自有 Agent / 语音接口（规划）
 
 以下是后续规划，不代表当前服务已经提供：
 
