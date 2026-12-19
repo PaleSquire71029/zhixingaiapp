@@ -21,7 +21,8 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 | POST | /api/v1/mobile/pair | 一次性配对码 | 已实现 |
 | GET | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
 | POST | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
-| GET | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现，当前返回空消息列表 |
+| GET | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现 |
+| POST | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现：仅写用户消息 |
 | DELETE | /api/v1/conversations/{id} | Bearer 设备令牌 | 已实现 |
 
 ## 3. 配对协议
@@ -43,7 +44,38 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 配对码有效期 5 分钟且单次使用。后续所有受保护请求都使用 Authorization: Bearer 设备令牌。App 必须在 Android Keystore 保护下保存令牌；服务端只保存令牌摘要。不得将令牌写入普通日志。
 
-## 4. 聊天 / Agent / 语音接口（后续版本）
+## 4. 用户消息写入 API（当前已实现）
+
+请求：
+
+    POST /api/v1/conversations/{conversation_id}/messages
+    Authorization: Bearer <device_token>
+    Content-Type: application/json
+
+    {"content":"要保存的用户文本"}
+
+成功响应（201）：
+
+    {
+      "id": "消息 UUID",
+      "role": "user",
+      "content": "要保存的用户文本",
+      "created_at": "UTC ISO-8601 时间"
+    }
+
+约束与错误：
+
+- 服务端固定写入 `role=user`；请求只允许 `content` 字段。客户端传入 `role` 或其他额外字段返回 422。
+- 空字符串、纯空白文本返回 422。
+- UTF-8 编码后超过 32 KiB 返回 413。
+- 未配对或令牌无效返回 401。
+- 会话不存在或不属于当前设备用户统一返回 404。
+- 成功写入时同步更新会话 `updated_at`。
+- GET 同一会话的 messages 接口可读回已保存消息。
+
+此接口只持久化用户输入，不调用模型、不生成 assistant 回复，也不代表聊天闭环完成。
+
+## 5. 聊天 / Agent / 语音接口（后续版本）
 
 以下是后续规划，不代表当前服务已经提供：
 
@@ -57,13 +89,13 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 所有 API 使用稳定的错误结构，不能把 Python 异常、上游密钥或 DeepSeek 原始响应头暴露给客户端。
 
-## 5. 数据模型与隔离
+## 6. 数据模型与隔离
 
-当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建，写入 API 尚未实现。
+当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建；用户消息写入 API 已实现，assistant 消息生成仍未实现。
 
 测试数据库与生产 Supabase / Worker 完全隔离。测试账号和测试历史不自动上传、不自动合并到生产数据。
 
-## 6. 网络与安全
+## 7. 网络与安全
 
 - 当前默认服务地址为 http://127.0.0.1:8765，只用于 App 与 Termux 同机开发。
 - 开放局域网监听必须由用户主动配置，不允许默认绑定所有网卡。
@@ -72,6 +104,6 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 - 不把 LAN 地址写死到 Release；服务地址应可配置。
 - 当前 HTTP 明文例外必须在 UI / 文档中标明开发测试用途。
 
-## 7. Windows 延后原则
+## 8. Windows 延后原则
 
 Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署说明。核心服务端保持标准 Python / FastAPI / SQLite，平台特定代码只放启动、路径、进程和防火墙适配层。Windows 7 兼容性到该阶段单独验证，不影响当前 Android 开发。
