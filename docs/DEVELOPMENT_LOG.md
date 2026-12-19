@@ -215,3 +215,21 @@
 - 本次最终 APK 包含 Termux SQLite 导入 UI：SAF 选择文件、检查四张必需表和 PRAGMA integrity_check、先备份再替换，并在 Dispatchers.IO 执行。
 - 真机验收：尚未进行。用户下一步从 Termux 停服并导出数据库，在图形服务端停止状态导入；启动后使用原聊天客户端确认原设备令牌 / 历史仍可用，再切后台验证前台服务和通知栏停止。
 - 注意：不要在确认图形服务端与聊天客户端验收完成前卸载 Termux；Termux 文件和 Downloads 导出文件均作为备份保留。
+
+### S-008 目标手机验收记录 — 用户确认图形服务端可用
+
+- 日期：2026-12-19
+- 用户确认：“可以用了”，确认独立图形化服务端 App 已可正常使用。
+- 结论：S-008 的图形化服务端从“CI 已验证、设备待验收”推进为“用户确认可用”。本次反馈未逐项列出锁屏、强制停止、厂商电池策略的完整测试矩阵，因此不宣称覆盖所有极端后台场景；系统强停、重启与 OEM 省电限制仍按设计文档视为可能的中断条件。
+- Termux SQLite 导入入口已经随最终 APK 构建通过 CI；用户本次没有单独描述数据迁移的操作细节，因此记录为功能已交付、用户总体确认可用，不单独推断导入历史条数或具体迁移数据。
+- S-008 代码 / CI / 用户可用性确认后关闭；进入有限产品里程碑 P2，唯一研发编号 S-009。
+
+### S-009 — P2 普通 AI 聊天设计冻结
+
+- 日期：2026-12-19
+- 设计文件：docs/P2_CHAT_IMPLEMENTATION_DESIGN.md。
+- 目标：在现有本机服务端与聊天客户端之间完成真实 DeepSeek 文本聊天、SSE 增量输出、客户端停止 / 服务端上游取消、用户 / assistant 消息持久化。
+- 安全：DeepSeek Key 只在“知行 AI 服务端”控制台设置，Android Keystore AES-GCM 加密保存，启动时仅在服务端进程内存使用；不进聊天客户端、不进 Git、日志、SQLite 或 API 响应。
+- 默认模型：deepseek-flash；官方 OpenAI-compatible Chat Completions endpoint；第一版默认禁用 thinking，暂不做 Agent / tools / voice / vision / Windows。
+- 完成条件和文件范围见设计文档。S-009 是一个完整交付，不拆成连续小编号。
+- 下一步：实现 API Key 的 Keystore 存储和服务端 Python bridge 参数传递、FastAPI DeepSeek SSE endpoint 与 mock-provider tests；随后在同一 S-009 中接入客户端 SSE 和停止按钮。
