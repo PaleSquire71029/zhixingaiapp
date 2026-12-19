@@ -614,3 +614,15 @@
 - APK Artifact：zhixing-ai-debug-apk，ID 17316512899，16,738,880 bytes；SHA-256 8b7231caafefc42ee8dae0b11b6ce547cf2396461bb90588bde484964ef3e6dc；到期 2026-12-26T15:36:10Z。
 - 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899
 - 真机验收：尚未进行。下一步安装 0.5.5，重点检查两个菜单实际浮层位置，以及软键盘弹出 / 收起时输入栏是否整体平滑上移 / 复位。
+
+---
+
+### 0.5.5 真机截图复核：模式菜单遮挡 Agent 活动卡片
+
+- 日期：2026-12-20
+- 用户提供 0.5.5 真机聊天截图；模式菜单采用的浅色圆角浮层已生效，但展开时覆盖了 Agent 活动卡片。
+- 代码定位：DshMobileComposer 的模式 Popup(alignment = Alignment.BottomStart) 以底部模式胶囊为锚点向上展开。Popup 不参与 Scaffold bottomBar 的布局测量，聊天列表不会自动为其预留空间；当 Agent 活动卡片位于列表末端时，菜单会覆盖其可见内容。
+- 本轮完成：复核最新 main、README、交接单、状态、路线图、开发日志、SimpleChat 适配记录及 Popup / Composer / Scaffold 实现；将复现现象、根因和下一有限交付同步写入上述文档。
+- 本轮未完成：尚未改动 Kotlin UI 代码，未产生修复版 APK。不能把现有 CI #50505688066 / Artifact 17316512899 当成本轮修复验证。
+- 下一步：修正 Popup 与聊天内容的空间关系，保留 Agent 卡片和全部模式选项；核对 IME 打开 / 收起时锚点与系统 Insets；随后运行 :app:testDebugUnitTest、:app:assembleDebug 并确认新 Artifact。
+- 真机验收：仍待修复版 APK 安装后确认。
