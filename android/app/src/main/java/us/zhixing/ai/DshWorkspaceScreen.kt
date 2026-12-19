@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -84,6 +85,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
+import us.zhixing.ai.ui.components.DshSmallIconButton
+import us.zhixing.ai.ui.theme.DshMonoFamily
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -394,15 +397,26 @@ internal fun DshWorkspaceScreen(
                             }
                         },
                         navigationIcon = {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }, enabled = !sending) {
-                                Icon(Icons.Outlined.Menu, contentDescription = "会话列表")
-                            }
+                            DshSmallIconButton(
+                                icon = Icons.Outlined.Menu,
+                                contentDescription = "会话列表",
+                                onClick = { scope.launch { drawerState.open() } },
+                                enabled = !sending,
+                                size = 44.dp,
+                                iconSize = 22.dp,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
                         },
                         actions = {
                             Box {
-                                IconButton(onClick = { showOverflow = true }) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
-                                }
+                                DshSmallIconButton(
+                                    icon = Icons.Outlined.MoreVert,
+                                    contentDescription = "更多操作",
+                                    onClick = { showOverflow = true },
+                                    size = 44.dp,
+                                    iconSize = 22.dp,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
                                 DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
                                     DropdownMenuItem(
                                         text = { Text("导出为 Markdown") },
@@ -441,9 +455,15 @@ internal fun DshWorkspaceScreen(
                                     )
                                 }
                             }
-                            IconButton(onClick = ::createNewConversation, enabled = !creating && !sending) {
-                                Icon(Icons.Outlined.Add, contentDescription = "新建对话")
-                            }
+                            DshSmallIconButton(
+                                icon = Icons.Outlined.Add,
+                                contentDescription = "新建对话",
+                                onClick = ::createNewConversation,
+                                enabled = !creating && !sending,
+                                size = 44.dp,
+                                iconSize = 23.dp,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                     )
@@ -740,36 +760,64 @@ private fun DshWelcomePane(
     onSuggestion: (String) -> Unit,
     onNewConversation: () -> Unit,
 ) {
-    val suggestions = listOf("帮我解释一个复杂概念", "整理一份清晰的行动计划", "分析并总结一段资料")
-    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 26.dp), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(13.dp),
-            modifier = Modifier.widthIn(max = 440.dp),
+    val suggestions = listOf(
+        "解释一个复杂概念",
+        "整理一份清晰的行动计划",
+        "分析并总结一段资料",
+    )
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(58.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Surface(Modifier.size(66.dp), shape = RoundedCornerShape(22.dp), color = DshBlueWash) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("知", color = DshBlue, fontSize = 31.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Text("今天有什么可以帮你？", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Text("从一个问题开始，也可以切换到联网 Agent 完成多步骤任务。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(3.dp))
-            suggestions.forEach { suggestion ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { onSuggestion(suggestion) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, DshLine),
-                ) {
-                    Text(suggestion, modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            TextButton(onClick = onNewConversation) {
-                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("新建对话")
-            }
+            Icon(
+                imageVector = Icons.Outlined.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            text = "开始新的对话",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "DeepSeek",
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = DshMonoFamily),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(26.dp))
+        suggestions.forEach { suggestion ->
+            Text(
+                text = suggestion,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable { onSuggestion(suggestion) }
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+            )
+        }
+        TextButton(onClick = onNewConversation) {
+            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("新建对话")
         }
     }
 }
