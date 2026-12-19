@@ -26,7 +26,10 @@
 - GET /api/v1/conversations：读取当前设备所属用户的会话。
 - POST /api/v1/conversations：创建测试会话。
 - GET /api/v1/conversations/{id}/messages：读取会话消息。
+- POST /api/v1/conversations/{id}/messages：保存当前用户消息（只允许 content 字段；role 固定 user；最大 32 KiB UTF-8）。
 - DELETE /api/v1/conversations/{id}：删除会话。
+
+消息写入接口要求 Bearer 设备令牌。空白文本 / 额外字段返回 422；超长文本返回 413；不属于当前用户的会话返回 404。该接口只保存用户文本，不生成 AI 回复。
 
 除健康检查、服务信息和配对外，接口均要求 Authorization: Bearer 设备令牌。服务端只保存令牌 SHA-256 摘要；原始令牌只在配对响应中返回一次。
 
