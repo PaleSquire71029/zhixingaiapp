@@ -550,7 +550,7 @@
   - adedb636a6e3d56962c0e05b12a944eef8ac1725 — Composer 多行输入高度修正。
   - 4a831c867c1bae1d79850ca49a03edeccb8c8973 — 欢迎页居中、滚动跟随 / 回到底部、0.5.3 版本更新。
   - 282c816c6a3ceb0c7213fd719e780684b0d97dd4 — 补齐抽屉 Add 与欢迎页 AutoAwesome 图标导入。
-- CI 过程：Android Client Run #50496564631 / #50496615470 因 DshMobileUi.kt 漏掉 Icons.Outlined.AutoAwesome 和 Icons.Outlined.Add 导入而失败，未上传 APK；在 282c816c6a3ceb0c7213fd719e780684b0d97dd4 补齐导入后，Android Client Run #50496969675 success。
+- CI 过程：Android Client Run #50496564631 / #50496615470 / #50496912925 因 DshMobileUi.kt 漏掉 Icons.Outlined.AutoAwesome 和 Icons.Outlined.Add 导入而失败，未上传 APK；在 282c816c6a3ceb0c7213fd719e780684b0d97dd4 补齐导入后，Android Client Run #50496969675 success。
 - 最终验证：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传、cleanup 全部通过。
 - APK Artifact：zhixing-ai-debug-apk，ID 17312944190，16,729,333 bytes；到期 2026-12-26T14:09:35Z；SHA-256 8c7885ce2430887076c1b409375529636935e95818b0d2de080cd413844408b1。
 - 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190

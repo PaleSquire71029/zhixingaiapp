@@ -281,5 +281,5 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 - 初轮提交 d9dee2be87749b5f237e0ebda2df28e583fcad3a 漏掉 Icons.Outlined.AutoAwesome 导入。
 - 清理未用 import 时又误删了抽屉新建按钮需要的 Icons.Outlined.Add。
-- Android Client CI #50496564631 / #50496615470 因这两个图标导入缺失失败，Artifact 未生成。
+- Android Client CI #50496564631 / #50496615470 / #50496912925 因这两个图标导入缺失失败，Artifact 未生成。
 - 修复提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 补齐两个导入；Run #50496969675 完整通过并上传 0.5.3 Artifact。

@@ -143,6 +143,6 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 客户端 0.5.3 / versionCode 8；图形化服务端维持 0.4.0，API / SQLite / 配对无变化。
 - Android Client CI #50496969675 success：单元测试、Debug APK 和 Artifact 上传通过。Artifact ID 17312944190，16,729,333 bytes。
 - [下载 0.5.3 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190)。
-- 之前 #50496564631 / #50496615470 曾因新组件缺少 Add / AutoAwesome 图标导入失败；提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 修复后，#50496969675 通过。
+- 之前 #50496564631 / #50496615470 / #50496912925 曾因新组件缺少 Add / AutoAwesome 图标导入失败；提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 修复后，#50496969675 通过。
 
 **当前唯一下一步仍是目标手机验收，不是继续拆开发微步骤。** 验收通过后才转向手机本地搜索和 Tool Registry；S-010 DeepSeek 云端搜索在本地工具验收通过前继续保留。
