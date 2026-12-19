@@ -1,47 +1,73 @@
-# DSH Mobile 聊天 UI 移植记录
+# DSH Mobile 完整聊天工作区移植记录
 
-> 状态：第一批 UI 已通过 Android CI；真实思考数据链路已实现代码，等待 Server / Android Client / Android Server App 三类 CI；目标手机视觉验收尚未进行。
+> 当前状态：DSH 聊天工作区整体已接入知行 Android 客户端主流程；Android Client CI #50478998875 通过。目标手机视觉 / 交互验收待完成。
 
-## 选型
+## 上游项目与授权
 
-采用 [adgry/dsh-mobile](https://github.com/adgry/dsh-mobile) 作为聊天体验与 Compose 组件参考。该项目使用 Kotlin + Jetpack Compose，可直接作为 Android 原生代码适配；MIT 授权。它具备会话侧栏、消息呈现、Markdown / 表格 / 代码块、输入组件、思考区和附件等实现。
+- 上游：https://github.com/adgry/dsh-mobile
+- 技术：Kotlin + Jetpack Compose 原生 Android 界面。
+- 授权：MIT，完整版权与许可声明见 docs/THIRD_PARTY_NOTICES.md。
 
-其他 DSH Android 项目不少是完整引擎或远程控制客户端，依赖 DSH 专用 HTTP/WebSocket 工作区协议；直接嵌入会替换本项目已有配对、服务端 SQLite 和 Agent API，不采用整 App 替换方案。
+上一轮仅移植 Markdown、代码渲染、局部消息组件和 Composer，主流程仍使用旧版 ConversationHomeScreen / ConversationDetailScreen。用户反馈“和上次差不多”后，实施方向改为以 DSH 工作区结构整体替换旧主界面入口，而不是继续叠加少量样式组件。
 
-## 必须保留的知行架构
+## 本次接入的完整界面层
 
-- 设备配对与 Bearer token 认证继续由 TokenStore / ServerApi 处理。
-- DeepSeek API Key 只存在 Android 服务端的 Keystore / 进程内存。
-- 服务端 SQLite 仍是会话和消息历史权威数据源。
-- 普通聊天继续使用 /api/v1/conversations/{id}/chat/stream。
-- 联网 Agent 继续使用 /api/v1/conversations/{id}/agent/stream；目前搜索由 DeepSeek 云端托管，不宣称是本地搜索。
-- 不引入 DSH 的 SettingsStore、本地 ConversationStore 或直连 OpenAI OpenAiClient，防止绕过设备认证和服务端密钥边界。
+主入口：android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt。
 
-## 第一批实际移植
+- DSH 顶部导航栏：当前会话标题、普通 / Agent 模式信息、抽屉按钮、新建和会话操作菜单。
+- DSH 会话抽屉：品牌区、新建会话、标题搜索、最近会话、删除、刷新和设置入口。
+- DSH 欢迎页：品牌图形、主标题和快捷提示。
+- DSH 消息工作区：用户消息浅蓝气泡；Assistant 品牌标识、阅读式正文、复制、Markdown / 表格 / 代码渲染。
+- DSH 思考区：普通聊天的 reasoning_content 以独立可折叠卡片显示；使用服务器真实返回数据。
+- DSH Agent 活动卡：只展示 Agent SSE 实际发送的阶段字符串，不伪造工具调用 trace。
+- DSH Composer：普通 / 联网 Agent 切换、深度思考开关、输入框、发送 / 停止状态。
+- DSH 设置页：滑动 / 淡入转场、分组卡片、连接检测、服务端地址、安全说明和关于页面。
+- 浅色主题与整体圆角视觉，不提供深色块主题。
 
-- 从 DSH Mobile 适配 Markdown block parser、inline styling、code highlighter 和 Compose renderer。
-- 对话正文支持标题、段落、列表、引用、分割线、表格、链接和语法高亮代码块；流式未闭合代码围栏也可正常显示。
-- Assistant 回答增加品牌标识与复制动作，用户消息使用独立浅蓝气泡。
-- 输入区换为紧凑的圆角 Composer，普通 / 联网 Agent 模式明确区分，停止 / 发送按钮与状态联动。
-- Agent SSE 的状态更新累积成可折叠活动卡，不伪造模型思考内容。
+旧 ConversationHomeScreen / ConversationDetailScreen 源码目前保留作历史实现和回退参照，但 AppRoot() 配对后的实际主流程已改为 DshWorkspaceScreen。
 
-## 真实思考数据链路（实现中，待 CI）
+## 知行适配层：必须保留
 
-- 普通聊天请求包含 thinking 布尔值，默认 true；输入栏「深度思考」控件允许关闭。
-- 服务端把该值转换为 DeepSeek Chat Completions 的 thinking.enabled / disabled 参数。
-- 上游 delta.reasoning_content 被单独映射成 reasoning_delta SSE 事件，不与最终回答混在一起。
-- messages 表新增 reasoning_content；SQLite 启动迁移会给旧数据库补列，旧消息保留且字段默认为空。
-- Android ChatMessage 模型持久化读取 reasoning_content；生成时实时显示思考卡，正文开始后默认折叠；完成后历史恢复同一张思考卡。
-- 用户停止或上游断流时，服务端尽可能同时保存已生成的思考内容与正文。
-- 本链路只用于普通 Chat Completions；Agent 仍使用单独的 Anthropic Messages / Web Tools 路由，其思考保持关闭，活动卡只显示真实阶段事件。
+界面整体移植不等于替换知行后端。下列架构继续保持：
 
-## 当前限制与后续验收
+- 配对：TokenStore / ConnectionStore。
+- 认证：Android Keystore + AES-GCM 存储设备 Bearer token。
+- 网络：通过既有 ServerApi 访问 FastAPI，不使用 DSH 的直连 OpenAI 客户端。
+- 会话 / 消息：服务端 SQLite 是唯一权威历史数据源，客户端仅渲染接口返回内容。
+- 普通聊天：既有 Chat Completions SSE、reasoning_delta、停止和历史恢复。
+- Agent：既有独立 Agent SSE；搜索仍是 DeepSeek 云端 Web Tools，不宣称是手机本地执行。
 
-- Agent 活动记录只来自 Agent SSE 运行阶段，不是 DSH 工具调用原始 trace。
-- 当前 API 尚未提供模型枚举 / 切换、附件上传、单条消息编辑删除、LaTeX、输出 Token 与耗时统计；不显示无效控件或虚构统计。
-- 本次需要 Server Tests、Android Client 和 Android Server App 三类 CI 全部通过；用户需同时安装新版客户端与服务端 APK，才能使用新增 thinking 请求字段。
-- 目标手机仍需验收竖屏 / 横屏、抽屉、键盘避让、思考卡展开 / 自动折叠和停止后历史恢复。
+本次没有修改 server/、server-android/ 或 API schema；Android Server App 0.4.0 与客户端 0.5.0 兼容。
 
-## 授权
+## 不直接启用的 DSH 功能
 
-第三方版权与完整 MIT 许可文本见 docs/THIRD_PARTY_NOTICES.md。
+当前知行后端还没有对应 API，因此移植外观时明确隐藏 / 不开放：
+
+- 多 Provider / 模型枚举和客户端直连 API Key 设置。
+- 图片 / 文件附件上传及 HTML 页面预览。
+- 单条消息编辑、删除、重新生成、继续生成等远端操作。
+- 会话置顶 / 重命名（后端暂时没有对应 API）。
+- 真实 Token 计数 / 耗时、LaTeX 数学渲染等完整能力。
+
+不把 DSH 的 OpenAiClient、SettingsStore、本地 ConversationStore 直接带入项目，防止绕过配对、服务端 Key 保管和 SQLite 历史边界。界面不显示无法工作的假按钮。
+
+## CI 与版本
+
+- 客户端：0.5.0 / versionCode 5。
+- Android Client CI：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875 — success。
+- 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传。
+- Artifact：zhixing-ai-debug-apk，ID 17306127235，16,692,490 bytes；到期 2026-12-26T10:59:15Z。
+- APK：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235。
+- 更新范围仅客户端；0.4.0 图形化服务端不需要升级，无需清除数据或重新配对。
+
+## 目标设备验收清单
+
+- 竖屏 / 横屏下会话抽屉、列表与主消息区域布局。
+- 搜索、新建、切换、删除和历史恢复。
+- 软键盘弹出 / 收起时 Composer 位置和可点击区域。
+- Markdown、代码高亮、表格与长消息阅读。
+- reasoning 卡流式显示、正文到达后的折叠、停止后历史恢复。
+- Agent 阶段卡和普通 / Agent 模式切换。
+- 设置页连接测试、返回转场和重新配对流程。
+
+CI 成功只证明自动化测试与构建通过，不代表上述目标设备项目已验收。
