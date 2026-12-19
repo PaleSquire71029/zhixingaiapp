@@ -119,7 +119,7 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 - 503：服务端未配置 DeepSeek API Key。
 - 502 / 504：上游错误或连接超时。
 
-## 6. 首版只读联网 Agent SSE API（S-010 已实现，目标设备验收待完成）
+## 6. 首版只读联网 Agent SSE API（S-010 当前版本可用，provider-managed）
 
 请求：
 
@@ -157,7 +157,7 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 - 不提供用户文件读取、Shell、任意代码执行、文件写入或外部账户操作。
 - DeepSeek 官方将托管 Web Tools 定位为 Chatbot 能力；如要在自有 Agent 中进行通用搜索 / 抓取，应改接独立 Search / Fetch API，并按 SSRF / DNS rebinding / 内容大小等要求建立服务端安全层。
 
-自动化测试通过 Server Tests #50464975836（26 passed, 1 warning）；真实 DeepSeek Web Tools 仍需目标手机验收。相关工作流与 APK 见 `docs/NEXT_SESSION_HANDOFF.md`。
+Server Tests 最终结果为 26 passed, 1 warning（[Run #50465966687](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966687)）。用户已确认当前联网搜索可用，但搜索 / 网页读取仍由 DeepSeek 服务端执行。S-011 计划替换为手机本地 `web_search` / `web_fetch` 函数；未通过 Android 兼容性与许可证验证前，不切换现有接口。见 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md`。
 
 ## 7. 后续自有 Agent / 语音接口（规划）
 
@@ -200,4 +200,4 @@ Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署
 - 会话列表支持刷新、新建、打开和删除；删除会话由服务端级联删除其消息。
 - 会话详情读取历史；S-009 通过 SSE 接入普通聊天，实时显示 assistant delta，提供停止按钮；S-010 增加 Agent 模式与 stage / delta 状态显示；生成结束或停止后重新读取服务端历史。
 - 受保护请求统一携带 `Authorization: Bearer <device_token>`。401 显示重新配对入口；404 提示会话不存在；连接异常与超时允许重试。
-- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 图形服务端已获用户可用性确认。S-009 普通聊天已由用户确认可用；S-010 Agent 的 Mock / CI 已通过，真实联网搜索 / URL 阅读、来源展示和停止行为仍待目标设备验收。
+- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 图形服务端已获用户可用性确认。S-009 普通聊天已由用户确认可用。S-010 用户已反馈联网搜索可用，但搜索 / URL 阅读由 DeepSeek 托管；S-011 目标是把工具执行迁到 Android 服务端本地。
