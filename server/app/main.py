@@ -24,6 +24,13 @@ from .deepseek import (
     extract_delta,
     safe_upstream_error,
 )
+from .agent import (
+    AGENT_SYSTEM_PROMPT,
+    AGENT_TOOLS,
+    append_citations,
+    build_agent_messages,
+    parse_agent_provider_event,
+)
 from .pairing import PairingCode
 from .storage import Store
 
@@ -90,7 +97,7 @@ def create_app(
 
     app = FastAPI(
         title="知行 AI Android-first Server",
-        version="0.2.0",
+        version="0.3.0",
         description="Local test backend for the 知行 AI Android client.",
         lifespan=lifespan,
     )
@@ -356,6 +363,198 @@ def create_app(
 
         return StreamingResponse(
             event_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
+
+    @app.post("/api/v1/conversations/{conversation_id}/agent/stream")
+    async def stream_agent(
+        conversation_id: str,
+        payload: ChatCompletionRequest,
+        request: Request,
+        device: dict[str, Any] = Depends(require_device),
+    ) -> StreamingResponse:
+        content = payload.content.strip()
+        if not content:
+            raise HTTPException(status_code=422, detail="消息内容不能为空")
+        if len(content.encode("utf-8")) > MAX_MESSAGE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"单条消息不能超过 {MAX_MESSAGE_BYTES} 字节",
+            )
+
+        history = request.app.state.store.get_messages(
+            device["user_id"], conversation_id
+        )
+        if history is None:
+            raise HTTPException(status_code=404, detail="会话不存在")
+
+        current_key = request.app.state.deepseek_api_key
+        if not current_key:
+            raise HTTPException(
+                status_code=503,
+                detail="尚未配置 DeepSeek API Key，请在知行 AI 服务端控制台中设置。",
+            )
+
+        provider_payload = {
+            "model": request.app.state.deepseek_model,
+            "max_tokens": 4096,
+            "thinking": {"type": "disabled"},
+            "system": AGENT_SYSTEM_PROMPT,
+            "messages": build_agent_messages(history, content),
+            "tools": AGENT_TOOLS,
+            "stream": True,
+        }
+        client = httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=15.0, read=None, write=30.0, pool=15.0),
+            transport=request.app.state.deepseek_transport,
+        )
+        try:
+            upstream_request = client.build_request(
+                "POST",
+                f"{request.app.state.deepseek_base_url}/anthropic/v1/messages",
+                headers={
+                    "x-api-key": current_key,
+                    "anthropic-version": "2023-06-01",
+                    "Content-Type": "application/json",
+                    "Accept": "text/event-stream",
+                },
+                json=provider_payload,
+            )
+            upstream = await client.send(upstream_request, stream=True)
+        except httpx.TimeoutException:
+            await client.aclose()
+            raise HTTPException(status_code=504, detail="连接 DeepSeek Agent 服务超时，请重试。")
+        except httpx.HTTPError:
+            await client.aclose()
+            raise HTTPException(status_code=502, detail="无法连接 DeepSeek Agent 服务，请检查网络后重试。")
+
+        if upstream.status_code < 200 or upstream.status_code >= 300:
+            error_message = safe_upstream_error(upstream.status_code)
+            await upstream.aclose()
+            await client.aclose()
+            raise HTTPException(status_code=502, detail=error_message)
+
+        user_message = request.app.state.store.create_user_message(
+            device["user_id"], conversation_id, content
+        )
+        if user_message is None:
+            await upstream.aclose()
+            await client.aclose()
+            raise HTTPException(status_code=404, detail="会话不存在")
+
+        async def agent_event_stream():
+            output_parts: list[str] = []
+            citations: list[dict[str, str]] = []
+            assistant_saved = False
+
+            async def persist_partial() -> dict[str, Any] | None:
+                nonlocal assistant_saved
+                if assistant_saved:
+                    return None
+                answer = append_citations("".join(output_parts), citations)
+                if not answer.strip():
+                    return None
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    answer,
+                )
+                assistant_saved = saved is not None
+                return saved
+
+            try:
+                yield encode_sse({"type": "user_message", "message": user_message})
+                event_name = ""
+                data_lines: list[str] = []
+                completed = False
+                provider_failed = False
+
+                async for line in upstream.aiter_lines():
+                    if not line:
+                        if not data_lines:
+                            event_name = ""
+                            continue
+                        raw_data = "\\n".join(data_lines)
+                        data_lines = []
+                        try:
+                            provider_event = json.loads(raw_data)
+                        except json.JSONDecodeError:
+                            event_name = ""
+                            continue
+                        updates = parse_agent_provider_event(event_name, provider_event)
+                        for update in updates:
+                            update_type = update.get("type")
+                            if update_type == "stage":
+                                yield encode_sse(update)
+                            elif update_type == "delta":
+                                fragment = update.get("content", "")
+                                if fragment:
+                                    output_parts.append(fragment)
+                                    yield encode_sse(update)
+                            elif update_type == "citation":
+                                citation = update.get("citation")
+                                if isinstance(citation, dict):
+                                    citations.append(citation)
+                                    yield encode_sse(update)
+                            elif update_type == "provider_completed":
+                                completed = True
+                            elif update_type == "provider_error":
+                                provider_failed = True
+                        event_name = ""
+                        if completed or provider_failed:
+                            break
+                        continue
+
+                    if line.startswith("event:"):
+                        event_name = line[6:].strip()
+                    elif line.startswith("data:"):
+                        data_lines.append(line[5:].lstrip())
+                    # Ignore comments / id / retry fields from the provider.
+
+                if provider_failed:
+                    partial = await persist_partial()
+                    yield encode_sse({
+                        "type": "error",
+                        "detail": "DeepSeek Agent 执行失败，已保留已生成的部分内容。",
+                        "partial_message": partial,
+                    })
+                    return
+                if not completed:
+                    partial = await persist_partial()
+                    yield encode_sse({
+                        "type": "error",
+                        "detail": "Agent 流式连接意外结束，已保存已生成的部分内容。",
+                        "partial_message": partial,
+                    })
+                    return
+
+                assistant_message = await persist_partial()
+                yield encode_sse({
+                    "type": "completed",
+                    "message": assistant_message,
+                })
+            except asyncio.CancelledError:
+                await persist_partial()
+                raise
+            except Exception:
+                partial = await persist_partial()
+                yield encode_sse({
+                    "type": "error",
+                    "detail": "Agent 回复过程中连接中断，已保存已生成的部分内容。",
+                    "partial_message": partial,
+                })
+            finally:
+                await upstream.aclose()
+                await client.aclose()
+
+        return StreamingResponse(
+            agent_event_stream(),
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
