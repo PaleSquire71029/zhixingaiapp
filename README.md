@@ -115,3 +115,7 @@
 - .github/workflows/：Server Tests、Android Client、Android Server App CI。
 
 当前聊天 UI 移植记录：docs/SIMPLECHAT_UI_INTEGRATION.md；历史 DSH 适配记录：docs/DSH_MOBILE_UI_INTEGRATION.md。第三方授权：docs/THIRD_PARTY_NOTICES.md。
+
+## 0.5.5 目标手机反馈（2026-12-20）
+
+用户提供的 0.5.5 真机截图显示：模式菜单虽然已采用 SimpleChat 浮层外观，但菜单展开时会覆盖 Agent 活动卡片区域。该现象不是 CI 能检测的编译问题，而是 Popup 在底部 Composer 锚点上方展开时，与聊天内容视口发生视觉遮挡。当前不标记菜单布局验收通过，也不把现有 0.5.5 APK 当作本轮修复版。下一步应调整模式菜单的呈现位置 / 内容区避让关系，并同时检查键盘弹出状态下 Popup 锚点坐标与窗口 Insets；完成后重新跑 Android 单测和 APK 构建，再由用户真机确认。
