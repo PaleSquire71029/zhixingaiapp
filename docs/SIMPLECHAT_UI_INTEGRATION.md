@@ -1,0 +1,55 @@
+# SimpleChat Android v1.1.3 UI 适配记录
+
+> 当前状态：客户端 0.5.4 已接入 SimpleChat v1.1.3 的主聊天视觉基线，Android Client CI #50504042488 通过；目标手机视觉 / 交互验收待完成。
+
+## 上游项目与版本
+
+- 项目：https://github.com/Pokanshuu/Simple-Chat
+- 用户设备 About 页面：版本 1.1.3 (16)，包名 com.simplechat.app。
+- 源码标签：v1.1.3。
+- 固定提交：ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5。
+- 技术：Kotlin + Jetpack Compose。
+- 授权：MIT。完整许可文本见 docs/THIRD_PARTY_NOTICES.md。
+
+本项目不使用 v1.2.6 代替用户实际安装版本；主题、颜色、排版、空态、顶栏、输入栏和气泡尺寸均以 v1.1.3 源码为准。
+
+## 适配原则
+
+SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络调用彼此耦合。不能把它整个 ChatScreen / ViewModel 直接替换知行主流程，否则会绕过知行的设备配对、Keystore token、ServerApi、SSE 和服务端 SQLite。
+
+因此只移植视觉层和与当前后端兼容的交互结构，消息数据仍由 Zhixing 的 Conversation / ChatMessage 与既有服务端 API 提供。
+
+## 已移植内容（0.5.4）
+
+- 主题 / 色板：SimpleChat v1.1.3 Light 基线，主蓝 #4D6BFE、用户气泡 #DCE6FF、主文字 #1A1A1A、次级文字 #9AA0A6、占位文字 #B8BCC4、描边 #EAEBEF、分割线 #F0F0F2、输入底色 #F2F3F5、选中底色 #E8EDFF。
+- Typography：保留上游 0.925 字体比例；bodyLarge 基准 17.3 / 30.3，缩放后约 16sp / 28sp。
+- 顶栏：56dp 单行；48dp 菜单 / 新建触控区。因知行已有 Markdown 导出和删除当前对话操作，仍保留更多菜单，不移除现有功能。
+- 空态：单一 44dp 对话图标，18dp 后接一句“一起对话，开始创作吧”；没有三张建议卡。
+- 输入栏：16dp 页面边距；白色容器 24dp 圆角、16dp 横向 / 12dp 纵向内边距、轻描边 / 轻阴影；上方 BasicTextField 支持多行；下方 32dp 设置 / 模式 / 语音 / 发送操作。
+- 模式入口：保留知行普通对话、联网 Agent 与深度思考；使用图标 + 下拉箭头胶囊，不伪造后端不支持的思考档位 / 模型选择。
+- 用户气泡：82% 最大宽度、14dp 横向 / 11dp 纵向内边距，右下外角收紧，背景使用上游 UserBubbleLight。
+- 助手正文：沿用知行 MarkdownText、reasoning 区和 Agent 活动卡，文字采用 SimpleChat 排版主题。
+
+## 尚未完整移植
+
+- 会话抽屉仍使用 0.5.3 之前的 DSH 风格 Drawer Sheet / NavigationDrawerItem；尚未替换成 SimpleChat 的侧栏 / 会话树。
+- Markdown block / inline / code / table renderer 仍使用知行原有渲染，不是 SimpleChat 的 Markdown 子系统。
+- 助手回答的 reasoning 卡和 Agent 活动内容使用知行服务端真实字段，不引入 SimpleChat 本地状态模型。
+- SimpleChat 的 Room / DataStore / OpenRouter / DeepSeek Provider API / API Key 设置与本地会话历史未复制。
+- 服务端不支持附件 API、分支 / 版本树、编辑 / 重生成或上下文 Token 统计，故未开放这些按钮。
+- Agent 搜索仍由 DeepSeek 云端 Web Tools 执行；手机本地搜索尚未实现。
+
+## CI 与 APK
+
+- 客户端：0.5.4 / versionCode 9。
+- Android Client Run #50504042488：success。
+- 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 cleanup。
+- Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes。
+- SHA-256：92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8。
+- 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899。
+- 服务端 API / SQLite / 配对没有改变；图形化服务端 0.4.0 继续兼容。
+- 目标手机验收：尚未进行；CI 通过不代表视觉 / 性能验收完成。
+
+## 目标设备验收
+
+请安装 0.5.4 后提供首页和已有对话截图，重点检查空态、顶栏、消息气泡、助手 Markdown、Composer 多行输入、32dp 操作行、模式切换、键盘避让和抽屉。若出现明显差异，按真实截图修正。

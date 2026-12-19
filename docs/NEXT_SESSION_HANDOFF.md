@@ -1,67 +1,66 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：在目标 Android 手机上验收客户端 0.5.3。该版本的单元测试、Debug APK 构建和 Artifact 上传已通过；真机视觉 / 交互验收尚未完成。完成验收前，不开始新的本地搜索 / 工具系统开发主题。
+> 当前唯一接续点：在目标 Android 手机上验收客户端 0.5.4 的 SimpleChat v1.1.3 聊天视觉基线。自动化测试、Debug APK 构建、Artifact 上传和 CI cleanup 均已通过；真实设备视觉 / 交互验收尚未完成。完成这一轮之前，不开始本地搜索或 Agent Tool Registry 新主题。
 
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
-- 当前客户端：0.5.3 / versionCode 8。
+- 当前 Android 客户端：0.5.4 / versionCode 9。
 - 当前图形化 Android 服务端：0.4.0。
-- 最新代码提交：282c816c6a3ceb0c7213fd719e780684b0d97dd4。
-- 服务端 API、SQLite schema、配对协议、设备令牌和服务端 Key 保管没有变化；更新客户端不需要升级服务端、清库或重新配对。
+- 本轮代码提交：60011121a875a7e861f64b8701a03f13dd790317。
+- 服务端 API、SQLite schema、配对协议、设备令牌、普通 / Agent SSE 与 DeepSeek Key 保管没有变化；更新客户端不需要升级服务端、清库或重新配对。
 
-## 0.5.3 自动化验证与 APK
+## 0.5.4 自动化验证与 APK
 
-- Android Client CI Run #50496969675：**success**。
+- Android Client Run #50504042488：**success**。
 - 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传及 CI cleanup。
-- Artifact：zhixing-ai-debug-apk，ID 17312944190，16,729,333 bytes。
-- 下载：[0.5.3 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190)。
+- Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes。
+- SHA-256：92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8。
+- 下载：[0.5.4 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899)。
 - Artifact 到期：2026-12-26 UTC。
 
-## 本轮代码范围
+## UI 参考项目与版本锁定
 
-- DshMobileUi.kt：新增 DSH 风格会话抽屉、Composer、消息行和欢迎页的知行适配实现。
-- DshWorkspaceScreen.kt：实际主流程调用上述组件；语音输入把识别结果作为草稿，不直接发送。
-- DshCommon.kt：小图标按钮采用 DSH 上游的 Material3 IconButton 行为。
-- Composer 多行输入由固定高度改为 heightIn(min = 24.dp, max = 144.dp)，最多 6 行。
-- 欢迎页恢复居中；消息区边距按 DSH 布局调整。
-- 滚动跟随行为参考 DSH：用户停留在底部附近时跟随流式输出；用户主动向上阅读时不强制拉回，并提供回到底部入口。
-- 客户端版本升至 0.5.3 / versionCode 8。
+- 项目：[Pokanshuu/Simple-Chat](https://github.com/Pokanshuu/Simple-Chat)。
+- 用户设备 About 页面：版本 1.1.3 (16)，包名 com.simplechat.app。
+- 源码标签：v1.1.3。
+- 固定提交：ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5。
+- 授权：MIT，完整版权与许可声明见 docs/THIRD_PARTY_NOTICES.md。
+- 不使用 v1.2.6 代替用户设备版本；主题色、排版、空态、顶栏、输入栏和气泡尺寸以 v1.1.3 源码为准。
 
-参考上游：adgry/dsh-mobile，MIT，固定参考提交 5a24137267d4d7b6d426f24f152baa2ef6ccf5b5。上游本身是 Compose 原生 Android 应用，因此本项目保留原生 Compose，不改用整页 WebView。
+## 0.5.4 已移植范围
 
-代码提交：
-- d9dee2be87749b5f237e0ebda2df28e583fcad3a — 迁移 DSH 核心聊天组件。
-- adedb636a6e3d56962c0e05b12a944eef8ac1725 — 修复 Composer 多行高度。
-- 4a831c867c1bae1d79850ca49a03edeccb8c8973 — 欢迎页居中、滚动跟随 / 回到底部、版本更新。
-- 282c816c6a3ceb0c7213fd719e780684b0d97dd4 — 补齐 DSH 抽屉 / 欢迎页图标导入。
+- ZhixingSimpleChatTheme：固定 SimpleChat v1.1.3 浅色主题、字体缩放比例和文字层级；保留 ZhixingDshTheme 兼容入口及 DshMonoFamily 兼容别名。
+- SimpleChatDesignTokens：记录页面边距、圆角、用户气泡形状和 v1.1.3 色板。
+- 顶栏：56dp 单行布局；保留知行原有更多操作（Markdown 导出 / 删除当前会话）和新建入口。
+- 空态：44dp 对话图标 + “一起对话，开始创作吧”，不再显示三张建议卡。
+- Composer：白色圆角面板、轻描边与轻阴影；上方多行输入，下方 32dp 设置按钮、图标 + 箭头模式胶囊、语音和发送 / 停止。
+- 用户消息：宽度上限 82%，14dp 横向、11dp 纵向内边距，SimpleChat 浅蓝气泡色与右下角收紧的圆角。
+- 助手 Markdown、reasoning 卡、Agent 活动内容继续映射知行现有 ChatMessage 与 MarkdownText，不伪造 SimpleChat 自己的工具 / Provider 数据。
+
+## 明确保留 / 尚未完整移植的部分
+
+- 会话抽屉仍使用此前 DSH 风格 ModalDrawerSheet / NavigationDrawerItem 适配；尚未替换成 SimpleChat 自己的侧栏 / 会话树。
+- Markdown block / inline / code / table renderer 仍使用知行原有渲染，不是 SimpleChat 的 Markdown 子系统。
+- 助手思考卡和 Agent 活动内容使用知行服务端真实字段，不引入 SimpleChat 本地状态模型。
+- SimpleChat 的 Room / DataStore / OpenRouter / DeepSeek Provider API / API Key 设置与本地会话历史未复制。
+- 服务端不支持附件 API、分支 / 版本树、编辑重生成或上下文 Token 统计，故未开放这些按钮。
+- Agent 搜索仍由 DeepSeek 云端 Web Tools 执行；手机本地搜索尚未实现。
 
 ## 目标手机验收清单
 
-请安装 0.5.3 后依次核对：
+安装 0.5.4 后检查并提供首页、已有对话两张截图：
 
-1. 首次打开和已有配对：现有配对状态、会话列表和历史消息是否保留。
-2. 欢迎页：图标、标题和建议问题是否整体居中，留白是否协调。
-3. 抽屉：呼出 / 收起、新建、按标题搜索、切换、删除、刷新、设置入口。
-4. 消息行：用户浅蓝气泡、助手阅读式正文、Markdown / 表格 / 代码、复制、reasoning 卡和 Agent 活动卡。
-5. 输入区：单行起始高度、多行扩展、最大 6 行、IME Send、发送 / 停止按钮和语音识别。
-6. 键盘与滚动：弹出 / 收起键盘时输入区无遮挡；流式生成时停留底部会自动跟随；上滑查看历史后不应被强拉回；回到底部按钮有效。
-7. 普通聊天、联网 Agent、深度思考开关和设置页连接检测仍正常。
-8. 横屏和窄屏抽屉没有明显错位、控件重叠或横向溢出。
+1. 首页空态是否为单图标 + 单句提示，留白是否自然。
+2. 顶栏是否变成单行 56dp；会话长标题是否截断正常；抽屉、更多菜单、新建入口是否可点。
+3. 用户气泡宽度、浅蓝色、圆角、文字行距是否贴近 SimpleChat v1.1.3。
+4. 助手正文、Markdown、表格、代码块、reasoning 和 Agent 活动是否正常。
+5. 输入面板是否有轻阴影和 24dp 圆角；多行输入、IME Send、设置按钮、模式胶囊、语音、发送 / 停止是否正常。
+6. 键盘弹出后输入区是否保持可见；长消息滚动、流式自动跟随和回到底部是否仍正常。
+7. 横屏 / 窄屏下没有控件重叠、横向溢出或底部按钮被系统导航栏遮挡。
 
-只记录你真实观察到的设备结果；CI 通过不等于真机视觉 / 性能验收通过。若发现问题，提供对应页面截图，围绕具体差异修正。
+只记录真实设备观察结果；CI 成功不等于真机视觉 / 性能验收完成。发现差异后按截图逐项修正。
 
-## 已知能力边界
+## 后续方向（真机验收之后再开始）
 
-- 普通聊天与深度思考使用既有 ServerApi / SSE。
-- 当前 Agent 联网搜索仍由 DeepSeek 云端 Web Tools 执行，尚不是手机本地搜索。
-- 附件上传、模型 Provider 管理、单条消息编辑 / 删除 / 重生成、会话置顶 / 重命名、LaTeX 与真实 Token / 耗时统计尚未开放；不要增加无效控件。
-- 本轮不修改服务端，也不升级服务端 0.4.0。
-
-## 后续方向（设备验收后再开始）
-
-下一开发主题为手机本地搜索 / 通用 Agent 工具体系：先按 docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md 和 docs/LOCAL_AGENT_TOOLS_PLAN.md 重新核对 RustXNG / Websift 兼容性与许可证，再设计 Tool Registry、参数 schema、权限等级、预算、审计和 SSE 事件。S-010 云端搜索暂作可用回退，只有本地路径通过真实验收后才考虑切换。
-
-## 开发恢复顺序
-
-新会话从 README.md、本文件、docs/IMPLEMENTATION_STATUS.md、docs/IMPLEMENTATION_ROADMAP.md 和 docs/DEVELOPMENT_LOG.md 恢复上下文，并遵守 docs/DEVELOPMENT_PROTOCOL.md 的单步交付规则。
+先修正这轮真实设备差异，再按 docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md 与 docs/LOCAL_AGENT_TOOLS_PLAN.md 继续手机本地搜索、通用 Tool Registry、权限 / 预算 / 审计和 Agent SSE 事件。S-010 DeepSeek 云端搜索继续作为已验证回退路径，不能声称已完成本地搜索。

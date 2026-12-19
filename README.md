@@ -7,17 +7,30 @@
 
 ## 当前版本
 
-- **Android 客户端：0.5.3 / versionCode 8**
+- **Android 客户端：0.5.4 / versionCode 9**
 - **图形化 Android 服务端：0.4.0**
-- **Android Client CI：Run #50496969675，success**
-- 已通过：:app:testDebugUnitTest、:app:assembleDebug 和 APK Artifact 上传。
-- APK Artifact：zhixing-ai-debug-apk，ID 17312944190，16,729,333 bytes；保留至 2026-12-26 UTC。
+- **Android Client CI：[#50504042488](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488)，success**
+- 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 CI cleanup。
+- APK Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes；SHA-256 92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8；保留至 2026-12-26 UTC。
 
-[下载 0.5.3 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190)
+[下载 0.5.4 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899)
 
-0.5.3 只修改客户端 UI 与滚动体验，没有修改服务端 API、SQLite schema、配对协议或 Key 管理。已配对的 0.4.0 图形化服务端继续兼容，只需更新客户端，不需要清库或重新配对。**CI 成功不代表目标手机视觉验收已经完成。**
+0.5.4 只修改客户端主题与聊天页面展示，不修改服务端 API、SQLite schema、配对协议、SSE 或服务端 Key 管理。已配对的图形化服务端 0.4.0 继续兼容；仅更新客户端，不需要清库或重新配对。**CI 通过不代表目标手机真机验收完成。**
 
-## 0.5.3 本轮交付
+## 0.5.4 — 以 SimpleChat Android v1.1.3 为主聊天视觉基线
+
+参考项目：[Pokanshuu/Simple-Chat](https://github.com/Pokanshuu/Simple-Chat)，与你设备 About 页面显示的 1.1.3 (16) 对应。固定源码标签 v1.1.3 / 提交 ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5，MIT License。
+
+- 主题与排版：采用 v1.1.3 的浅色配色、0.925 字体比例和 16sp / 28sp 阅读正文节奏。
+- 顶栏：改为 56dp 单行布局，保留知行原有的 Markdown 导出 / 删除当前对话菜单。
+- 空态：44dp 对话图标和“一起对话，开始创作吧”单句，移除旧版三张建议卡。
+- 输入区：24dp 圆角白色面板、16dp 内边距、多行输入和下方 32dp 设置 / 模式 / 语音 / 发送操作行。
+- 用户消息：最大宽度为消息区域的 82%，14dp 水平 / 11dp 垂直内边距，采用 SimpleChat 浅蓝气泡色和不对称下角圆角。
+- 知行 Android Keystore、ServerApi、普通 / Agent SSE、服务端 SQLite 历史和模型密钥保管不变。
+
+本轮不是整套 SimpleChat App 直接覆盖。会话抽屉仍保留此前 DSH 风格实现；Markdown / reasoning / Agent 活动内容继续使用知行现有渲染和数据模型。SimpleChat 自己的 Room、Provider API 和本地会话层没有带入项目。
+
+## 历史版本：0.5.3 DSH 核心组件移植
 
 本轮以 DSH Mobile（MIT、Kotlin + Jetpack Compose）上游组件为依据，固定参考提交 5a24137267d4d7b6d426f24f152baa2ef6ccf5b5，把之前自行仿制的几个关键组件改为按上游实现移植并适配知行的数据层：
 
@@ -37,7 +50,7 @@
 - **S-008：** 独立图形化 Android 服务端 App 已由用户确认可用。
 - **S-009：** DeepSeek 普通聊天、SSE 流式输出、停止生成和历史恢复已由用户确认可用。
 - **S-010：** 首版只读联网 Agent 已实现；当前搜索仍由 DeepSeek 云端 Web Tools 执行。
-- **S-011：** DSH 风格聊天工作区、真实 reasoning 内容链路和 0.5.3 核心组件移植已提交并通过 Android CI；目标手机视觉 / 交互验收待完成。
+- **S-011：** 聊天主界面已转向 SimpleChat Android v1.1.3；0.5.4 已通过 Android CI，目标手机视觉 / 交互验收待完成。
 
 ## 还未实现的主要能力
 
@@ -54,7 +67,7 @@
 
 ## 当前唯一接续点
 
-先在目标 Android 手机上安装 0.5.3 客户端，验收欢迎页、会话抽屉、消息行、Composer 多行输入、软键盘避让、语音输入、流式阅读时的滚动跟随 / 回到底部、普通 / Agent / 深度思考和设置页。根据实际截图修正，不把 CI 当作手机验收。
+先在目标 Android 手机上安装 0.5.4 客户端，验收单行顶栏、空态、用户气泡、底部输入面板、模式胶囊、语音 / 发送按钮，以及仍保留的抽屉、Markdown、reasoning、Agent 和键盘避让。提供首页与实际对话截图后再修正。不要把 CI 当作手机验收。
 
 完成这轮真实设备验收后，再以 docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md 与 docs/LOCAL_AGENT_TOOLS_PLAN.md 为依据，继续手机本地搜索和通用工具系统；不提前拆成连续微步骤。
 

@@ -283,3 +283,31 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - 清理未用 import 时又误删了抽屉新建按钮需要的 Icons.Outlined.Add。
 - Android Client CI #50496564631 / #50496615470 / #50496912925 因这两个图标导入缺失失败，Artifact 未生成。
 - 修复提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 补齐两个导入；Run #50496969675 完整通过并上传 0.5.3 Artifact。
+
+
+---
+
+## S-011 最新状态覆盖 — 0.5.4 SimpleChat v1.1.3 主聊天视觉基线（CI 通过，真机待验收）
+
+> 本节覆盖早期 0.5.0–0.5.3 的当前 UI 接续描述；旧版本记录保留用于追溯。
+
+- [x] 核实用户 About 页面：SimpleChat 1.1.3 (16)，包名 com.simplechat.app，项目地址 Pokanshuu/Simple-Chat。
+- [x] 固定上游源码标签 v1.1.3 / commit ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5；MIT 许可证已记录在 THIRD_PARTY_NOTICES。
+- [x] 采用 v1.1.3 浅色主题、0.925 字体比例与正文排版。
+- [x] 主顶栏改为 56dp 单行布局；保留知行原有 Markdown 导出 / 删除当前对话操作。
+- [x] 空态改为 44dp 对话图标和“一起对话，开始创作吧”单句；删除旧版三张建议卡。
+- [x] 输入区改为 24dp 圆角白色面板、16dp 内边距、轻描边 / 阴影，多行输入在上、32dp 控件行在下。
+- [x] 控件行使用设置入口、图标 + 箭头模式胶囊、语音和发送 / 停止；不显示后端未实现的附件 / 上下文统计入口。
+- [x] 用户气泡采用 82% 最大宽度、14dp 横向 / 11dp 纵向内边距、#DCE6FF 浅蓝底和 SimpleChat 非对称底角圆角。
+- [x] Android Client CI #50504042488 success：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 cleanup 全部通过。
+- [x] 客户端升级到 0.5.4 / versionCode 9；图形化服务端保持 0.4.0，配对 / API / SQLite / SSE 均未改变。
+- [x] APK Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes；SHA-256 92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8；到期 2026-12-26 UTC。
+- [ ] 目标手机验收：首页空态、顶栏、消息气泡、助手 Markdown、输入面板、模式 / 语音 / 发送、键盘避让、抽屉和设置页。
+- [ ] 目标手机验收前不标记整个聊天 UI 已完成；会话抽屉和 Markdown / reasoning 渲染仍有后续适配空间。
+
+### 0.5.4 CI 过程记录
+
+- Run #50502923904 / #50502969034：主题入口与旧字体兼容符号遗漏，失败。
+- Run #50503442411 / #50503556658：Composer 形状 / 颜色导入与 BoxWithConstraints maxWidth 作用域有误，失败。
+- Run #50503681765 / #50503738381：中间修复提交仍有缺失导入，失败。
+- 提交 60011121a875a7e861f64b8701a03f13dd790317 补齐 SimpleChatPalette 导入后，Run #50504042488 完整通过。

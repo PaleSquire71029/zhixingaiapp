@@ -556,3 +556,35 @@
 - 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50496969675/artifacts/17312944190
 - 真机验收：尚未进行。需检查欢迎页、抽屉、消息、Composer 多行、语音、键盘避让、滚动跟随 / 回到底部、深度思考、Agent 和设置页。
 - 当前唯一下一步：目标手机验收 0.5.3；不把 CI 结果当成设备视觉 / 性能验收，也不提前开始下一开发主题。
+
+
+---
+
+### S-011 0.5.4 — 按用户设备实际 SimpleChat v1.1.3 移植聊天视觉基线
+
+- 日期：2026-12-19
+- 用户 About 截图确认：App 为 SimpleChat 1.1.3 (16)，包名 com.simplechat.app，项目地址 https://github.com/Pokanshuu/Simple-Chat。
+- 上游锁定：标签 v1.1.3，commit ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5；MIT License。此前曾短暂检查 v1.2.6，但本轮最终以用户设备安装的 v1.1.3 源码为准。
+- 修改文件：
+  - android/app/src/main/java/us/zhixing/ai/ui/theme/ZhixingDshTheme.kt：采用 SimpleChat v1.1.3 浅色主题与 typography；保留 ZhixingDshTheme 兼容入口和 DshMonoFamily 兼容别名。
+  - android/app/src/main/java/us/zhixing/ai/ui/theme/SimpleChatDesignTokens.kt：记录 v1.1.3 间距、圆角、用户气泡形状及品牌 / 文字 / 占位 / 描边 / 输入底色。
+  - android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt：顶栏改为 56dp 单行布局；模式菜单从标题区移入底部输入栏模式胶囊；保留更多操作、新建、抽屉和 ServerApi。
+  - android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt：空态改为 44dp 对话图标 + “一起对话，开始创作吧”；输入区改为白色 24dp 圆角面板和 32dp 控件行；用户消息最大宽度 82%，14dp 横向 / 11dp 纵向内边距，背景 #DCE6FF，SimpleChat 非对称下角圆角。
+  - android/app/src/main/java/us/zhixing/ai/MainActivity.kt：主界面使用新 SimpleChat 主题。
+  - android/app/build.gradle.kts：客户端升级至 0.5.4 / versionCode 9。
+- 服务端边界：没有修改 server/、server-android/、API schema、SQLite、配对令牌或普通 / Agent SSE。图形服务端 0.4.0 继续兼容；不需要清库 / 重配。
+- 保留限制：会话抽屉仍采用 DSH 风格组件；Markdown / reasoning / Agent 活动仍使用知行现有渲染；不移植 SimpleChat 的 Room / Provider / API Key 和本地会话层；附件 / 上下文统计等后端未支持功能不显示。
+- 主要代码提交：
+  - 061cc1a8cea816d566cc825790f2833a55eeab73 — 第一批 SimpleChat 浅色主题和界面基线。
+  - 83d66203f9d9a9c68d9eba37df3c40972f153303 — Composer divider import 修正。
+  - 993b6411751547709ce4dad4ffdcae16e98e51dd — 单行顶栏、32dp 操作行、气泡布局。
+  - e0e60f7d82e7d663563c7c086118db36fdeb1dec — 主题兼容入口与 v1.1.3 色值修正。
+  - e77187b1187f7c226dbc504313383c20700b2f3f — 输入面板轻阴影与来源注释。
+  - 2cd0fd965e6f5e32980d46df1373d177188b7af5 — 组件导入和宽度作用域修正。
+  - 884db65570c3ea9b405de4823b82c4fb506ce371 — 用户消息气泡代码整理。
+  - 60011121a875a7e861f64b8701a03f13dd790317 — 补齐 SimpleChatPalette 导入，最终 CI 通过。
+- CI：中间 Run #50502923904 / #50502969034 / #50503442411 / #50503556658 / #50503681765 / #50503738381 曾失败，修复后 Run #50504042488 success。
+- 最终验证：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 cleanup 全部通过。
+- APK Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes；SHA-256 92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8；到期 2026-12-26T15:20:05Z。
+- 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899
+- 真机验收：尚未进行。下一步安装 0.5.4，提供首页和实际对话截图，核对顶栏、空态、用户气泡、助手 Markdown、输入面板、键盘避让与抽屉。

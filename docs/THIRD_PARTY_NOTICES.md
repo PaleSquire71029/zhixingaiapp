@@ -39,3 +39,46 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## SimpleChat Android
+
+The SimpleChat v1.1.3 design baseline is adapted from:
+https://github.com/Pokanshuu/Simple-Chat
+
+Pinned source tag: v1.1.3
+Pinned commit: ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5
+
+Adapted areas:
+- Light color palette and typography scale in
+  android/app/src/main/java/us/zhixing/ai/ui/theme/ZhixingDshTheme.kt.
+- Spacing, shapes and palette tokens in
+  android/app/src/main/java/us/zhixing/ai/ui/theme/SimpleChatDesignTokens.kt.
+- Single-row chat top bar, minimal empty state, rounded composer panel,
+  compact action row and user-bubble geometry in the Zhixing chat UI.
+
+The original SimpleChat Room database, provider clients, credential settings
+and local conversation storage are not included. Zhixing keeps its own
+pairing, ServerApi, SSE and server-owned SQLite history.
+
+Copyright (c) 2026 Pokanshu
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

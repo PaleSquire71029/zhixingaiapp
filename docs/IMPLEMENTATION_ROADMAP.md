@@ -146,3 +146,21 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 之前 #50496564631 / #50496615470 / #50496912925 曾因新组件缺少 Add / AutoAwesome 图标导入失败；提交 282c816c6a3ceb0c7213fd719e780684b0d97dd4 修复后，#50496969675 通过。
 
 **当前唯一下一步仍是目标手机验收，不是继续拆开发微步骤。** 验收通过后才转向手机本地搜索和 Tool Registry；S-010 DeepSeek 云端搜索在本地工具验收通过前继续保留。
+
+
+---
+
+## S-011 最新接续状态 — 0.5.4 SimpleChat v1.1.3 主聊天视觉基线
+
+用户提供 About 页面后确认参考项目为 Pokanshuu/Simple-Chat，设备版本为 1.1.3 (16)。因此本轮切换主聊天 UI 参考，固定上游 v1.1.3 / commit ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5；不再把 v1.2.6 的设计细节误当成设备安装版。
+
+- 客户端升为 0.5.4 / versionCode 9；服务端 0.4.0 不变。
+- 迁移 SimpleChat v1.1.3 Light 主题、0.925 字体缩放、单行顶栏、极简空态、圆角 Composer 面板、32dp 工具行和用户消息气泡几何。
+- 设置 / 模式 / 语音 / 发送控件只映射知行当前实际能力；不提供假附件、上下文统计等控件。
+- 知行 Android Keystore、ServerApi、SSE、服务端 SQLite、模型 Key 边界保持不变。
+- 会话抽屉仍沿用此前 DSH 组件；Markdown、reasoning 和 Agent 活动保留知行现有渲染。
+- Android Client Run #50504042488 success：单元测试、Debug APK、Artifact 上传和 cleanup 全部通过。
+- Artifact ID 17316156899，16,732,864 bytes；SHA-256 92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8。
+- [下载 0.5.4 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899)。
+
+**当前唯一接续点：目标手机安装 0.5.4 并验收主聊天页。** 验收后再决定是否继续移植 SimpleChat 会话侧栏、Markdown / reasoning 组件；本地搜索与 Tool Registry 暂不提前推进。
