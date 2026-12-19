@@ -467,7 +467,7 @@ def test_stream_chat_persists_partial_reply_when_upstream_ends_early(tmp_path):
             200,
             headers={"content-type": "text/event-stream"},
             content=(
-                'data: {"choices":[{"delta":{"content":"部分回答"}}]}\\n\\n'
+                'data: {"choices":[{"delta":{"content":"部分回答"}}]}\n\n'
             ).encode("utf-8"),
         )
 
