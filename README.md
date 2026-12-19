@@ -110,4 +110,4 @@ Android Client CI Run #50488932635 **success**：单元测试、Debug APK 构建
 
 - 底部 Composer 改回 DSH 单行输入 + 圆形发送 / 停止；不再放普通 / Agent / 深度思考按钮行。
 - 模式选择改至顶栏副标题下拉菜单；欢迎页去掉重复新建按钮；设置页继续对齐 DSH Section 和小控件。
-- Android Client CI #50494476555 正在执行。构建通过并上传 Artifact 后再发布下载链接。
+- Android Client CI [#50494760698](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698) **success**：单元测试、Debug APK 构建和 Artifact 上传均通过。APK：[下载 0.5.2 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348)（Artifact ID 17312293348，16,709,661 bytes，到期 2026-12-26T13:46:43Z）。
