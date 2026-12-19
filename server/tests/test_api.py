@@ -1,0 +1,73 @@
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+
+
+def make_client(tmp_path):
+    app = create_app(data_dir=tmp_path, pairing_code="482913")
+    return TestClient(app)
+
+
+def pair(client, code="482913"):
+    response = client.post(
+        "/api/v1/mobile/pair",
+        json={"code": code, "device_name": "test-device"},
+    )
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+def test_health_is_public(tmp_path):
+    with make_client(tmp_path) as client:
+        response = client.get("/healthz")
+        assert response.status_code == 200
+        assert response.json()["status"] == "ok"
+
+
+def test_pairing_code_is_single_use(tmp_path):
+    with make_client(tmp_path) as client:
+        token = pair(client)
+        assert token
+        second = client.post(
+            "/api/v1/mobile/pair",
+            json={"code": "482913", "device_name": "second-device"},
+        )
+        assert second.status_code == 401
+
+
+def test_conversations_require_pairing_and_persist(tmp_path):
+    with make_client(tmp_path) as client:
+        denied = client.get("/api/v1/conversations")
+        assert denied.status_code == 401
+
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        created = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "第一条测试会话"},
+        )
+        assert created.status_code == 201
+        conversation_id = created.json()["id"]
+
+        listed = client.get("/api/v1/conversations", headers=headers)
+        assert listed.status_code == 200
+        assert listed.json()["items"][0]["id"] == conversation_id
+
+        messages = client.get(
+            f"/api/v1/conversations/{conversation_id}/messages",
+            headers=headers,
+        )
+        assert messages.status_code == 200
+        assert messages.json()["items"] == []
+
+
+def test_device_cannot_read_unknown_conversation(tmp_path):
+    with make_client(tmp_path) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = client.get(
+            "/api/v1/conversations/not-a-real-id/messages",
+            headers=headers,
+        )
+        assert response.status_code == 404
