@@ -92,8 +92,8 @@
 
 - 本仓库：`PaleSquire71029/zhixingaiapp`，独立通用 AI / Agent / AI 语音应用。
 - 数学学习、学科讲解、拍照搜题、作业辅导、学习版和计算器内 AI 功能全部留在 `PaleSquire71029/zhixingapp`（原知行 App 仓库）；不得复制到本仓库。
-- 当前优先环境：Android 手机内的 Termux 服务端 + Android 原生客户端。
-- Agent 后续运行在 Termux 服务进程中；模型推理使用 DeepSeek 官方 API。
+- 当前优先环境：独立图形化 Android 服务端 App（Chaquopy + FastAPI + SQLite）+ Android 原生客户端；Termux 作为备用启动 / 排障路径。
+- Agent 与本地搜索工具运行在图形化 Android 服务端 App 托管的服务进程中；Termux 仅为备用宿主。模型推理继续使用 DeepSeek 官方 API；搜索工具应由本机服务端函数执行，不应将 DeepSeek provider-managed Web Tools 误记为本地搜索。
 - Windows 7 64 位完整服务端部署延后到 Android 手机端闭环之后；当前服务端核心必须保持可移植。
 - 当前本机测试默认 `127.0.0.1:8765`；不得默认暴露公网，不做路由器端口映射。
 - DeepSeek API Key 不得进入 APK、Git 或日志。
