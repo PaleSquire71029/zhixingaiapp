@@ -71,3 +71,33 @@ def test_device_cannot_read_unknown_conversation(tmp_path):
             headers=headers,
         )
         assert response.status_code == 404
+
+
+def test_history_survives_restart_and_is_user_scoped(tmp_path):
+    first_app = create_app(data_dir=tmp_path, pairing_code="111222")
+    with TestClient(first_app) as first:
+        first_token = pair(first, "111222")
+        first_headers = {"Authorization": f"Bearer {first_token}"}
+        created = first.post(
+            "/api/v1/conversations",
+            headers=first_headers,
+            json={"title": "跨重启保留"},
+        )
+        conversation_id = created.json()["id"]
+
+    second_app = create_app(data_dir=tmp_path, pairing_code="333444")
+    with TestClient(second_app) as second:
+        restored = second.get(
+            "/api/v1/conversations",
+            headers={"Authorization": f"Bearer {first_token}"},
+        )
+        assert restored.status_code == 200
+        assert restored.json()["items"][0]["id"] == conversation_id
+
+        other_token = pair(second, "333444")
+        isolated = second.get(
+            "/api/v1/conversations",
+            headers={"Authorization": f"Bearer {other_token}"},
+        )
+        assert isolated.status_code == 200
+        assert isolated.json()["items"] == []
