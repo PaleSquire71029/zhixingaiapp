@@ -28,13 +28,17 @@
 
 ## 产品与技术边界
 
-- Termux 服务端：Python + FastAPI + Uvicorn + SQLite，不依赖 Docker，不需要 Root。
+- Termux 服务端：Python + FastAPI + Uvicorn + SQLite，不依赖 Docker，不需要 Root；Android 上使用 FastAPI 0.115–0.125 + Pydantic 1.10.26 纯 Python 安装，绕过 Rust 原生扩展编译。
 - Android 客户端：Kotlin + Jetpack Compose，不使用整页 WebView。
 - 当前同机地址：`http://127.0.0.1:8765`；默认仅本机监听。
 - Agent 后续运行在 Termux 服务进程；模型推理调用 DeepSeek 官方 API。
 - DeepSeek API Key 只在服务端保存，绝不进入 APK、Git 或客户端日志。
 - Windows 7 64 位完整服务端放到 Android 端闭环后实现，并复用同一服务端核心。
 - LAN / HTTP 目前仅为开发测试，不得暴露公网或放真实敏感数据。
+
+## Termux Python 3.13 兼容说明
+
+用户首次实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Android Termux 编译。仓库已切换到仍支持 Pydantic 1 的 FastAPI 版本范围，固定 Pydantic 1.10.26，并在启动脚本中启用纯 Python 安装。具体安装验证以最新 Server Tests CI 和设备验收记录为准。
 
 ## 当前已验证结果
 
