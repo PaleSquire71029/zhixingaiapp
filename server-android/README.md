@@ -1,0 +1,48 @@
+# 知行 AI 服务端（Android App）
+
+这是独立的 Android 图形化服务端 APK。正常使用时不需要安装 Termux、Git 或在终端执行 Python 命令。
+
+## 安装
+
+从 GitHub Actions 的 **Android Server App CI** 工作流下载 Artifact：
+
+- Artifact 名称：`zhixing-ai-server-debug-apk`
+- APK：`app-debug.apk`
+- 当前仅打包 `arm64-v8a` 和 `x86_64` 两种 ABI。
+- Debug Artifact 保留 7 天。
+
+安装后打开“知行 AI 服务端”，允许通知，然后点击“启动服务”。成功后控制台会显示：
+
+- 服务地址：默认 `http://127.0.0.1:8765`
+- 一次性 6 位设备配对码（5 分钟有效、只能使用一次）
+- 服务运行状态
+
+打开原“知行 AI”聊天客户端，填写相同地址并输入配对码。客户端无需修改 API 路径或重新设计配对协议。
+
+## 后台运行
+
+点击启动后，服务器运行在 Android 前台服务中。可以切换到聊天客户端或其他应用；通知栏会持续显示服务状态，并提供“停止服务”操作。
+
+Android 13 及以上需要允许通知，以便看到常驻状态通知。首次启动必须由用户在可见控制台页面主动触发。
+
+“锁屏时保持 CPU 唤醒”默认关闭。若需要屏幕关闭时仍尽可能保持本机 API 响应，可以手动打开；它会增加电池消耗。系统强制停止、设备重启、内存回收或手机厂商后台管控仍可能中断服务。当前版本不在设备重启后自动启动服务器，也不承诺 7×24 小时永不掉线。建议允许应用后台活动。
+
+## 数据与安全
+
+- SQLite 数据库位于服务端 App 私有目录：`files/zhixing-ai-server/zhixingai.sqlite3`。
+- App 正常升级会保留数据；卸载 App 会删除这份私有数据。
+- 默认只监听 `127.0.0.1`，不开放 LAN / 公网监听，不需要路由器端口映射。
+- 当前仍为本机 HTTP 开发服务，不要通过不可信网络暴露或存放生产敏感数据。
+- 服务端 App 不包含 DeepSeek API Key；该 Key 不进入 APK。
+- Termux 启动方式仍保留为备用开发 / 排障路径。
+
+## 构建
+
+在仓库根目录：
+
+```bash
+cd server-android
+gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+```
+
+项目使用 Chaquopy 把 Python 3.13 和 FastAPI / Pydantic / Uvicorn 打包进 APK。Python 源码直接引用仓库的 `server/`，因此 Android App 与 Termux 共用同一套 API 实现。
