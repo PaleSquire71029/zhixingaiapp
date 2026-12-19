@@ -60,4 +60,4 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 已提交独立图形化 Android 服务端 App 工程；Python 桥接生命周期测试已通过前置 CI，最终 APK 构建待确认；用户真机后台验收尚未开始。图形版使用独立 SQLite，首次切换需在聊天客户端重新配对，不会自动导入 Termux 历史。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 已通过 CI run #50458407949：Python bridge 生命周期测试、APK 构建和 Artifact 上传成功；APK 约 29.4 MB。用户真机后台验收尚未开始。图形版使用独立 SQLite，首次切换需在聊天客户端重新配对，不会自动导入 Termux 历史。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
