@@ -425,3 +425,75 @@ def test_stream_chat_hides_foreign_conversation(tmp_path):
         )
         assert response.status_code == 404
         assert provider_called is False
+
+
+def test_stream_chat_rejects_blank_and_oversized_content_without_provider_call(tmp_path):
+    provider_called = False
+
+    def provider(_request):
+        nonlocal provider_called
+        provider_called = True
+        return httpx.Response(200, content=b"data: [DONE]\n\n")
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="test-key",
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "边界校验"},
+        ).json()
+        url = f"/api/v1/conversations/{conversation['id']}/chat/stream"
+
+        blank = client.post(url, headers=headers, json={"content": "   "})
+        assert blank.status_code == 422
+
+        oversized = client.post(
+            url,
+            headers=headers,
+            json={"content": "界" * 10923},
+        )
+        assert oversized.status_code == 413
+        assert provider_called is False
+
+
+def test_stream_chat_persists_partial_reply_when_upstream_ends_early(tmp_path):
+    def provider(_request):
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=(
+                'data: {"choices":[{"delta":{"content":"部分回答"}}]}\\n\\n'
+            ).encode("utf-8"),
+        )
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="test-key",
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "中断恢复"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/chat/stream",
+            headers=headers,
+            json={"content": "请开始回答"},
+        )
+
+        assert response.status_code == 200
+        assert "流式连接意外结束" in response.text
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert [item["role"] for item in history] == ["user", "assistant"]
+        assert history[-1]["content"] == "部分回答"
