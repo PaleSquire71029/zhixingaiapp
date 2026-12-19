@@ -4,7 +4,7 @@
 
 > 仓库：`PaleSquire71029/zhixingaiapp`  
 > 当前路线：Android 原生客户端 + 独立图形化 Android 服务端 App；Termux 作为备用启动路径，Windows 7 64 位完整服务端延后。  
-> 当前已完成：S-009 普通 AI 聊天已由用户确认可用并关闭验收；S-010 首版只读联网 Agent 已实现服务端 SSE 接口和 Android 客户端入口，后端测试通过，客户端构建成功，服务端 APK 构建 / 真机 Agent 验收正在完成。
+> 当前已完成：S-007 / S-008 / S-009 已关闭；S-010 首版只读联网 Agent 的服务端、Android 客户端和服务端 APK 均已构建，自动化测试全部通过。当前唯一待办是 0.3.0 版本的真实联网 Agent 目标设备验收。
 
 ## 如何只凭仓库继续开发
 
@@ -35,7 +35,7 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - Termux 服务端：Python + FastAPI + Uvicorn + SQLite，不依赖 Docker，不需要 Root；Android 上使用 FastAPI 0.115–0.125 + Pydantic 1.10.26 纯 Python 安装，绕过 Rust 原生扩展编译。
 - Android 客户端：Kotlin + Jetpack Compose，不使用整页 WebView。
 - 当前同机地址：`http://127.0.0.1:8765`；默认仅本机监听。
-- Agent 后续运行在图形化服务端 App 托管的 Python 服务进程；模型推理调用 DeepSeek 官方 API。
+- S-010 首版联网搜索 / URL 阅读由 DeepSeek 服务端托管；后续自有 Agent Runtime 才运行在图形化服务端 App 的 Python 进程中。模型推理调用 DeepSeek 官方 API。
 - DeepSeek API Key 只在服务端保存，绝不进入 APK、Git 或客户端日志。
 - Windows 7 64 位完整服务端放到 Android 端闭环后实现，并复用同一服务端核心。
 - LAN / HTTP 目前仅为开发测试，不得暴露公网或放真实敏感数据。
@@ -44,25 +44,37 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 
 用户首次实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Android Termux 编译。仓库已切换到仍支持 Pydantic 1 的 FastAPI 版本范围，固定 Pydantic 1.10.26，并在启动脚本中启用纯 Python 安装。GitHub Actions Python 3.13.18 已使用相同纯 Python 安装路径成功构建 `pydantic-1.10.26-py3-none-any.whl`，12 项 API 测试通过；这仍不替代 Termux 真机验收。
 
-## S-009 历史验收与 S-010 当前交付
+## S-009 已关闭；S-010 当前交付
 
-- Server Tests：**19 passed, 1 warning**；覆盖 DeepSeek SSE、user / assistant 持久化、无 Key、错误脱敏、用户隔离、输入上限、部分回复保留、Key 不进入 SQLite。  
-  [CI Run #50460448214](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460448214)
-- Android Client CI：单元测试与 Debug APK 构建成功，含 SSE 客户端测试；新版 APK 9,675,788 bytes，Artifact ID 17298244738，包名 `us.zhixing.ai.next`。  
-  [CI Run #50460853066](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460853066)
-- Android Server App CI：Python bridge、Gradle 构建和 APK 上传成功；新版 APK 29,866,669 bytes，Artifact ID 17297884467，包名 `us.zhixing.ai.server.next`。  
-  [CI Run #50460877658](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460877658)
-- S-007 核心真机流程已通过；S-008 图形服务端已获用户确认可用。S-009 代码和 CI 已完成，但真实 DeepSeek Key / 流式回复 / 停止生成仍待目标手机验收。
+S-009 普通 AI 聊天已由用户确认可用。此前的 S-009 CI 记录保留在开发日志中，当前最新交付以 S-010 的 0.3.0 构建为准。
+
+### S-010 — 首版只读联网 Agent
+
+- 后端：新增 `POST /api/v1/conversations/{id}/agent/stream`，启用 DeepSeek `deepseek_web_search` / `deepseek_read_url`。
+- 客户端：会话输入区新增「Agent」按钮；检索阶段、增量回答、来源和停止操作接入 SSE。
+- 安全范围：只读网页搜索 / 阅读；不执行命令、任意代码、文件写入或第三方副作用操作。
+- Agent 边界：使用 DeepSeek 托管的对话型 Web Tools，不是完整本地 Agent Runtime；链接读取只检查当前最新用户消息中的最多前 10 个不同 URL。自有工具注册表、审批、AgentRun 持久化 / 恢复、文件与命令工具尚未实现。
+- Server Tests：**26 passed, 1 warning**；[Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836)。
+- Android Client CI：**success**；[Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact ID 17300177903。
+- Android Server App CI：**success**；[Run #50464975782](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782)，Artifact ID 17299913832。
+
+### 0.3.0 APK
+
+- 客户端 APK：约 9.7 MB，包名 `us.zhixing.ai.next`。
+- 图形服务端 APK：约 46 MB，包名 `us.zhixing.ai.server.next`。
+- 0.3.0 与 S-009 的 0.2.0 新版使用相同包名，可覆盖升级；旧版无 .next 的 App 保留作回退。Artifact 保留至 2026-12-26。
+
+**当前唯一接续点：**S-010 目标手机真实联网验收。CI 使用 Mock provider，不表示真实 DeepSeek 联网请求已通过。安装 / 更新、验收标准见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
 
 ## 代码目录
 
 - `server/`：Termux 可运行的 FastAPI / SQLite 服务端。
-- `android/`：原生 Android 聊天客户端；新版 0.2.0 使用独立包名，与旧版并存。
-- `server-android/`：独立图形化 Android 服务端 App（S-008 已完成；0.2.0 使用独立包名并与旧版并存）。
+- `android/`：原生 Android 聊天客户端；新版 0.3.0 使用独立包名，与旧版并存。
+- `server-android/`：独立图形化 Android 服务端 App（S-008 已完成；0.3.0 使用独立包名并与旧版并存）。
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 / S-008 / S-009 均已关闭。S-010 首版只读联网 Agent 已实现并通过服务端测试、Android 客户端 CI；当前唯一接续点是核实新版服务端 APK 构建结果并完成 S-010 真机体验。**新版聊天客户端与图形服务端使用独立包名，与旧版并存；不要卸载旧版。新版服务端可导入 Termux 导出的 SQLite，但不会自动读取旧图形服务端 APK 的私有目录；旧版两 App 必须保留作为历史入口 / 回退。验收步骤见 `docs/NEXT_SESSION_HANDOFF.md`，设计见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 / S-008 / S-009 均已关闭。S-010 首版只读联网 Agent 已通过 Server Tests、Android Client 和 Android Server App CI；当前唯一接续点为目标手机真实联网体验验收。**新版聊天客户端与图形服务端使用独立包名，与旧版并存；不要卸载旧版。新版服务端可导入 Termux 导出的 SQLite，但不会自动读取旧图形服务端 APK 的私有目录；旧版两 App 必须保留作为历史入口 / 回退。验收步骤见 `docs/NEXT_SESSION_HANDOFF.md`，设计见 `docs/P2_CHAT_IMPLEMENTATION_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
 
 
 ### S-010 — 首版只读联网 Agent
