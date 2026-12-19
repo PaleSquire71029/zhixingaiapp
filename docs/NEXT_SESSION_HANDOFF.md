@@ -39,7 +39,7 @@ DeepSeek 官方说明：这两类工具适合构建对话型 Chatbot；若要在
 
 - Server Tests：**26 passed, 1 warning**；Run [#50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836)。
 - Android Client：**success**，单元测试、Debug APK 构建与上传成功；Run [#50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact ID `17300177903`。
-- Android Server App：**success**，Python bridge 检查、Uvicorn 生命周期测试、Gradle 构建与上传成功；Run [#50464975782](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782)，Artifact ID `17299913832`。
+- Android Server App：**success**，Python bridge 检查、Uvicorn 生命周期测试、Gradle 构建与上传成功；Run [#50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，Artifact ID `17301041185`。
 - 新版均为 0.3.0，包名不变：客户端 `us.zhixing.ai.next`；服务端 `us.zhixing.ai.server.next`。应升级现有 0.2.0 新版包，不需要先卸载；旧版无 .next 的两个 App 保留作回退。
 - 两个 APK Artifact 保留到 2026-12-26，超过期限可从对应 Actions run 重新构建 / 下载。
 
