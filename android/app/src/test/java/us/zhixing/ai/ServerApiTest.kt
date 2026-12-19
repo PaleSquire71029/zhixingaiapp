@@ -200,8 +200,6 @@ class ServerApiTest {
             flush()
         }
     }
-}
-
 
     @Test
     fun streamChatParsesSseAndPostsOnlyUserContentWithBearerToken() {
@@ -278,3 +276,5 @@ class ServerApiTest {
         assertEquals("你好！", receivedAssistant.get()?.content)
         assertEquals(null, failure.get())
     }
+
+}
