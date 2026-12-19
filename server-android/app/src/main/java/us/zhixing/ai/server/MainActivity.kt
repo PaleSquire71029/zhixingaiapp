@@ -10,6 +10,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.content.Intent
 import android.net.Uri
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
+import java.io.IOException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,6 +86,18 @@ private fun ServerConsole() {
         ServerPreferences.savePort(context, port)
         ServerForegroundService.start(context, port)
         feedback = "启动请求已发送，正在等待服务监听成功……"
+    }
+
+    val databasePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            feedback = runCatching {
+                importTermuxDatabase(context, uri)
+            }.getOrElse { error ->
+                "导入失败：${error.message ?: "无法读取数据库文件"}"
+            }
+        }
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -168,6 +183,37 @@ private fun ServerConsole() {
                             modifier = Modifier.weight(1f)
                         ) { Text("停止服务") }
                     }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("数据迁移", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "可以把 Termux 里的旧 SQLite 数据库导入这里，保留原会话、设备配对关系和聊天记录。导入前必须先停止 Termux 服务。",
+                        color = Color(0xFF647781),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            databasePicker.launch(arrayOf("*/*"))
+                        },
+                        enabled = state.phase == ServerPhase.STOPPED ||
+                            state.phase == ServerPhase.ERROR,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("选择 Termux 数据库并导入") }
+                    Text(
+                        "在 Termux 中运行 termux-setup-storage，授权后执行：cp ~/.zhixingai-server/zhixingai.sqlite3 ~/storage/shared/Download/zhixingai.sqlite3。再从这里选择 Downloads 中的文件。导入成功后，原聊天客户端通常无需重新配对。",
+                        color = Color(0xFF71838B),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
@@ -332,6 +378,84 @@ private fun StatusCard(phase: ServerPhase, message: String) {
                 Text(message, color = Color(0xFF647781), style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+}
+
+private fun importTermuxDatabase(context: Context, source: Uri): String {
+    val directory = File(context.filesDir, "zhixing-ai-server")
+    if (!directory.exists() && !directory.mkdirs()) {
+        throw IOException("无法创建服务端数据目录")
+    }
+
+    val staging = File(directory, "zhixingai.import.sqlite3")
+    val destination = File(directory, "zhixingai.sqlite3")
+    staging.delete()
+
+    context.contentResolver.openInputStream(source)?.use { input ->
+        staging.outputStream().buffered().use { output ->
+            input.copyTo(output)
+        }
+    } ?: throw IOException("无法打开所选文件")
+
+    if (staging.length() < 100L || staging.length() > 100L * 1024L * 1024L) {
+        staging.delete()
+        throw IOException("数据库文件大小异常")
+    }
+
+    try {
+        val database = SQLiteDatabase.openDatabase(
+            staging.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        )
+        database.use { db ->
+            val tables = mutableSetOf<String>()
+            db.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type='table'",
+                null
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    tables += cursor.getString(0)
+                }
+            }
+
+            val required = setOf("users", "paired_devices", "conversations", "messages")
+            if (!tables.containsAll(required)) {
+                throw IOException("所选文件不是知行 AI 服务端数据库，缺少必要数据表")
+            }
+
+            val integrityOk = db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                cursor.moveToFirst() && cursor.getString(0) == "ok"
+            }
+            if (!integrityOk) {
+                throw IOException("SQLite 完整性检查未通过")
+            }
+        }
+    } catch (error: Exception) {
+        staging.delete()
+        if (error is IOException) throw error
+        throw IOException("数据库验证失败：${error.message ?: "未知错误"}", error)
+    }
+
+    var backup: File? = null
+    if (destination.exists()) {
+        backup = File(directory, "zhixingai.before-import.${System.currentTimeMillis()}.sqlite3")
+        if (!destination.renameTo(backup)) {
+            staging.delete()
+            throw IOException("无法备份当前服务端数据库，已取消导入")
+        }
+    }
+
+    if (!staging.renameTo(destination)) {
+        backup?.renameTo(destination)
+        staging.delete()
+        throw IOException("数据库替换失败，已尝试恢复原数据库")
+    }
+
+    return if (backup != null) {
+        "导入成功。旧服务端数据库备份为：${backup.name}。原聊天客户端可继续使用原配对令牌。"
+    } else {
+        "Termux 数据库导入成功。原聊天客户端可继续使用原配对令牌。"
     }
 }
 
