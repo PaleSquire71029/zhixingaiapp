@@ -41,6 +41,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -606,8 +608,9 @@ private fun DshConversationDrawer(
     onDelete: (Conversation) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     var query by remember { mutableStateOf("") }
-    var menuConversationId by remember { mutableStateOf<String?>(null) }
+    var deleteMenuId by remember { mutableStateOf<String?>(null) }
     val filtered = remember(conversations, query) {
         val needle = query.trim()
         if (needle.isBlank()) conversations
@@ -615,141 +618,167 @@ private fun DshConversationDrawer(
     }
 
     ModalDrawerSheet(
-        modifier = Modifier.width(316.dp).fillMaxHeight(),
-        drawerContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.width(320.dp).fillMaxHeight(),
+        drawerContainerColor = scheme.surfaceContainerLow,
     ) {
-        Column(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 15.dp, vertical = 17.dp)) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 5.dp, top = 3.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 10.dp, top = 20.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(Modifier.size(39.dp), shape = RoundedCornerShape(13.dp), color = DshBlue) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("知", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "知行 AI",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        text = if (query.isBlank()) "${conversations.size} 个对话"
+                        else "${filtered.size} / ${conversations.size} 个对话",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
                 }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("知行 AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text("DSH Mobile 工作空间", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = onRefresh, enabled = !loading) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "刷新会话")
-                }
+                DshSmallIconButton(
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = "刷新会话",
+                    onClick = onRefresh,
+                    enabled = !loading,
+                    size = 42.dp,
+                    iconSize = 20.dp,
+                )
+                DshSmallIconButton(
+                    icon = Icons.Outlined.Settings,
+                    contentDescription = "设置",
+                    onClick = onOpenSettings,
+                    size = 42.dp,
+                    iconSize = 21.dp,
+                )
             }
 
-            Spacer(Modifier.height(20.dp))
-            Button(
+            TextButton(
                 onClick = onCreate,
                 enabled = !creating && !sending,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(15.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (creating) "正在创建…" else "新建对话", fontWeight = FontWeight.SemiBold)
+                Text(if (creating) "正在新建…" else "新建对话", style = MaterialTheme.typography.labelLarge)
             }
 
-            Spacer(Modifier.height(13.dp))
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text("搜索对话") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                shape = RoundedCornerShape(14.dp),
-            )
-
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("最近对话", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text("${filtered.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            if (conversations.size > 3) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("搜索对话") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                )
             }
-            Spacer(Modifier.height(8.dp))
 
-            when {
-                loading && conversations.isEmpty() -> {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                    }
-                }
-                filtered.isEmpty() -> {
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                        Text(if (query.isBlank()) "还没有对话\n新建一个开始聊天" else "没有匹配的对话", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp),
+            if (filtered.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 32.dp),
                     ) {
-                        items(filtered, key = { it.id }) { conversation ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(13.dp),
-                                color = if (conversation.id == selectedId) DshBlue.copy(alpha = 0.10f) else Color.Transparent,
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().clickable(enabled = !sending) { onSelect(conversation) }
-                                        .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.ChatBubbleOutline,
-                                        contentDescription = null,
-                                        tint = if (conversation.id == selectedId) DshBlue else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(
+                            imageVector = if (query.isBlank()) Icons.Outlined.ChatBubbleOutline else Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = scheme.primary.copy(alpha = 0.75f),
+                            modifier = Modifier.size(42.dp),
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = if (query.isBlank()) "还没有对话" else "没有匹配的对话",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = scheme.onSurface,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (query.isBlank()) "新建一条消息即可开始。" else "换个关键词试试。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                        if (loading) {
+                            Spacer(Modifier.height(12.dp))
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items(items = filtered, key = { it.id }) { conversation ->
+                        NavigationDrawerItem(
+                            selected = conversation.id == selectedId,
+                            onClick = { if (!sending) onSelect(conversation) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = NavigationDrawerItemDefaults.colors(
+                                selectedContainerColor = scheme.primaryContainer.copy(alpha = 0.75f),
+                            ),
+                            label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            conversation.title.ifBlank { "新对话" },
+                                            text = conversation.title.ifBlank { "新对话" },
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontWeight = if (conversation.id == selectedId) FontWeight.SemiBold else FontWeight.Normal,
+                                            ),
+                                            color = if (conversation.id == selectedId) scheme.onPrimaryContainer else scheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (conversation.id == selectedId) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
-                                        Text(formatDshTime(conversation.updatedAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = formatDshTime(conversation.updatedAt),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (conversation.id == selectedId) scheme.onPrimaryContainer.copy(alpha = 0.75f) else scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
                                     }
                                     Box {
-                                        IconButton(onClick = { menuConversationId = conversation.id }, enabled = !sending) {
-                                            Icon(Icons.Outlined.MoreVert, contentDescription = "对话操作", modifier = Modifier.size(18.dp))
-                                        }
+                                        DshSmallIconButton(
+                                            icon = Icons.Outlined.MoreVert,
+                                            contentDescription = "对话操作",
+                                            onClick = { deleteMenuId = conversation.id },
+                                            enabled = !sending,
+                                            size = 30.dp,
+                                            iconSize = 17.dp,
+                                        )
                                         DropdownMenu(
-                                            expanded = menuConversationId == conversation.id,
-                                            onDismissRequest = { menuConversationId = null },
+                                            expanded = deleteMenuId == conversation.id,
+                                            onDismissRequest = { deleteMenuId = null },
                                         ) {
                                             DropdownMenuItem(
-                                                text = { Text("删除对话", color = MaterialTheme.colorScheme.error) },
-                                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                                text = { Text("删除对话", color = scheme.error) },
+                                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = scheme.error) },
                                                 onClick = {
-                                                    menuConversationId = null
+                                                    deleteMenuId = null
                                                     onDelete(conversation)
                                                 },
                                             )
                                         }
                                     }
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onOpenSettings) {
-                    Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("设置")
-                }
-                Spacer(Modifier.weight(1f))
-                Text("0.5.0", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
