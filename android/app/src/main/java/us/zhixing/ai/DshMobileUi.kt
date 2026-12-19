@@ -470,6 +470,7 @@ internal fun DshMobileMessageItem(
 @Composable
 internal fun DshMobileWelcomePane(
     onSuggestion: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val suggestions = listOf(
         "用一段话解释一下 Transformer 的注意力机制",
@@ -477,7 +478,7 @@ internal fun DshMobileWelcomePane(
         "把这段需求整理成任务清单：",
     )
     Column(
-        modifier = Modifier.padding(horizontal = 28.dp),
+        modifier = modifier.padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

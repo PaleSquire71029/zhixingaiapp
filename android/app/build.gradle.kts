@@ -12,8 +12,8 @@ android {
         applicationId = "us.zhixing.ai.next"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.2"
+        versionCode = 8
+        versionName = "0.5.3"
     }
 
     buildFeatures {

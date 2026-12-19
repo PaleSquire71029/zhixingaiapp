@@ -10,6 +10,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -36,6 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Psychology
@@ -71,6 +74,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -227,10 +231,39 @@ internal fun DshWorkspaceScreen(
         }
     }
 
-    LaunchedEffect(messages.size, streamingLength, sending) {
+    val atBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            if (info.totalItemsCount == 0) return@derivedStateOf true
+            val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
+            last.index >= info.totalItemsCount - 1 &&
+                (last.offset + last.size) <= info.viewportEndOffset + 24
+        }
+    }
+
+    val followTail by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            if (info.totalItemsCount == 0) return@derivedStateOf true
+            val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
+            val itemsBelowFold = info.totalItemsCount - 1 - last.index
+            if (itemsBelowFold > 1) return@derivedStateOf false
+            val overflow = (last.offset + last.size) - info.viewportEndOffset
+            overflow <= info.viewportSize.height / 2
+        }
+    }
+
+    LaunchedEffect(messages.size, agentSteps.size, sending) {
         val count = listState.layoutInfo.totalItemsCount
         if (count > 0 && (sending || messages.isNotEmpty())) {
             listState.animateScrollToItem(count - 1)
+        }
+    }
+
+    LaunchedEffect(streamingLength) {
+        if (sending && followTail) {
+            val count = listState.layoutInfo.totalItemsCount
+            if (count > 0) listState.scrollToItem(count - 1)
         }
     }
 
@@ -567,13 +600,16 @@ internal fun DshWorkspaceScreen(
                             }
                         }
                         messages.isEmpty() && !sending && pageError == null -> {
-                            DshMobileWelcomePane(onSuggestion = { draft = it })
+                            DshMobileWelcomePane(
+                                onSuggestion = { draft = it },
+                                modifier = Modifier.align(Alignment.Center),
+                            )
                         }
                         else -> {
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
                                 items(messages, key = { it.id }) { message ->
@@ -598,6 +634,36 @@ internal fun DshWorkspaceScreen(
                                 }
                                 item(key = "tail") { Spacer(Modifier.height(5.dp)) }
                             }
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !atBottom && messages.isNotEmpty() && !(sending && followTail),
+                        enter = fadeIn() + scaleIn(initialScale = 0.85f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.85f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 16.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.CircleShape)
+                                .clickable {
+                                    scope.launch {
+                                        val count = listState.layoutInfo.totalItemsCount
+                                        if (count > 0) listState.animateScrollToItem(count - 1)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ArrowDownward,
+                                contentDescription = "回到底部",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
 
