@@ -44,7 +44,7 @@
 - Termux 启动脚本设置 `SKIP_CYTHON=1` 并使用 `--no-binary=pydantic` 安装纯 Python 包，不需要用户安装 Rust。
 - Server Tests 工作流已改为 Python 3.13.18，并按相同纯 Python 安装路径运行；CI 成功生成 `pydantic-1.10.26-py3-none-any.whl`，未编译 Rust / Cython 原生扩展；**12 passed, 1 warning**（Run #50456189194）。
 
-CI 已验证跨平台纯 Python 安装流程，但它仍不是 Android Termux 真机运行结果。当前唯一待实测的是手机上 `git pull` 后重新执行启动脚本，确认依赖安装完成并出现配对码。
+CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux 真机启动并完成配对 / 消息使用，S-007 的核心闭环已验收。
 
 ## S-007 真机验收结果
 
@@ -55,6 +55,21 @@ CI 已验证跨平台纯 Python 安装流程，但它仍不是 Android Termux �
 - [x] 完全退出并重新启动聊天 App 后，配对状态和历史恢复正常。
 
 **S-007 核心闭环真机验收通过。**服务离线 / 无效令牌 UI 和长时间后台稳定性未纳入本次核心验收，后续按实际需求处理。用户发现 Termux 需保持前台才能满足持续后台服务器的使用目标，因此当前接续点转为 S-008 图形化服务端 App。
+
+## S-008 图形化 Android 服务端 App（实现中，CI 待完成）
+
+已提交的工程与实现：
+- [x] 独立 Gradle 工程 `server-android/`，applicationId 为 `us.zhixing.ai.server`。
+- [x] Chaquopy 嵌入 Python 3.13；复用仓库 `server/` 源码，不复制另一份 FastAPI。
+- [x] Jetpack Compose 图形控制台：启动 / 停止、本机端口、运行状态、配对码和复制操作。
+- [x] Android Foreground Service，声明 Android 14+ `specialUse` 类型；通知提供状态、打开控制台和停止操作。
+- [x] 可选 PARTIAL_WAKE_LOCK，默认关闭并明确提示耗电。
+- [x] 默认只绑定 `127.0.0.1`；SQLite 放在服务端 App 私有目录。
+- [x] Python bridge lifecycle integration test：验证 Uvicorn 启动、健康检查、SQLite 创建和优雅停止。
+- [ ] Android Server App CI 构建通过并上传独立 APK Artifact。
+- [ ] 目标手机安装后验证切后台、通知栏停止、锁屏表现和现有聊天客户端连接。
+
+设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。S-008 范围是一个完整交付，不再拆成连续小编号。
 
 ## 尚未实现
 
@@ -67,7 +82,7 @@ CI 已验证跨平台纯 Python 安装流程，但它仍不是 Android Termux �
 
 ## 当前唯一接续点
 
-**S-007 核心闭环已完成真机验收。**当前唯一研发接续点为 S-008：独立图形化 Android 服务端 App。设计与验收范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。
+**S-007 核心闭环已完成真机验收。**当前唯一研发接续点为 S-008：完成独立图形化 Android 服务端 App 的 CI 与目标手机后台验收。
 
 ## 维护规则
 
