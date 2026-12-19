@@ -42,7 +42,7 @@ Android 13 及以上需要允许通知，以便看到常驻状态通知。首次
 
 ```bash
 cd server-android
-gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+SKIP_CYTHON=1 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-项目使用 Chaquopy 把 Python 3.13 和 FastAPI / Pydantic / Uvicorn 打包进 APK。Python 源码直接引用仓库的 `server/`，因此 Android App 与 Termux 共用同一套 API 实现。
+项目使用 Chaquopy 把 Python 3.13 和 FastAPI / Pydantic / Uvicorn 打包进 APK。Pydantic 使用纯 Python 构建路径，构建时设置 `SKIP_CYTHON=1` 并禁止选择其原生扩展构建。Python 源码直接引用仓库的 `server/`，因此 Android App 与 Termux 共用同一套 API 实现。
