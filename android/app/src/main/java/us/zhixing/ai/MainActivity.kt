@@ -510,7 +510,7 @@ private fun ConversationDetailScreen(
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if (!loading && messages.isEmpty() && error == null) {
+        } else if (!loading && messages.isEmpty() && error == null && !sending) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     "还没有消息，输入内容即可开始与知行 AI 对话。",
