@@ -131,6 +131,34 @@ class Store:
             "updated_at": now,
         }
 
+    def create_user_message(
+        self, user_id: str, conversation_id: str, content: str
+    ) -> dict[str, Any] | None:
+        """Create a user-authored message only when the conversation belongs to user_id."""
+        message_id = str(uuid.uuid4())
+        now = utc_now()
+        with self.session() as connection:
+            owner = connection.execute(
+                """UPDATE conversations
+                   SET updated_at = ?
+                   WHERE id = ? AND user_id = ?""",
+                (now, conversation_id, user_id),
+            )
+            if owner.rowcount == 0:
+                return None
+            connection.execute(
+                """INSERT INTO messages
+                   (id, conversation_id, role, content, created_at)
+                   VALUES (?, ?, 'user', ?, ?)""",
+                (message_id, conversation_id, content, now),
+            )
+        return {
+            "id": message_id,
+            "role": "user",
+            "content": content,
+            "created_at": now,
+        }
+
     def get_messages(self, user_id: str, conversation_id: str) -> list[dict[str, Any]] | None:
         with self.session() as connection:
             owner = connection.execute(

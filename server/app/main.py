@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .pairing import PairingCode
 from .storage import Store
@@ -25,6 +25,14 @@ class PairRequest(BaseModel):
 
 class CreateConversationRequest(BaseModel):
     title: str | None = Field(default=None, max_length=100)
+
+
+class CreateMessageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(min_length=1)
+
+
+MAX_MESSAGE_BYTES = 32 * 1024
 
 
 def token_digest(token: str) -> str:
@@ -147,6 +155,27 @@ def create_app(
         if messages is None:
             raise HTTPException(status_code=404, detail="会话不存在")
         return {"items": messages}
+
+    @app.post("/api/v1/conversations/{conversation_id}/messages", status_code=201)
+    def create_user_message(
+        conversation_id: str,
+        payload: CreateMessageRequest,
+        request: Request,
+        device: dict[str, Any] = Depends(require_device),
+    ) -> dict[str, str]:
+        if not payload.content.strip():
+            raise HTTPException(status_code=422, detail="消息内容不能为空")
+        if len(payload.content.encode("utf-8")) > MAX_MESSAGE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"单条消息不能超过 {MAX_MESSAGE_BYTES} 字节",
+            )
+        message = request.app.state.store.create_user_message(
+            device["user_id"], conversation_id, payload.content
+        )
+        if message is None:
+            raise HTTPException(status_code=404, detail="会话不存在")
+        return message
 
     @app.delete("/api/v1/conversations/{conversation_id}", status_code=204)
     def delete_conversation(
