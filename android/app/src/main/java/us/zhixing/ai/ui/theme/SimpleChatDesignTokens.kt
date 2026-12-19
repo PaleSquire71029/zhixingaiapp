@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * SimpleChat v1.2.6 layout scale, adapted for Zhixing's server-backed screens.
- * Source: Pokanshuu/Simple-Chat (MIT), pinned at fe5acf3cd533a31b6d526b283eeddb685b6149ce.
+ * Source: Pokanshuu/Simple-Chat v1.1.3 (MIT), pinned at ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5.
  */
 object SimpleChatSpace {
     val Screen = 16.dp

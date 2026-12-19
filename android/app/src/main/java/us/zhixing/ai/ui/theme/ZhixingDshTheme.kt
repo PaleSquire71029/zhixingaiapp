@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
-// Adapted from Pokanshuu/Simple-Chat v1.2.6 (MIT).
+// Adapted from Pokanshuu/Simple-Chat v1.1.3 (MIT).
 // The design layer is ported only; Zhixing's pairing, ServerApi, SSE and server storage remain authoritative.
 
 val SimpleChatMonoFamily: FontFamily = FontFamily.Monospace

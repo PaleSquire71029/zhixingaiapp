@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -288,7 +290,7 @@ internal fun DshMobileComposer(
     onDraftChange: (String) -> Unit,
     useAgent: Boolean,
     thinkingEnabled: Boolean,
-    modeLabel: String,
+    onOpenSettings: () -> Unit,
     onSelectNormal: () -> Unit,
     onSelectAgent: () -> Unit,
     onToggleThinking: () -> Unit,
@@ -299,6 +301,7 @@ internal fun DshMobileComposer(
 ) {
     val scheme = MaterialTheme.colorScheme
     val canSend = draft.isNotBlank() && !sending
+    val modeActive = useAgent || thinkingEnabled
     var modeMenuExpanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -355,22 +358,37 @@ internal fun DshMobileComposer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    SimpleChatRoundAction(
+                        icon = Icons.Outlined.Settings,
+                        description = "对话设置",
+                        onClick = onOpenSettings,
+                        tint = scheme.onSurface,
+                        outline = scheme.outline,
+                    )
+
                     Box {
-                        TextButton(
-                            onClick = { modeMenuExpanded = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        Row(
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clip(SimpleChatPillShape)
+                                .background(if (modeActive) scheme.secondaryContainer else Color.Transparent)
+                                .border(1.dp, if (modeActive) scheme.primary else scheme.outline, SimpleChatPillShape)
+                                .clickable { modeMenuExpanded = true }
+                                .padding(horizontal = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Text(
-                                text = modeLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = scheme.primary,
-                                maxLines = 1,
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = "对话模式",
+                                tint = if (modeActive) scheme.primary else scheme.onSurface,
+                                modifier = Modifier.size(17.dp),
                             )
                             Icon(
                                 imageVector = Icons.Outlined.ExpandMore,
-                                contentDescription = "切换对话模式",
-                                tint = scheme.primary,
-                                modifier = Modifier.size(16.dp),
+                                contentDescription = "展开模式",
+                                tint = if (modeActive) scheme.primary else scheme.onSurface,
+                                modifier = Modifier.size(14.dp),
                             )
                         }
                         DropdownMenu(
@@ -414,29 +432,20 @@ internal fun DshMobileComposer(
                     Spacer(Modifier.weight(1f))
 
                     if (draft.isBlank() && !sending) {
-                        DshSmallIconButton(
+                        SimpleChatRoundAction(
                             icon = Icons.Outlined.Mic,
-                            contentDescription = "语音输入",
+                            description = "语音输入",
                             onClick = onVoice,
-                            size = 36.dp,
-                            iconSize = 20.dp,
                             tint = scheme.onSurface,
+                            outline = scheme.outline,
                         )
                     }
 
-                    val sendBackground = when {
-                        sending -> scheme.errorContainer
-                        canSend -> scheme.primary
-                        else -> scheme.surfaceContainerHighest
-                    }
-                    val sendTint = when {
-                        sending -> scheme.error
-                        canSend -> scheme.onPrimary
-                        else -> scheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    }
+                    val sendBackground = if (canSend || sending) scheme.primary else scheme.surfaceVariant
+                    val sendTint = if (canSend || sending) scheme.onPrimary else scheme.onSurfaceVariant
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(32.dp)
                             .clip(CircleShape)
                             .background(sendBackground)
                             .clickable(enabled = canSend || sending) {
@@ -448,7 +457,7 @@ internal fun DshMobileComposer(
                             imageVector = if (sending) Icons.Rounded.Stop else Icons.Filled.ArrowUpward,
                             contentDescription = if (sending) "停止生成" else "发送",
                             tint = sendTint,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(if (sending) 16.dp else 19.dp),
                         )
                     }
                 }
@@ -466,21 +475,19 @@ internal fun DshMobileMessageItem(
     val scheme = MaterialTheme.colorScheme
     if (message.role.equals("user", ignoreCase = true)) {
         var actionsVisible by remember(message.id) { mutableStateOf(false) }
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.End,
-        ) {
-            if (message.content.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .widthIn(max = 320.dp)
-                        .background(
-                            scheme.primaryContainer,
-                            SimpleChatBubbleOut,
-                        )
-                        .clickable { actionsVisible = !actionsVisible }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.End,
+            ) {
+                if (message.content.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = maxWidth * 0.82f)
+                            .background(scheme.primaryContainer, SimpleChatBubbleOut)
+                            .clickable { actionsVisible = !actionsVisible }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                    ) {
                     SelectionContainer {
                         Text(
                             text = message.content,
@@ -510,6 +517,7 @@ internal fun DshMobileMessageItem(
                         size = 32.dp,
                         iconSize = 17.dp,
                     )
+                }
                 }
             }
         }
@@ -571,6 +579,31 @@ internal fun DshMobileWelcomePane(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SimpleChatRoundAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    tint: Color,
+    outline: Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .border(1.dp, outline, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(18.dp),
         )
     }
 }
