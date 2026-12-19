@@ -521,18 +521,18 @@ def test_agent_stream_uses_read_only_web_tools_and_persists_citations(tmp_path):
     def provider(request):
         provider_requests.append(request)
         stream = (
-            'event: content_block_start\\n'
-            'data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"tool-1","name":"deepseek_web_search","input":{"action":"search","queries":["测试主题"]}}}\\n\\n'
-            'event: content_block_start\\n'
-            'data: {"type":"content_block_start","index":1,"content_block":{"type":"web_search_tool_result","content":[{"url":"https://example.com/result"}]}}\\n\\n'
-            'event: content_block_delta\\n'
-            'data: {"type":"content_block_delta","index":2,"delta":{"type":"text_delta","text":"已检索并整理。"}}\\n\\n'
-            'event: content_block_delta\\n'
+            'event: content_block_start\n'
+            'data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"tool-1","name":"deepseek_web_search","input":{"action":"search","queries":["测试主题"]}}}\n\n'
+            'event: content_block_start\n'
+            'data: {"type":"content_block_start","index":1,"content_block":{"type":"web_search_tool_result","content":[{"url":"https://example.com/result"}]}}\n\n'
+            'event: content_block_delta\n'
+            'data: {"type":"content_block_delta","index":2,"delta":{"type":"text_delta","text":"已检索并整理。"}}\n\n'
+            'event: content_block_delta\n'
             'data: {"type":"content_block_delta","index":2,"delta":{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"'
             + source_url
-            + '","title":"参考来源"}}}\\n\\n'
-            'event: message_stop\\n'
-            'data: {"type":"message_stop"}\\n\\n'
+            + '","title":"参考来源"}}}\n\n'
+            'event: message_stop\n'
+            'data: {"type":"message_stop"}\n\n'
         )
         return httpx.Response(
             200,
@@ -655,12 +655,12 @@ def test_agent_stream_sanitizes_provider_errors_and_saves_partial_reply(tmp_path
 
     def provider(_request):
         stream = (
-            'event: content_block_delta\\n'
-            'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"部分回答"}}\\n\\n'
-            'event: error\\n'
+            'event: content_block_delta\n'
+            'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"部分回答"}}\n\n'
+            'event: error\n'
             'data: {"type":"error","error":{"message":"'
             + secret
-            + '"}}\\n\\n'
+            + '"}}\n\n'
         )
         return httpx.Response(
             200,
