@@ -35,7 +35,7 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - Termux 服务端：Python + FastAPI + Uvicorn + SQLite，不依赖 Docker，不需要 Root；Android 上使用 FastAPI 0.115–0.125 + Pydantic 1.10.26 纯 Python 安装，绕过 Rust 原生扩展编译。
 - Android 客户端：Kotlin + Jetpack Compose，不使用整页 WebView。
 - 当前同机地址：`http://127.0.0.1:8765`；默认仅本机监听。
-- Agent 后续运行在 Termux 服务进程；模型推理调用 DeepSeek 官方 API。
+- Agent 后续运行在图形化服务端 App 托管的 Python 服务进程；模型推理调用 DeepSeek 官方 API。
 - DeepSeek API Key 只在服务端保存，绝不进入 APK、Git 或客户端日志。
 - Windows 7 64 位完整服务端放到 Android 端闭环后实现，并复用同一服务端核心。
 - LAN / HTTP 目前仅为开发测试，不得暴露公网或放真实敏感数据。
@@ -60,4 +60,4 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 已通过 CI run #50458407949：Python bridge 生命周期测试、APK 构建和 Artifact 上传成功；APK 约 29.4 MB。用户真机后台验收尚未开始。图形版使用独立 SQLite，首次切换需在聊天客户端重新配对，不会自动导入 Termux 历史。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 的基础版本已通过 CI；现已加入 Termux SQLite 数据导入以保留旧设备配对和聊天历史，含导入功能的最终 APK 正在 CI 验证。用户真机后台验收尚未开始。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
