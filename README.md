@@ -50,7 +50,7 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
   [CI Run #50456189194](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194)
 - Android CI：4 个 API Mock 单元测试、Debug APK 构建和 Artifact 上传全部成功；APK 9,119,841 bytes，保留 7 天。  
   [CI Run #50452090812](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812)
-- S-007 核心真机流程已通过：Termux 启动、连接、配对、会话 / 消息操作、App 重启恢复。S-008 图形化服务端 App 尚在开发，真机后台运行验证待做。
+- S-007 核心真机流程已通过：Termux 启动、连接、配对、会话 / 消息操作、App 重启恢复。S-008 图形化服务端 APK 已通过 CI，含 Termux SQLite 导入，目标手机后台验证待做。
 
 ## 代码目录
 
@@ -60,4 +60,4 @@ Termux 已证明基础 API 可在目标手机运行，但用户实际体验发�
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 的基础版本已通过 CI；现已加入 Termux SQLite 数据导入以保留旧设备配对和聊天历史，含导入功能的最终 APK 正在 CI 验证。用户真机后台验收尚未开始。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 核心客户端闭环已通过 CI 和用户真机验收。**S-008 独立图形化 Android 服务端 App 的最终 APK（含 Termux SQLite 导入）已通过 CI run #50458811790；Artifact 29,406,315 bytes，保留至 2026-12-26。当前只剩目标手机的数据迁移和后台运行验收。范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
