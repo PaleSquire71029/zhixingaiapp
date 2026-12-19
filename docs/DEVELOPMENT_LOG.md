@@ -158,3 +158,12 @@
 - 数据迁移边界：图形化服务端 App 使用独立 Android 私有目录，不会自动读取 Termux 私有目录中的 SQLite 数据。首次使用图形版时需在现有聊天 App 内重新配对；旧 Termux 数据保留在 Termux 内，暂不自动迁移。用户完成新服务端验收前不应卸载 Termux。
 - 真机验收：未进行；CI APK 尚未完成上传。服务在目标手机切换后台、锁屏、通知栏停止等行为需要后续由用户验证。Android 前台服务不能防止系统强制停止、重启或厂商电池策略终止。
 - 下一步：完成 Android Server App CI 与 APK 上传；然后安排一次有限真机验收，确认启动、切后台后现有聊天客户端可连、通知栏停止、锁屏可选唤醒行为。不扩展 DeepSeek / Agent / 语音 / Windows。
+
+
+### S-008 CI 修复补充 — Android PowerManager 导入
+
+- 日期：2026-12-19
+- 问题：在 run #50458060211 中，Chaquopy Python 依赖安装和 Uvicorn bridge 生命周期测试均通过，但 Kotlin 编译报错：服务代码从错误的 `android.app.PowerManager` 包导入类型。
+- 修复：将导入改为 Android SDK 正确的 `android.os.PowerManager`。
+- 验证：修复后的最新 Android Server App CI run #50458407949 正在执行 Gradle 构建；尚未宣称通过。运行链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949
+- 下一步：仅以最新 run 的 Gradle 构建、单元测试和 APK Artifact 上传结果为准。
