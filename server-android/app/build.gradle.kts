@@ -39,9 +39,9 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         pip {
-            install("fastapi==0.125.0")
-            install("pydantic==1.10.26")
-            install("uvicorn==0.38.0")
+            // Keep the embedded app aligned with the Termux server dependency contract.
+            options("--no-binary=pydantic")
+            install("-r", "../../server/requirements.txt")
         }
     }
     sourceSets {
