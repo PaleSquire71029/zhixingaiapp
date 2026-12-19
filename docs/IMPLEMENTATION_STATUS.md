@@ -26,22 +26,25 @@
 
 | 工作流 | 结果 | 具体记录 |
 |---|---|---|
-| Server Tests | 成功 | **11 passed, 1 warning**；Run #50447455363 |
+| Server Tests（Python 3.13 纯 Python 安装） | 成功 | **12 passed, 1 warning**；Run #50456189194 |
 | Android 单元测试 | 成功 | `:app:testDebugUnitTest`；4 个 API Mock 测试均通过 |
 | Android Debug 构建 | 成功 | `:app:assembleDebug`；Run #50452090812 |
 | Android Artifact | 已上传 | `zhixing-ai-debug-apk`，9,119,841 bytes，保留 7 天 |
 
-- Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
+- Server Tests（Python 3.13 / Termux 纯 Python 安装路径）：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194
+- S-006 原始基线（Python 3.12）：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
 - Android CI（单元测试、APK 构建和上传）：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812
 
 注意：测试 Mock 初版曾依赖 Android Kotlin JVM 测试环境不可见的 `com.sun.net.httpserver`，对应 CI 失败后已改用标准 `ServerSocket` Mock；最终 run #50452090812 成功。Actions runner 另有 Node.js 20 / setup-java v4 的弃用提醒，不影响此次成功结果。
 
-## Termux 设备验收阻塞修复（已提交，CI 待验证）
+## Termux 设备验收阻塞修复（已提交，CI 已验证）
 
 - 用户实测 Termux / Python 3.13 / aarch64 安装旧依赖时，Pydantic 2 的 Rust `pydantic-core` 构建失败。
 - 已将 FastAPI 约束为 `>=0.115,<0.126`、Pydantic 固定为 `1.10.26`；请求模型改为 Pydantic v1 配置。
 - Termux 启动脚本设置 `SKIP_CYTHON=1` 并使用 `--no-binary=pydantic` 安装纯 Python 包，不需要用户安装 Rust。
-- Server Tests 工作流已改为 Python 3.13，并按相同纯 Python 安装路径运行；等待 CI 结果，不提前标记通过。
+- Server Tests 工作流已改为 Python 3.13.18，并按相同纯 Python 安装路径运行；CI 成功生成 `pydantic-1.10.26-py3-none-any.whl`，未编译 Rust / Cython 原生扩展；**12 passed, 1 warning**（Run #50456189194）。
+
+CI 已验证跨平台纯 Python 安装流程，但它仍不是 Android Termux 真机运行结果。当前唯一待实测的是手机上 `git pull` 后重新执行启动脚本，确认依赖安装完成并出现配对码。
 
 ## 已实现但待真机验收
 
