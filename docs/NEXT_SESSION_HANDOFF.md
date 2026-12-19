@@ -59,9 +59,24 @@
 
 **尚未进行设备验收。**不能声称 Termux 已在用户手机启动，也不能声称 App 已真机配对或跨重启验收。
 
-## 唯一下一步：S-007 真机验收（用户侧一次性验收，不新增研发编号）
+## 唯一下一步：恢复 Termux 启动并完成 S-007 真机验收（不新增研发编号）
 
-1. 在目标手机按 `docs/ANDROID_TERMUX_SERVER_QUICKSTART.md` 配置 Termux，并启动服务。确认脚本输出一次性 6 位配对码，默认服务地址为 `http://127.0.0.1:8765`。
+### 本次 Termux 安装失败的已提交修复
+
+用户实际环境为 Termux / Python 3.13 / aarch64。旧依赖选择 Pydantic 2，导致 pip 编译 Rust `pydantic-core` 失败。当前 `main` 已改用 FastAPI `<0.126` + Pydantic `1.10.26`，请求模型已适配 Pydantic v1；启动脚本使用 `SKIP_CYTHON=1` 和 `--no-binary=pydantic`，避免本机编译原生扩展。CI 已调整为 Python 3.13 并使用相同安装路径，最终运行结果需以本记录后续补录为准。
+
+用户已有克隆目录 `~/zhixingaiapp`，无需重新 clone。先执行：
+
+```bash
+cd ~/zhixingaiapp
+git pull
+cd server
+bash scripts/start-termux.sh
+```
+
+确认脚本成功启动并输出一次性 6 位配对码，再继续以下验收：
+
+1. 确认默认服务地址为 `http://127.0.0.1:8765`。
 2. 打开 Android CI Run #50452090812，在 Artifacts 区域下载 `zhixing-ai-debug-apk`，安装 APK。
 3. 打开 App，服务地址填 `http://127.0.0.1:8765`；点“测试连接”，再输入 Termux 显示的配对码并配对。
 4. 新建会话，打开会话，发送一条中文文本；返回列表再打开，确认文本仍在；再创建一个测试会话并删除，确认列表刷新。
