@@ -226,18 +226,18 @@ def create_app(
                 detail=f"单条消息不能超过 {MAX_MESSAGE_BYTES} 字节",
             )
 
+        history = request.app.state.store.get_messages(
+            device["user_id"], conversation_id
+        )
+        if history is None:
+            raise HTTPException(status_code=404, detail="会话不存在")
+
         current_key = request.app.state.deepseek_api_key
         if not current_key:
             raise HTTPException(
                 status_code=503,
                 detail="尚未配置 DeepSeek API Key，请在知行 AI 服务端控制台中设置。",
             )
-
-        history = request.app.state.store.get_messages(
-            device["user_id"], conversation_id
-        )
-        if history is None:
-            raise HTTPException(status_code=404, detail="会话不存在")
 
         model = request.app.state.deepseek_model
         base_url = request.app.state.deepseek_base_url
