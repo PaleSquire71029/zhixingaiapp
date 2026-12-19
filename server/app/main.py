@@ -5,6 +5,7 @@ import logging
 import os
 import secrets
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -41,21 +42,23 @@ def create_app(
     store = Store(root / "zhixingai.sqlite3")
     pairing = PairingCode(pairing_code, ttl_seconds=pairing_ttl_seconds)
 
-    app = FastAPI(
-        title="知行 AI Android-first Server",
-        version="0.1.0",
-        description="Local test backend for the 知行 AI Android client.",
-    )
-    app.state.store = store
-    app.state.pairing = pairing
-
-    @app.on_event("startup")
-    def announce_pairing_code() -> None:
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
         logger.warning(
             "One-time pairing code: %s (valid for %s seconds)",
             pairing.code,
             pairing_ttl_seconds,
         )
+        yield
+
+    app = FastAPI(
+        title="知行 AI Android-first Server",
+        version="0.1.0",
+        description="Local test backend for the 知行 AI Android client.",
+        lifespan=lifespan,
+    )
+    app.state.store = store
+    app.state.pairing = pairing
 
     def require_device(
         request: Request,
