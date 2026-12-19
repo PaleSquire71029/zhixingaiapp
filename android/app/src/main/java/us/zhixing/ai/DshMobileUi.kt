@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
 import us.zhixing.ai.ui.theme.SimpleChatBubbleOut
 import us.zhixing.ai.ui.theme.SimpleChatContainerShape
+import us.zhixing.ai.ui.theme.SimpleChatPillShape
 import us.zhixing.ai.ui.theme.SimpleChatSpace
 import us.zhixing.ai.ui.markdown.MarkdownText
 import java.time.Instant
@@ -480,6 +482,7 @@ internal fun DshMobileMessageItem(
     if (message.role.equals("user", ignoreCase = true)) {
         var actionsVisible by remember(message.id) { mutableStateOf(false) }
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val bubbleMaxWidth = maxWidth * 0.82f
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.End,
@@ -487,7 +490,7 @@ internal fun DshMobileMessageItem(
                 if (message.content.isNotBlank()) {
                     Box(
                         modifier = Modifier
-                            .widthIn(max = maxWidth * 0.82f)
+                            .widthIn(max = bubbleMaxWidth)
                             .background(SimpleChatPalette.UserBubble, SimpleChatBubbleOut)
                             .clickable { actionsVisible = !actionsVisible }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
