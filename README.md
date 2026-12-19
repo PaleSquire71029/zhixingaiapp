@@ -39,7 +39,8 @@
 6. [DeepSeek AI 语音通话方案](docs/VOICE_CONVERSATION_PLAN.md)
 7. [响应式 UI 与 Pad 适配](docs/RESPONSIVE_UI_DESIGN.md)
 8. [分阶段实施路线图](docs/IMPLEMENTATION_ROADMAP.md)
-9. [旧仓库 AI 接入文档（原文参考）](docs/reference/AI_CALCULATOR_ANDROID_INTEGRATION_PLAN.md)
+9. [当前实现状态](docs/IMPLEMENTATION_STATUS.md)
+10. [旧仓库 AI 接入文档（原文参考）](docs/reference/AI_CALCULATOR_ANDROID_INTEGRATION_PLAN.md)
 
 ## 当前实现状态
 
