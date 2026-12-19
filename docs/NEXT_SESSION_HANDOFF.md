@@ -13,7 +13,7 @@
 
 ## 当前唯一研发步骤：S-008 图形化 Android 服务端 App
 
-完整范围和验收终点见 `docs/SERVER_ANDROID_APP_DESIGN.md`。工程位于 `server-android/`，已经提交 Compose 控制台、Chaquopy Python 3.13、共享 FastAPI 源码、Android 前台服务、常驻通知、通知栏停止操作、本机端口与配对码显示、可选 CPU 唤醒锁，以及 Uvicorn bridge lifecycle integration test。Android Server App CI 正在执行；共享依赖安装、Pydantic 纯 Python wheel 生成、Python 语法检查和 Uvicorn 生命周期测试已通过前置步骤，最终 Gradle APK 构建 / Artifact 上传仍待确认；此前 Kotlin PowerManager 导入错误已由 CI 日志定位并修复，最新 run #50458407949：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949。目标手机后台 / 通知 / 锁屏行为仍待安装验收。新 App 数据在其独立私有目录，不会自动继承 Termux SQLite；首次切换到图形版要在聊天客户端重新配对，旧 Termux 数据暂保留，未验收前不要卸载 Termux。
+完整范围和验收终点见 `docs/SERVER_ANDROID_APP_DESIGN.md`。工程位于 `server-android/`，已经提交 Compose 控制台、Chaquopy Python 3.13、共享 FastAPI 源码、Android 前台服务、常驻通知、通知栏停止操作、本机端口与配对码显示、可选 CPU 唤醒锁，以及 Uvicorn bridge lifecycle integration test。Android Server App CI run #50458407949 已成功：Pydantic 纯 Python wheel 构建、Python 语法检查、Uvicorn 生命周期测试（1 passed）、Gradle APK 构建和 Artifact 上传全部通过。Artifact `zhixing-ai-server-debug-apk` 为 29,404,987 bytes，2026-12-26 到期。`:app:testDebugUnitTest` 显示 NO-SOURCE（没有 Kotlin 测试），Python bridge 集成测试实际执行通过。详情：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949。目标手机后台 / 通知 / 锁屏行为仍待安装验收。首次使用新 App 时需要在现有聊天客户端重新配对；新服务端私有 SQLite 不会自动带入 Termux 历史，验收前请保留 Termux 和旧数据。新 App 数据在其独立私有目录，不会自动继承 Termux SQLite；首次切换到图形版要在聊天客户端重新配对，旧 Termux 数据暂保留，未验收前不要卸载 Termux。
 
 ## 已交付服务端
 
@@ -63,7 +63,7 @@
 
 **核心闭环真机验收通过（2026-12-19）：**用户确认 Termux 服务端启动、客户端连接、设备配对、会话 / 消息功能均正常；App 完全退出后重新打开，配对状态和历史也正常恢复。Termux 需要保持前台的体验不足以满足后台服务器用途。
 
-## S-008 当前实施状态
+## S-008 当前实施状态：代码与 CI 已完成，等待一次真机验收
 
 ### S-008 的唯一任务范围
 
