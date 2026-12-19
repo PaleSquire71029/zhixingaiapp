@@ -1,19 +1,22 @@
 # 下一步开发交接单
 
-> 本文件只指定一个当前接续点。S-007 的代码、CI 和核心真机验收均已关闭；当前唯一接续点为 S-008 的目标手机安装与后台验收；代码和 CI 已完成。不要创建候选任务列表或无限研发编号。
+> 本文件只指定一个当前接续点。S-007 与 S-008 已关闭；用户确认图形化服务端可用。当前唯一研发接续点为 S-009 — P2 普通 AI 聊天完整闭环。不要创建候选任务列表或无限研发编号。
 
 ## 当前快照
 
 - 仓库：`PaleSquire71029/zhixingaiapp`
 - 主分支：`main`（每次开始必须重新获取最新 HEAD）。
 - 当前产品：独立通用 AI / Agent / AI 语音 Android 应用。
-- 当前运行路线：独立图形化 Android 服务端 App（开发中）+ Android 原生聊天客户端；Termux 是备用宿主。
+- 当前运行路线：独立图形化 Android 服务端 App（用户已确认可用）+ Android 原生聊天客户端；Termux 是备用宿主。
 - Windows 7 64 位完整服务端：延期。
 - 学习功能：全部保留在原 `PaleSquire71029/zhixingapp` 项目，禁止迁入。
 
-## 当前唯一接续点：S-008 真机验收（代码与 CI 已完成）
+## 当前唯一接续点：S-009 — P2 普通 AI 聊天完整闭环
 
-完整范围和验收终点见 `docs/SERVER_ANDROID_APP_DESIGN.md`。工程位于 `server-android/`，已经提交 Compose 控制台、Chaquopy Python 3.13、共享 FastAPI 源码、Android 前台服务、常驻通知、通知栏停止操作、本机端口与配对码显示、可选 CPU 唤醒锁，以及 Uvicorn bridge lifecycle integration test。基础图形服务端 APK CI run #50458407949 已成功：Pydantic 纯 Python wheel 构建、Python 语法检查、Uvicorn 生命周期测试（1 passed）、Gradle APK 构建和 Artifact 上传全部通过。该 Artifact 不含后续补加的 Termux SQLite 导入 UI。当前已加入导入功能（验证四张表及 SQLite integrity_check，后台线程完成复制与校验）；包含该功能的最终 run #50458811790 已成功，Artifact 上传完成。` :app:testDebugUnitTest ` 显示 NO-SOURCE（没有 Kotlin 测试），Python bridge 集成测试实际执行通过。目标手机后台 / 通知 / 锁屏行为仍待安装验收。图形版有独立私有 SQLite，但已提供 Termux 数据库导入。先停止 Termux，运行 termux-setup-storage 并将 ~/.zhixingai-server/zhixingai.sqlite3 复制到 Download；图形版保持停止，点击“选择 Termux 数据库并导入”。导入成功后，原客户端继续使用原配对令牌和历史，无需重新配对。验收前请保留 Termux 和原数据库。
+**S-008 已关闭。** 用户于 2026-12-19 确认图形化服务端 App“可以用了”。最终含 Termux SQLite 导入功能的 APK CI run #50458811790 success；Artifact 29,406,315 bytes。用户没有逐项列出锁屏、强制停止、厂商电池管控测试，因此不宣称这些边界均专项通过。
+
+S-009 的唯一范围、架构和验收终点见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。它在现有后端与 Android 客户端中完成 DeepSeek 普通文本流式聊天、停止生成、user / assistant 历史持久化，以及图形服务端 Android Keystore 加密 Key 配置。默认模型 deepseek-flash；Key 不进聊天客户端、Git、日志、SQLite 或 API 响应。第一版不做 Agent、tools、语音、图片、Pad 或 Windows。
+
 
 ## 已交付服务端
 
@@ -63,15 +66,12 @@
 
 **核心闭环真机验收通过（2026-12-19）：**用户确认 Termux 服务端启动、客户端连接、设备配对、会话 / 消息功能均正常；App 完全退出后重新打开，配对状态和历史也正常恢复。Termux 需要保持前台的体验不足以满足后台服务器用途。
 
-## S-008 当前实施状态：代码与 CI 已完成，等待一次真机验收
+## S-008 已关闭；S-009 当前实施中
 
-### S-008 的唯一任务范围
-
-读取并遵循 [图形化 Android 服务端 App 设计与验收](SERVER_ANDROID_APP_DESIGN.md)。独立工程位于 `server-android/`，通过 Chaquopy 打包 Python 3.13 + 仓库现有 FastAPI 服务端，使用 Android 前台服务在控制台退到后台后继续运行；界面显示状态、地址、端口和配对码，通知提供停止操作。保持本机回环监听，不暴露公网。完成代码、CI、APK Artifact 与文档交接后，将真机安装 / 后台 / 停止验收单独标记为待用户验证。不要把该步骤拆成连续小编号，也不要提前开发 DeepSeek / Agent / 语音。
 
 ## 产品边界与后续阶段
 
-- S-007 已通过核心真机验收；当前只处理 S-008 图形化服务端 App。S-008 不得人为拆成连续微步骤。
+- S-007、S-008 均已关闭；当前只实施 S-009 普通 AI 聊天完整闭环，不人为拆成连续微步骤。
 - P2 普通 AI 聊天的目标：服务端配置 DeepSeek API Key、普通聊天请求、SSE 增量输出、停止生成和 assistant 历史持久化；进入时再定义一个有限交付项。
 - P3 Agent、P4 ASR / TTS 与 Pad、P5 Termux 稳定性 / Windows 服务端均为后续里程碑，尚未开始。
 - 数学学习、学科讲解、拍照搜题、作业辅导、学习版和计算器内 AI 继续留在原 `zhixingapp`，不可迁入本仓库。
@@ -79,4 +79,4 @@
 
 ## 新对话启动
 
-只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一待办是对已构建的服务端 APK 做一次目标手机迁移 / 后台行为验收；不要再拆分新的研发编号。
+只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一研发待办是完成 S-009。新对话先读取 docs/P2_CHAT_IMPLEMENTATION_DESIGN.md，并从 API Key 加密存储、Python bridge 传参和 FastAPI SSE provider 开始；然后在同一 S-009 完成 Android 客户端流式展示、停止和 CI。
