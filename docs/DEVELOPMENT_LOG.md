@@ -441,3 +441,21 @@
 - 客户端与服务端版本均为 0.4.0 / versionCode 4；客户端请求已扩展 thinking 字段，必须配套升级新版服务端。旧 SQLite 自动迁移 reasoning_content 列，保留既有会话 / 消息 / 配对令牌，无需清库 / 重新配对。
 - Artifact 下载：客户端 https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476175297/artifacts/17304774247；服务端 https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033046/artifacts/17305111658。两个 Artifact 保留至 2026-12-26 UTC。
 - 真机验收：尚未进行。需同时安装两个 0.4.0 APK，测试深度思考开关、实时思考卡、正文到达后折叠、停止后历史恢复、重启会话后显示思考记录、抽屉与键盘布局。
+
+
+### S-011 — 按用户要求将 DSH Mobile 聊天工作区整体移植为主界面
+
+- 日期：2026-12-19
+- 用户反馈：此前只移植了 Markdown、消息局部组件、Agent 活动卡和 Composer，主聊天页仍由旧版 ConversationHomeScreen 自行实现，视觉差异有限；用户明确要求“直接移植界面”。
+- 方向修正：不再继续给旧页面叠加组件。以 DSH Mobile（adgry/dsh-mobile，MIT）完整工作区作为主界面结构，保留知行自己的配对 / 网络 / 数据架构。
+- 新增：android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt，提供 DSH 风格顶栏、完整会话抽屉、搜索、新建 / 删除、欢迎页、消息列表、导出 Markdown、连接设置页和页面转场。
+- 主流程：AppRoot() 配对后由旧 ConversationHomeScreen 切换到 DshWorkspaceScreen；旧页面仍留在源码中，但不再作为用户实际主入口。
+- 复用已有 DSH 组件：消息 / reasoning / Agent 活动卡 / Composer，以及 Markdown block、inline、code highlighter 和 table renderer。
+- 知行后端边界：不改服务端或 API；继续使用 Android Keystore 配对令牌、ServerApi、普通聊天和 Agent SSE、服务端 SQLite。没有带入 DSH 的直连 OpenAI Client、Provider API Key 编辑和本地会话数据库。
+- 功能限制：由于 API 尚未提供模型切换、附件、单条消息操作、重命名 / 置顶、Token / 时间统计和 LaTeX，暂不显示这些无效控件。
+- 版本：Android 客户端从 0.4.0 / versionCode 4 升至 0.5.0 / versionCode 5；服务端继续保持 0.4.0，接口未变化。
+- 代码提交：2ba644fa66c7c63ebda2aa6abc5ca7c1417d8739（新增工作区）、48010c91b51f177f8a98c77037e20f5e4475701d（主流程接入）、bfcf3e7f48f2829fb2741690c8a43ceaa680b31e（版本更新）。
+- CI：Android Client Run #50478998875 success；Gradle unit tests、Debug APK 构建、Artifact 上传全部成功。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875
+- Artifact：zhixing-ai-debug-apk，ID 17306127235，16,692,490 bytes；下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235；到期 2026-12-26T10:59:15Z。
+- 真机验收：尚未进行；用户只需安装 0.5.0 客户端，现有 0.4.0 图形服务端与配对数据可保留。
+- 下一步：目标手机确认整体 DSH 界面、会话操作、键盘避让、reasoning / Agent、设置页与横屏显示；按真实反馈修复，不继续做无目标的微小 UI 步骤。
