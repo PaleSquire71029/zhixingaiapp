@@ -174,7 +174,7 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 ## 8. 数据模型与隔离
 
-当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建；用户与 assistant 消息都由服务端持久化，assistant 内容由 S-009 普通聊天接口生成。
+当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建；用户与 assistant 消息都由服务端持久化，assistant 内容可由 S-009 普通聊天和 S-010 只读联网 Agent 接口生成。
 
 测试数据库与生产 Supabase / Worker 完全隔离。测试账号和测试历史不自动上传、不自动合并到生产数据。
 
@@ -199,4 +199,4 @@ Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署
 - 会话列表支持刷新、新建、打开和删除；删除会话由服务端级联删除其消息。
 - 会话详情读取历史；S-009 通过 SSE 接入普通聊天，实时显示 assistant delta，提供停止按钮；S-010 增加 Agent 模式与 stage / delta 状态显示；生成结束或停止后重新读取服务端历史。
 - 受保护请求统一携带 `Authorization: Bearer <device_token>`。401 显示重新配对入口；404 提示会话不存在；连接异常与超时允许重试。
-- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 图形服务端已获用户可用性确认。S-009 的 Mock / CI 已通过，但真实 DeepSeek Key、流式体验和停止行为仍待用户设备验收。
+- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 图形服务端已获用户可用性确认。S-009 普通聊天已由用户确认可用；S-010 Agent 的 Mock / CI 已通过，真实联网搜索 / URL 阅读、来源展示和停止行为仍待目标设备验收。
