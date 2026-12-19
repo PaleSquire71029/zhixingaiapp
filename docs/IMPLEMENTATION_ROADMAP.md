@@ -23,24 +23,18 @@
 | S-004 | 建立 Compose 客户端、连接 / 配对 UI、Keystore 令牌加密 | Android 源码已提交 |
 | S-005 | 修复 Maven 依赖限流并上传 Debug APK Artifact | Android CI success |
 | S-006 | 增加受保护的用户消息写入接口、32 KiB 限制与用户隔离校验 | **11 passed, 1 warning** |
-| S-007 | Android 会话列表 / CRUD、消息历史 / 写入、连接状态和 API Mock 测试；Termux 依赖兼容修复 | **Android CI 通过；Python 3.13 纯 Python依赖 CI 通过（12 passed）；Termux 启动、配对及会话消息基本流程已获用户真机确认，App 重启恢复待确认** |
+| S-007 | Android 会话列表 / CRUD、消息历史 / 写入、连接状态和 API Mock 测试；Termux 依赖兼容修复 | **Android CI 通过；Python 3.13 纯 Python依赖 CI 通过（12 passed）；Termux 启动、配对、会话 / 消息与 App 重启恢复均已获用户真机确认** |
 
 S-007 CI 记录：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812  
 S-006 Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
 S-007 Termux Python 3.13 pure-Python dependency verification：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194
 
-## 当前唯一接续点：S-007 App 重启恢复检查
+## 当前唯一接续点：S-008 独立图形化 Android 服务端 App
 
-S-007 的 Android 代码和原 Android CI 已完成。首次 Termux 实测发现 Pydantic 2 的 Rust `pydantic-core` 无法按默认方式在 Python 3.13 / aarch64 Android 环境编译；已将服务端切换为 FastAPI `<0.126` + Pydantic `1.10.26`，并在启动脚本中采用 `SKIP_CYTHON=1` + `--no-binary=pydantic`。Server Tests run #50456189194 已通过：Python 3.13.18 纯 Python 安装成功构建 `pydantic-1.10.26-py3-none-any.whl`，API 测试 12 passed, 1 warning。该 CI 仍不等同 Android Termux 真机验证，用户已确认修复后的 Termux 在手机成功启动、客户端连接正常、设备配对成功，并反馈会话 / 消息功能可用。无需重新克隆或重复配对。不新增研发编号。修复与真机反馈均已记录在开发日志。当前只剩一次 App 完全退出后重新打开，检查配对状态和历史是否自动恢复：
+S-007 的 Android 客户端和服务端 API 已完成 CI 与目标手机核心闭环验收。用户确认 Termux 启动、客户端连接、设备配对、会话 / 消息使用以及 App 完全退出后重新打开均正常。Termux 必须保持前台才能满足持续运行需求，因此开始 S-008。
 
-1. 完全退出 App（从最近任务中划掉）再重新打开。
-2. 确认无需重新配对，自动恢复会话列表。
-3. 打开此前的会话，确认已发送的消息仍然存在。
-4. 若恢复失败，记录具体提示 / 截图；不要将设备问题误记为 CI 失败。服务离线和后台稳定性不阻塞本次最小闭环验收。
+S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设计](SERVER_ANDROID_APP_DESIGN.md)。目标是新增独立 APK，将当前仓库 `server/app` 通过 Chaquopy 嵌入 Android App，使用前台服务托管 Uvicorn；提供控制台、启动 / 停止、运行状态、配对码、常驻通知，并明确电池 / 厂商后台限制。服务默认仅绑定 `127.0.0.1:8765`，不暴露公网。
 
-APK Artifact 由 CI 暂存 7 天；若过期，应重新运行 Android CI 获取新 Artifact。
-
-**设备验收状态：核心流程已获用户确认；仅 App 完全退出 / 重启恢复尚待确认。** Termux 启动、客户端连接、设备配对和会话 / 消息基本操作已在用户手机实际完成；CI 结果与真机结果分别记录。
 
 ## 后续范围（暂不编号）
 
