@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 
 def utc_now() -> str:
@@ -26,8 +27,17 @@ class Store:
         connection.execute("PRAGMA busy_timeout = 15000")
         return connection
 
+    @contextmanager
+    def session(self) -> Iterator[sqlite3.Connection]:
+        connection = self.connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def initialize(self) -> None:
-        with self.connect() as connection:
+        with self.session() as connection:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS users (
@@ -73,7 +83,7 @@ class Store:
 
     def create_device(self, user_id: str, device_id: str, token_hash: str, label: str) -> None:
         now = utc_now()
-        with self.connect() as connection:
+        with self.session() as connection:
             connection.execute(
                 "INSERT INTO users(id, created_at) VALUES (?, ?)",
                 (user_id, now),
@@ -86,7 +96,7 @@ class Store:
             )
 
     def find_device_by_token_hash(self, token_hash: str) -> dict[str, Any] | None:
-        with self.connect() as connection:
+        with self.session() as connection:
             row = connection.execute(
                 """SELECT id AS device_id, user_id, label
                    FROM paired_devices
@@ -96,7 +106,7 @@ class Store:
         return dict(row) if row else None
 
     def list_conversations(self, user_id: str) -> list[dict[str, Any]]:
-        with self.connect() as connection:
+        with self.session() as connection:
             rows = connection.execute(
                 """SELECT id, title, created_at, updated_at
                    FROM conversations WHERE user_id = ?
@@ -108,7 +118,7 @@ class Store:
     def create_conversation(self, user_id: str, title: str) -> dict[str, Any]:
         conversation_id = str(uuid.uuid4())
         now = utc_now()
-        with self.connect() as connection:
+        with self.session() as connection:
             connection.execute(
                 """INSERT INTO conversations(id, user_id, title, created_at, updated_at)
                    VALUES (?, ?, ?, ?, ?)""",
@@ -122,7 +132,7 @@ class Store:
         }
 
     def get_messages(self, user_id: str, conversation_id: str) -> list[dict[str, Any]] | None:
-        with self.connect() as connection:
+        with self.session() as connection:
             owner = connection.execute(
                 "SELECT id FROM conversations WHERE id = ? AND user_id = ?",
                 (conversation_id, user_id),
@@ -138,7 +148,7 @@ class Store:
         return [dict(row) for row in rows]
 
     def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
-        with self.connect() as connection:
+        with self.session() as connection:
             cursor = connection.execute(
                 "DELETE FROM conversations WHERE id = ? AND user_id = ?",
                 (conversation_id, user_id),
