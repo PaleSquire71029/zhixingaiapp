@@ -3,35 +3,51 @@ package us.zhixing.ai
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,30 +58,48 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import okhttp3.Call
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val BrandBlue = Color(0xFF3964FE)
+private val PageWhite = Color(0xFFFFFFFF)
+private val SoftSurface = Color(0xFFF7F8FA)
+private val SoftBlue = Color(0xFFEDF3FE)
+private val MainText = Color(0xFF202938)
+private val SecondaryText = Color(0xFF718096)
+private val DividerColor = Color(0xFFE1E7F0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Color(0xFF67D9E8),
-                    secondary = Color(0xFF9C9AFB),
-                    background = Color(0xFF071326),
-                    surface = Color(0xFF10223B)
+                colorScheme = lightColorScheme(
+                    primary = BrandBlue,
+                    onPrimary = Color.White,
+                    secondary = Color(0xFF617395),
+                    background = PageWhite,
+                    onBackground = MainText,
+                    surface = PageWhite,
+                    onSurface = MainText,
+                    surfaceVariant = SoftSurface,
+                    onSurfaceVariant = SecondaryText,
+                    outline = DividerColor
                 )
             ) {
                 AppRoot()
@@ -76,7 +110,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot() {
-    val context = LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var token by remember { mutableStateOf(TokenStore.read(context)) }
     var serverUrl by remember { mutableStateOf(ConnectionStore.readBaseUrl(context)) }
 
@@ -114,41 +148,31 @@ private fun PairingScreen(
     var status by remember { mutableStateOf("尚未连接服务端") }
     var working by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF08172C), Color(0xFF102A4A), Color(0xFF080F20))
-                )
-            )
-            .padding(20.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    Surface(color = PageWhite, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 560.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "知行 AI",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFF2F7FF)
-            )
-            Text(
-                text = "连接你的本地 AI 服务",
-                style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFFB8CBE2)
-            )
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Text("知行 AI", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("连接你的 AI 服务", style = MaterialTheme.typography.titleMedium, color = SecondaryText)
+            Spacer(Modifier.height(28.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = SoftSurface,
+                border = BorderStroke(1.dp, DividerColor)
+            ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("服务端连接", style = MaterialTheme.typography.titleLarge)
+                    Text("服务端连接", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
                         value = serverUrl,
                         onValueChange = { serverUrl = it },
@@ -168,7 +192,8 @@ private fun PairingScreen(
                         onValueChange = { pairingCode = it.filter(Char::isDigit).take(6) },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("6 位一次性配对码") },
-                        singleLine = true
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
@@ -178,14 +203,13 @@ private fun PairingScreen(
                                 status = "正在检查服务端……"
                                 scope.launch {
                                     status = runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            ServerApi.checkHealth(serverUrl)
-                                        }
+                                        withContext(Dispatchers.IO) { ServerApi.checkHealth(serverUrl) }
                                         "服务端连接正常，可以输入配对码。"
                                     }.getOrElse { friendlyError(it) }
                                     working = false
                                 }
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         ) { Text("测试连接") }
                         Button(
                             enabled = !working && serverUrl.isNotBlank() &&
@@ -207,22 +231,24 @@ private fun PairingScreen(
                                     }
                                     working = false
                                 }
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         ) { Text("配对设备") }
                     }
                     if (working) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.width(12.dp))
-                            Text("正在处理请求……")
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text("正在处理请求……", color = SecondaryText)
                         }
                     }
-                    Text(status, color = Color(0xFFB9D6EC))
+                    Text(status, color = SecondaryText, style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Spacer(Modifier.height(18.dp))
             Text(
-                text = "当前为本地开发测试版本。可连接同一台手机上的“知行 AI 服务端”图形 App，也可使用备用 Termux 服务端。",
-                color = Color(0xFF91A8C4),
+                "可连接同一台手机上的“知行 AI 服务端”图形 App，也可使用备用 Termux 服务端。",
+                color = SecondaryText,
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -236,6 +262,7 @@ private fun ConversationHomeScreen(
     onRePair: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var conversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var selectedConversation by remember { mutableStateOf<Conversation?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -260,140 +287,92 @@ private fun ConversationHomeScreen(
 
     LaunchedEffect(baseUrl, token) { reload() }
 
-    selectedConversation?.let { conversation ->
-        ConversationDetailScreen(
-            baseUrl = baseUrl,
-            token = token,
-            conversation = conversation,
-            onBack = {
-                selectedConversation = null
-                scope.launch { reload() }
-            },
-            onRePair = onRePair
-        )
-        return
-    }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(PageWhite)) {
+        val wideLayout = maxWidth >= 760.dp
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF08172C), Color(0xFF102A4A), Color(0xFF080F20))
-                )
+        val createConversation: () -> Unit = {
+            if (!creating) {
+                scope.launch {
+                    creating = true
+                    error = null
+                    try {
+                        val created = withContext(Dispatchers.IO) {
+                            ServerApi.createConversation(baseUrl, token)
+                        }
+                        conversations = listOf(created) + conversations
+                        selectedConversation = created
+                        if (!wideLayout) drawerState.close()
+                    } catch (exception: Exception) {
+                        error = friendlyError(exception)
+                    } finally {
+                        creating = false
+                    }
+                }
+            }
+        }
+
+        val chooseConversation: (Conversation) -> Unit = { conversation ->
+            selectedConversation = conversation
+            if (!wideLayout) scope.launch { drawerState.close() }
+        }
+
+        val sidebarContent: @Composable (Modifier) -> Unit = { modifier ->
+            ConversationSidebar(
+                modifier = modifier,
+                conversations = conversations,
+                selectedId = selectedConversation?.id,
+                loading = loading,
+                creating = creating,
+                error = error,
+                deletingId = deletingId,
+                onCreate = createConversation,
+                onRefresh = { scope.launch { reload() } },
+                onSelect = chooseConversation,
+                onDelete = { pendingDelete = it },
+                onRePair = onRePair
             )
-            .padding(16.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        }
+
+        if (wideLayout) {
+            Row(Modifier.fillMaxSize()) {
+                sidebarContent(Modifier.width(292.dp).fillMaxHeight())
+                Box(Modifier.width(1.dp).fillMaxHeight().background(DividerColor))
+                ConversationMainPane(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    baseUrl = baseUrl,
+                    token = token,
+                    conversation = selectedConversation,
+                    onOpenSidebar = {},
+                    showSidebarButton = false,
+                    onNewConversation = createConversation,
+                    onRePair = onRePair
+                )
+            }
+        } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet(
+                        modifier = Modifier.width(320.dp).fillMaxHeight(),
+                        drawerContainerColor = PageWhite,
+                        drawerContentColor = MainText
+                    ) {
+                        sidebarContent(Modifier.fillMaxSize())
+                    }
+                },
+                gesturesEnabled = true,
+                scrimColor = Color(0x660F172A)
             ) {
-                Column {
-                    Text(
-                        "知行 AI",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF2F7FF)
-                    )
-                    Text("本地会话", color = Color(0xFFB8CBE2))
-                }
-                Row {
-                    TextButton(onClick = { scope.launch { reload() } }) { Text("刷新") }
-                    TextButton(onClick = onRePair) { Text("重新配对") }
-                }
-            }
-
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !creating,
-                onClick = {
-                    scope.launch {
-                        creating = true
-                        error = null
-                        try {
-                            val created = withContext(Dispatchers.IO) {
-                                ServerApi.createConversation(baseUrl, token)
-                            }
-                            conversations = listOf(created) + conversations
-                            selectedConversation = created
-                        } catch (exception: Exception) {
-                            error = friendlyError(exception)
-                        } finally {
-                            creating = false
-                        }
-                    }
-                }
-            ) {
-                Text(if (creating) "正在创建……" else "新建会话")
-            }
-
-            if (loading && conversations.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else if (error != null && conversations.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(error.orEmpty(), color = Color(0xFFFFB4AB))
-                    Row {
-                        TextButton(onClick = { scope.launch { reload() } }) { Text("重试") }
-                        if (error?.contains("令牌") == true) {
-                            TextButton(onClick = onRePair) { Text("重新配对") }
-                        }
-                    }
-                }
-            } else if (conversations.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text("还没有会话，点击上方按钮创建。", color = Color(0xFFB8CBE2))
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(9.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
-                    items(conversations, key = { it.id }) { conversation ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { selectedConversation = conversation }
-                                        .padding(vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        conversation.title,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFF2F7FF)
-                                    )
-                                    Text(
-                                        "更新于 ${conversation.updatedAt}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFFB8CBE2)
-                                    )
-                                }
-                                TextButton(onClick = { pendingDelete = conversation }) {
-                                    Text("删除")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (error != null && conversations.isNotEmpty()) {
-                Text(error.orEmpty(), color = Color(0xFFFFB4AB))
+                ConversationMainPane(
+                    modifier = Modifier.fillMaxSize(),
+                    baseUrl = baseUrl,
+                    token = token,
+                    conversation = selectedConversation,
+                    onOpenSidebar = { scope.launch { drawerState.open() } },
+                    showSidebarButton = true,
+                    onNewConversation = createConversation,
+                    onRePair = onRePair
+                )
             }
         }
     }
@@ -416,6 +395,9 @@ private fun ConversationHomeScreen(
                                     ServerApi.deleteConversation(baseUrl, token, conversation.id)
                                 }
                                 conversations = conversations.filterNot { it.id == conversation.id }
+                                if (selectedConversation?.id == conversation.id) {
+                                    selectedConversation = null
+                                }
                             } catch (exception: Exception) {
                                 error = friendlyError(exception)
                             } finally {
@@ -423,21 +405,302 @@ private fun ConversationHomeScreen(
                             }
                         }
                     }
-                ) { Text("删除") }
+                ) { Text("删除", color = Color(0xFFC44747)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text("取消") }
-            }
+            },
+            containerColor = PageWhite
         )
     }
 }
 
 @Composable
+private fun ConversationSidebar(
+    modifier: Modifier,
+    conversations: List<Conversation>,
+    selectedId: String?,
+    loading: Boolean,
+    creating: Boolean,
+    error: String?,
+    deletingId: String?,
+    onCreate: () -> Unit,
+    onRefresh: () -> Unit,
+    onSelect: (Conversation) -> Unit,
+    onDelete: (Conversation) -> Unit,
+    onRePair: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(conversations, query) {
+        val normalized = query.trim()
+        if (normalized.isBlank()) conversations
+        else conversations.filter { it.title.contains(normalized, ignoreCase = true) }
+    }
+
+    Column(
+        modifier = modifier
+            .background(PageWhite)
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(38.dp),
+                shape = RoundedCornerShape(13.dp),
+                color = BrandBlue
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("知", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("知行 AI", fontWeight = FontWeight.Bold, color = MainText)
+                Text("你的 AI 工作空间", color = SecondaryText, style = MaterialTheme.typography.labelSmall)
+            }
+            TextButton(onClick = onRefresh, enabled = !loading) { Text("刷新") }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Button(
+            onClick = onCreate,
+            enabled = !creating,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(15.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
+        ) {
+            Text(if (creating) "正在创建…" else "＋  新建对话", fontWeight = FontWeight.SemiBold)
+        }
+
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("搜索对话") },
+            leadingIcon = { Text("⌕", color = SecondaryText, fontSize = 20.sp) },
+            shape = RoundedCornerShape(14.dp)
+        )
+
+        Spacer(Modifier.height(19.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("最近对话", color = SecondaryText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Text("${filtered.size}", color = SecondaryText, style = MaterialTheme.typography.labelSmall)
+        }
+        Spacer(Modifier.height(8.dp))
+
+        when {
+            loading && conversations.isEmpty() -> {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            }
+            filtered.isEmpty() -> {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        if (query.isBlank()) "还没有对话\n新建一个开始聊天" else "没有匹配的对话",
+                        color = SecondaryText,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp)
+                ) {
+                    items(filtered, key = { it.id }) { conversation ->
+                        ConversationSidebarItem(
+                            conversation = conversation,
+                            selected = conversation.id == selectedId,
+                            deleting = deletingId == conversation.id,
+                            onClick = { onSelect(conversation) },
+                            onDelete = { onDelete(conversation) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!error.isNullOrBlank()) {
+            Surface(
+                color = Color(0xFFFFF2F1),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) {
+                Text(
+                    error,
+                    color = Color(0xFFAA4545),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DividerColor))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onRePair) { Text("连接设置") }
+            Spacer(Modifier.weight(1f))
+            Text("0.3.0", color = SecondaryText, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun ConversationSidebarItem(
+    conversation: Conversation,
+    selected: Boolean,
+    deleting: Boolean,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(13.dp),
+        color = if (selected) SoftBlue else PageWhite
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 13.dp, end = 5.dp, top = 11.dp, bottom = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    conversation.title,
+                    color = MainText,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1
+                )
+                Text(
+                    formatConversationTime(conversation.updatedAt),
+                    color = SecondaryText,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+            TextButton(
+                onClick = onDelete,
+                enabled = !deleting,
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)
+            ) {
+                Text(if (deleting) "…" else "删除", color = SecondaryText, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConversationMainPane(
+    modifier: Modifier,
+    baseUrl: String,
+    token: String,
+    conversation: Conversation?,
+    onOpenSidebar: () -> Unit,
+    showSidebarButton: Boolean,
+    onNewConversation: () -> Unit,
+    onRePair: () -> Unit
+) {
+    if (conversation == null) {
+        WelcomeScreen(
+            modifier = modifier,
+            onOpenSidebar = onOpenSidebar,
+            showSidebarButton = showSidebarButton,
+            onNewConversation = onNewConversation,
+            onRePair = onRePair
+        )
+    } else {
+        ConversationDetailScreen(
+            modifier = modifier,
+            baseUrl = baseUrl,
+            token = token,
+            conversation = conversation,
+            onOpenSidebar = onOpenSidebar,
+            showSidebarButton = showSidebarButton,
+            onRePair = onRePair
+        )
+    }
+}
+
+@Composable
+private fun WelcomeScreen(
+    modifier: Modifier,
+    onOpenSidebar: () -> Unit,
+    showSidebarButton: Boolean,
+    onNewConversation: () -> Unit,
+    onRePair: () -> Unit
+) {
+    Column(
+        modifier = modifier.background(PageWhite).navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showSidebarButton) {
+                TextButton(onClick = onOpenSidebar) { Text("☰", fontSize = 22.sp, color = MainText) }
+            }
+            Text("知行 AI", fontWeight = FontWeight.SemiBold, color = MainText, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onRePair) { Text("连接", color = SecondaryText) }
+        }
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(66.dp),
+                    shape = RoundedCornerShape(23.dp),
+                    color = SoftBlue
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("知", color = BrandBlue, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(
+                    "今天有什么可以帮你？",
+                    color = MainText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "从一个问题开始，搜索资料、分析内容或完成日常任务。",
+                    color = SecondaryText,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Button(
+                    onClick = onNewConversation,
+                    shape = RoundedCornerShape(15.dp),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
+                ) { Text("开始新对话") }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ConversationDetailScreen(
+    modifier: Modifier,
     baseUrl: String,
     token: String,
     conversation: Conversation,
-    onBack: () -> Unit,
+    onOpenSidebar: () -> Unit,
+    showSidebarButton: Boolean,
     onRePair: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -453,6 +716,7 @@ private fun ConversationDetailScreen(
     var stopRequested by remember { mutableStateOf(false) }
     var userMessageAccepted by remember { mutableStateOf(false) }
     var agentStatus by remember { mutableStateOf<String?>(null) }
+    var useAgent by remember { mutableStateOf(false) }
 
     suspend fun reloadMessages() {
         loading = true
@@ -478,13 +742,13 @@ private fun ConversationDetailScreen(
         if (target > 0) listState.animateScrollToItem(target - 1)
     }
 
-    fun startStreaming(useAgent: Boolean) {
+    fun startStreaming() {
         val content = draft.trim()
         if (content.isBlank() || sending) return
         error = null
         unauthorized = false
         streamingContent = ""
-        agentStatus = if (useAgent) "正在准备联网 Agent……" else null
+        agentStatus = if (useAgent) "正在准备联网 Agent…" else null
         sending = true
         stopRequested = false
         userMessageAccepted = false
@@ -536,8 +800,7 @@ private fun ConversationDetailScreen(
                         }
                     } else {
                         error = friendlyError(errorCause)
-                        unauthorized = errorCause is ApiException &&
-                            errorCause.statusCode == 401
+                        unauthorized = errorCause is ApiException && errorCause.statusCode == 401
                         if (userMessageAccepted) reloadMessages()
                     }
                 }
@@ -552,100 +815,58 @@ private fun ConversationDetailScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF08172C), Color(0xFF102A4A), Color(0xFF080F20))
-                )
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = modifier
+            .background(PageWhite)
+            .imePadding()
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) { Text("返回") }
-            Text(
-                conversation.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFF2F7FF)
-            )
-            TextButton(
-                onClick = { scope.launch { reloadMessages() } },
-                enabled = !loading
-            ) { Text("刷新") }
+            if (showSidebarButton) {
+                TextButton(onClick = onOpenSidebar, contentPadding = PaddingValues(horizontal = 9.dp)) {
+                    Text("☰", fontSize = 22.sp, color = MainText)
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text("知行 AI", color = MainText, fontWeight = FontWeight.SemiBold)
+                Text(conversation.title, color = SecondaryText, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+            TextButton(onClick = { scope.launch { reloadMessages() } }, enabled = !loading) {
+                Text("刷新", color = SecondaryText)
+            }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DividerColor))
 
-        if (loading && messages.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+        when {
+            loading && messages.isEmpty() -> {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+                }
             }
-        } else if (!loading && messages.isEmpty() && error == null && !sending) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    "还没有消息，输入内容即可开始与知行 AI 对话。",
-                    color = Color(0xFFB8CBE2)
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                state = listState,
-                verticalArrangement = Arrangement.spacedBy(9.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                items(messages, key = { it.id }) { message ->
-                    val isUser = message.role == "user"
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
-                    ) {
-                        Surface(
-                            modifier = Modifier.widthIn(max = 320.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (isUser) Color(0xFF245A78) else Color(0xCC24354D)
-                        ) {
-                            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                Text(
-                                    if (isUser) "我" else "知行 AI",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFB8DDEC)
-                                )
-                                Text(message.content, color = Color(0xFFF2F7FF))
-                            }
-                        }
+            !loading && messages.isEmpty() && error == null && !sending -> {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("今天有什么可以帮你？", color = MainText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("输入问题即可开始，复杂任务可以切换到 Agent。", color = SecondaryText)
                     }
                 }
-                if (sending) {
-                    item(key = "streaming-assistant") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start
-                        ) {
-                            Surface(
-                                modifier = Modifier.widthIn(max = 320.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                color = Color(0xCC24354D)
-                            ) {
-                                Column(
-                                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Text(
-                                        agentStatus ?: "知行 AI · 正在生成",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFB8DDEC)
-                                    )
-                                    Text(
-                                        streamingContent.ifBlank { "正在连接 DeepSeek……" },
-                                        color = Color(0xFFF2F7FF)
-                                    )
-                                }
-                            }
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp)
+                ) {
+                    items(messages, key = { it.id }) { message ->
+                        ChatMessageRow(message)
+                    }
+                    if (sending) {
+                        item(key = "streaming-assistant") {
+                            StreamingAssistantRow(status = agentStatus, content = streamingContent)
                         }
                     }
                 }
@@ -653,61 +874,201 @@ private fun ConversationDetailScreen(
         }
 
         if (error != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(error.orEmpty(), color = Color(0xFFFFB4AB))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Surface(color = Color(0xFFFFF2F1), shape = RoundedCornerShape(12.dp)) {
+                    Text(
+                        error.orEmpty(),
+                        color = Color(0xFFAA4545),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                    )
+                }
                 Row {
                     TextButton(onClick = { scope.launch { reloadMessages() } }) { Text("重试") }
-                    if (unauthorized) {
-                        TextButton(onClick = onRePair) { Text("重新配对") }
-                    }
-                    if (error?.contains("会话不存在") == true) {
-                        TextButton(onClick = onBack) { Text("返回列表") }
-                    }
+                    if (unauthorized) TextButton(onClick = onRePair) { Text("重新配对") }
                 }
             }
         }
 
-        if (sending && agentStatus != null) {
-            Text(agentStatus.orEmpty(), color = Color(0xFF9EDDEB), style = MaterialTheme.typography.bodySmall)
-        }
+        Composer(
+            draft = draft,
+            onDraftChange = { draft = it },
+            useAgent = useAgent,
+            onModeChange = { useAgent = it },
+            sending = sending,
+            stopRequested = stopRequested,
+            onSend = ::startStreaming,
+            onStop = {
+                stopRequested = true
+                streamCall?.cancel()
+            }
+        )
+    }
+}
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("向知行 AI 发送消息") },
-                enabled = !sending,
-                maxLines = 4
-            )
-            if (sending) {
-                Button(
-                    enabled = !stopRequested,
-                    onClick = {
-                        stopRequested = true
-                        streamCall?.cancel()
-                    }
-                ) {
-                    Text(if (stopRequested) "停止中" else "停止")
+@Composable
+private fun ChatMessageRow(message: ChatMessage) {
+    val isUser = message.role == "user"
+    if (isUser) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Surface(
+                modifier = Modifier.widthIn(max = 330.dp),
+                color = SoftBlue,
+                shape = RoundedCornerShape(
+                    topStart = 22.dp,
+                    topEnd = 22.dp,
+                    bottomStart = 22.dp,
+                    bottomEnd = 7.dp
+                )
+            ) {
+                SelectionContainer {
+                    Text(
+                        message.content,
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+                        color = MainText,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(end = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                "知行 AI",
+                color = BrandBlue,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            SelectionContainer {
+                Text(
+                    message.content,
+                    color = MainText,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamingAssistantRow(status: String?, content: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(end = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!status.isNullOrBlank()) {
+            Surface(color = SoftSurface, shape = RoundedCornerShape(10.dp)) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp)
+                    Text(status, color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        Text(
+            if (content.isBlank()) "正在连接模型…" else content,
+            color = MainText,
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp)
+        )
+    }
+}
+
+@Composable
+private fun Composer(
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    useAgent: Boolean,
+    onModeChange: (Boolean) -> Unit,
+    sending: Boolean,
+    stopRequested: Boolean,
+    onSend: () -> Unit,
+    onStop: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 10.dp),
+        color = PageWhite,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, DividerColor),
+        shadowElevation = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BasicTextField(
+                value = draft,
+                onValueChange = onDraftChange,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp, max = 138.dp),
+                textStyle = TextStyle(color = MainText, fontSize = 16.sp, lineHeight = 23.sp),
+                enabled = !sending,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (draft.isEmpty()) {
+                            Text("向知行 AI 发送消息", color = SecondaryText, fontSize = 16.sp)
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = !useAgent,
+                    onClick = { if (!sending) onModeChange(false) },
+                    label = { Text("普通") },
+                    enabled = !sending
+                )
+                Spacer(Modifier.width(7.dp))
+                FilterChip(
+                    selected = useAgent,
+                    onClick = { if (!sending) onModeChange(true) },
+                    label = { Text("Agent · 联网") },
+                    enabled = !sending
+                )
+                Spacer(Modifier.weight(1f))
+                if (sending) {
                     Button(
-                        enabled = draft.isNotBlank(),
-                        onClick = { startStreaming(useAgent = false) }
-                    ) { Text("发送") }
+                        onClick = onStop,
+                        enabled = !stopRequested,
+                        shape = CircleShape,
+                        modifier = Modifier.size(44.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(if (stopRequested) "…" else "■", fontSize = 16.sp)
+                    }
+                } else {
                     Button(
+                        onClick = onSend,
                         enabled = draft.isNotBlank(),
-                        onClick = { startStreaming(useAgent = true) }
-                    ) { Text("Agent") }
+                        shape = CircleShape,
+                        modifier = Modifier.size(44.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("↑", fontSize = 23.sp)
+                    }
                 }
             }
         }
     }
+}
+
+private fun formatConversationTime(value: String): String {
+    val instant = runCatching { Instant.parse(value) }.getOrNull() ?: return value.take(16)
+    return runCatching {
+        DateTimeFormatter.ofPattern("MM-dd HH:mm")
+            .withZone(ZoneId.systemDefault())
+            .format(instant)
+    }.getOrDefault(value.take(16))
 }
 
 private fun friendlyError(exception: Throwable): String {
@@ -721,9 +1082,9 @@ private fun friendlyError(exception: Throwable): String {
             502, 504 -> exception.message.ifBlank { "模型服务请求失败，请稍后重试。" }
             else -> exception.message.ifBlank { "服务端请求失败（HTTP ${exception.statusCode}）。" }
         }
-        is SocketTimeoutException -> "连接超时，请确认 Termux 服务正在运行后重试。"
+        is SocketTimeoutException -> "连接超时，请确认知行 AI 服务端正在运行后重试。"
         is ConnectException, is UnknownHostException ->
-            "无法连接服务端，请检查服务地址和 Termux 服务状态。"
+            "无法连接知行 AI 服务端，请检查服务地址和服务状态。"
         else -> exception.message?.takeIf { it.isNotBlank() }
             ?: "发生未知错误，请重试。"
     }
