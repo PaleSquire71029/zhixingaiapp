@@ -200,3 +200,17 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - CI：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875
 - Artifact：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235
 - 只需更新 Android 客户端；0.4.0 图形化服务端继续兼容，本步不要求重配对或清理 SQLite。
+
+
+## 0.5.1 — DSH 视觉一致性修正（代码已提交，Android CI 进行中）
+
+用户提供 0.5.0 真机截图并指出界面“全是原生组件”。复核结论：DSH Mobile 上游本身就是 Kotlin / Jetpack Compose 原生应用，因此不能通过改成 WebView 解决；真正欠缺的是把 DSH 上游定制主题和界面组件忠实移植，而不是继续用默认 Material 组件拼出相似结构。
+
+本轮已提交：
+- 新增 `ui/theme/ZhixingDshTheme.kt`：采用 DSH 固定浅色配色与 typography，避免 OEM Material You 动态颜色改变观感，并设置浅色系统栏。
+- 新增 `ui/components/DshCommon.kt`：移植紧凑图标按钮、模式胶囊、打字点和轻呼吸动效。
+- 重做 `DshComposer`：由默认 FilterChip + 大块按钮改为 DSH 紧凑输入器布局、圆角输入面、圆形发送 / 停止按钮；普通 / Agent / 深度思考选项使用定制 capsule。
+- 调整主顶栏按钮、会话抽屉、欢迎页、用户气泡、Assistant 正文和 reasoning 卡，使其与上游 DSH 对应组件一致。
+- 客户端版本升至 0.5.1 / versionCode 6；服务端 API、配对、SQLite、SSE 均未修改。
+
+验证：Android CI Run #50488598955 正在执行 `:app:testDebugUnitTest` 与 `:app:assembleDebug`，当前尚未完成；Artifact 尚未上传。本轮不把代码提交视为构建成功，不提供 0.5.1 下载链接。
