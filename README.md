@@ -56,7 +56,7 @@ S-009 普通 AI 聊天已由用户确认可用。此前的 S-009 CI 记录保留
 - Agent 边界：使用 DeepSeek 托管的对话型 Web Tools，不是完整本地 Agent Runtime；链接读取只检查当前最新用户消息中的最多前 10 个不同 URL。自有工具注册表、审批、AgentRun 持久化 / 恢复、文件与命令工具尚未实现。
 - Server Tests：**26 passed, 1 warning**；[Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836)。
 - Android Client CI：**success**；[Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact ID 17300177903。
-- Android Server App CI：**success**；[Run #50464975782](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782)，Artifact ID 17299913832。
+- Android Server App CI：**success**；[Run #50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，Artifact ID 17301041185。
 
 ### 0.3.0 APK
 
