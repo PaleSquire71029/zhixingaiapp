@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -9,9 +11,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from .deepseek import (
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    build_chat_messages,
+    encode_sse,
+    extract_delta,
+    safe_upstream_error,
+)
 from .pairing import PairingCode
 from .storage import Store
 
@@ -30,6 +42,14 @@ class CreateConversationRequest(BaseModel):
 class CreateMessageRequest(BaseModel):
     class Config:
         extra = "forbid"
+
+    content: str = Field(min_length=1)
+
+
+class ChatCompletionRequest(BaseModel):
+    class Config:
+        extra = "forbid"
+
     content: str = Field(min_length=1)
 
 
@@ -44,15 +64,23 @@ def create_app(
     data_dir: Path | None = None,
     pairing_code: str | None = None,
     pairing_ttl_seconds: int = 300,
+    deepseek_api_key: str | None = None,
+    deepseek_model: str = DEFAULT_MODEL,
+    deepseek_base_url: str = DEFAULT_BASE_URL,
+    deepseek_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     root = Path(data_dir or os.environ.get(
         "ZHIXING_DATA_DIR", str(Path.home() / ".zhixingai-server")
     ))
     store = Store(root / "zhixingai.sqlite3")
     pairing = PairingCode(pairing_code, ttl_seconds=pairing_ttl_seconds)
+    api_key = deepseek_api_key if deepseek_api_key is not None else os.environ.get(
+        "DEEPSEEK_API_KEY", ""
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        # Never log provider credentials or message bodies.
         logger.warning(
             "One-time pairing code: %s (valid for %s seconds)",
             pairing.code,
@@ -62,12 +90,16 @@ def create_app(
 
     app = FastAPI(
         title="知行 AI Android-first Server",
-        version="0.1.0",
+        version="0.2.0",
         description="Local test backend for the 知行 AI Android client.",
         lifespan=lifespan,
     )
     app.state.store = store
     app.state.pairing = pairing
+    app.state.deepseek_api_key = api_key.strip()
+    app.state.deepseek_model = deepseek_model or DEFAULT_MODEL
+    app.state.deepseek_base_url = deepseek_base_url.rstrip("/")
+    app.state.deepseek_transport = deepseek_transport
 
     def require_device(
         request: Request,
@@ -177,6 +209,159 @@ def create_app(
         if message is None:
             raise HTTPException(status_code=404, detail="会话不存在")
         return message
+
+    @app.post("/api/v1/conversations/{conversation_id}/chat/stream")
+    async def stream_chat(
+        conversation_id: str,
+        payload: ChatCompletionRequest,
+        request: Request,
+        device: dict[str, Any] = Depends(require_device),
+    ) -> StreamingResponse:
+        content = payload.content.strip()
+        if not content:
+            raise HTTPException(status_code=422, detail="消息内容不能为空")
+        if len(content.encode("utf-8")) > MAX_MESSAGE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"单条消息不能超过 {MAX_MESSAGE_BYTES} 字节",
+            )
+
+        current_key = request.app.state.deepseek_api_key
+        if not current_key:
+            raise HTTPException(
+                status_code=503,
+                detail="尚未配置 DeepSeek API Key，请在知行 AI 服务端控制台中设置。",
+            )
+
+        history = request.app.state.store.get_messages(
+            device["user_id"], conversation_id
+        )
+        if history is None:
+            raise HTTPException(status_code=404, detail="会话不存在")
+
+        model = request.app.state.deepseek_model
+        base_url = request.app.state.deepseek_base_url
+        messages = build_chat_messages(history, content)
+        provider_payload = {
+            "model": model,
+            "messages": messages,
+            "thinking": {"type": "disabled"},
+            "stream": True,
+        }
+
+        client = httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=15.0, read=None, write=30.0, pool=15.0),
+            transport=request.app.state.deepseek_transport,
+        )
+        try:
+            upstream_request = client.build_request(
+                "POST",
+                f"{base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {current_key}",
+                    "Content-Type": "application/json",
+                    "Accept": "text/event-stream",
+                },
+                json=provider_payload,
+            )
+            upstream = await client.send(upstream_request, stream=True)
+        except httpx.TimeoutException:
+            await client.aclose()
+            raise HTTPException(status_code=504, detail="连接 DeepSeek 超时，请重试。")
+        except httpx.HTTPError:
+            await client.aclose()
+            raise HTTPException(status_code=502, detail="无法连接 DeepSeek 服务，请检查网络后重试。")
+
+        if upstream.status_code < 200 or upstream.status_code >= 300:
+            error_message = safe_upstream_error(upstream.status_code)
+            await upstream.aclose()
+            await client.aclose()
+            raise HTTPException(status_code=502, detail=error_message)
+
+        user_message = request.app.state.store.create_user_message(
+            device["user_id"], conversation_id, content
+        )
+        if user_message is None:
+            await upstream.aclose()
+            await client.aclose()
+            raise HTTPException(status_code=404, detail="会话不存在")
+
+        async def event_stream():
+            output_parts: list[str] = []
+            assistant_saved = False
+
+            async def persist_partial() -> dict[str, Any] | None:
+                nonlocal assistant_saved
+                text = "".join(output_parts)
+                if assistant_saved or not text:
+                    return None
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    text,
+                )
+                assistant_saved = saved is not None
+                return saved
+
+            try:
+                yield encode_sse({"type": "user_message", "message": user_message})
+                received_done = False
+                async for line in upstream.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        received_done = True
+                        break
+                    if not data:
+                        continue
+                    try:
+                        chunk = json.loads(data)
+                    except json.JSONDecodeError:
+                        continue
+                    delta = extract_delta(chunk)
+                    if delta:
+                        output_parts.append(delta)
+                        yield encode_sse({"type": "delta", "content": delta})
+
+                if not received_done:
+                    partial = await persist_partial()
+                    yield encode_sse({
+                        "type": "error",
+                        "detail": "DeepSeek 流式连接意外结束，已保存已生成的部分内容。",
+                        "partial_message": partial,
+                    })
+                    return
+
+                assistant_message = await persist_partial()
+                yield encode_sse({
+                    "type": "completed",
+                    "message": assistant_message,
+                })
+            except asyncio.CancelledError:
+                # Client disconnect / Stop button: close upstream and preserve generated text.
+                await persist_partial()
+                raise
+            except Exception:
+                partial = await persist_partial()
+                yield encode_sse({
+                    "type": "error",
+                    "detail": "AI 回复过程中连接中断，已保存已生成的部分内容。",
+                    "partial_message": partial,
+                })
+            finally:
+                await upstream.aclose()
+                await client.aclose()
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     @app.delete("/api/v1/conversations/{conversation_id}", status_code=204)
     def delete_conversation(
