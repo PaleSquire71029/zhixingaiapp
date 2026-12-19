@@ -40,8 +40,8 @@
 
 - Server Tests：**11 passed, 1 warning**，覆盖消息写入、权限隔离和 UTF-8 长度限制。  
   [CI Run #50447455363](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363)
-- Android CI：Debug APK 构建和 Artifact 上传成功（9,063,251 bytes，保留 7 天）。  
-  [CI Run #50445650249](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50445650249)
+- Android CI：4 个 API Mock 单元测试、Debug APK 构建和 Artifact 上传全部成功；APK 9,119,841 bytes，保留 7 天。  
+  [CI Run #50452090812](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812)
 - 尚未完成目标手机 Termux 实际启动与 APK 安装配对；详见 [当前实现状态](docs/IMPLEMENTATION_STATUS.md)。
 
 ## 代码目录
