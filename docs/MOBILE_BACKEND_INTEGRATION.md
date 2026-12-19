@@ -1,71 +1,77 @@
 # Android 与后端接入契约
 
-> 日期：2026-12-19；测试阶段契约草案，接口路径需随实现测试固化。
+> 日期：2026-12-19；当前版本：v1 最小配对 / 会话元数据契约。聊天、Agent 和语音接口将在后续阶段追加。
 
-## 1. 测试拓扑
+## 1. 当前测试拓扑
 
-Android 手机 / Pad → 用户局域网中的 zhixingai-server → DeepSeek 官方 API。
+同一台手机：
 
-LAN 服务负责模拟 Worker 职责：接收 App 请求、验证配对身份、代理模型请求、保存测试账号 / 会话 / 消息 / Agent 运行记录、提供 SSE 和语音代理。DeepSeek 模型推理仍在 DeepSeek 云端进行。
+    Android App → http://127.0.0.1:8765 → Termux FastAPI → SQLite
 
-LAN 服务使用独立 SQLite 测试库。不得把生产 Supabase 数据库、生产用户或生产 Worker Secret 混入测试配置。
+Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地址 → Termux FastAPI。
 
-## 2. DeepSeek 接入
+服务端模拟 Worker 的基础职责：验证设备、代理模型请求、保存会话与消息、为 Agent / 语音提供 API。当前尚未接入生产 Worker、Supabase 或 DeepSeek API。
 
-- 官方 API Base URL：https://api.deepseek.com。
-- 服务端保存 DEEPSEEK_API_KEY，App 不知道密钥。
-- 使用官方当前可用模型 ID，通过环境配置选择，不把易变模型名散落在客户端。
-- 优先使用官方工具调用能力；对接 smolagents 时先做请求 / 响应协议适配和回归测试。
-- API 错误需映射为客户端稳定错误码，不回显密钥或上游响应头。
+## 2. 基础服务接口
 
-DeepSeek 官方文档列有工具调用、JSON 输出和 Responses API。模型 / API 参数随官方版本更新，实施时再次核对兼容表。
+| 方法 | 路径 | 认证 | 当前状态 |
+|---|---|---|---|
+| GET | /healthz | 无 | 已实现 |
+| GET | /api/v1/server/info | 无 | 已实现 |
+| POST | /api/v1/mobile/pair | 一次性配对码 | 已实现 |
+| GET | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
+| POST | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
+| GET | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现，当前返回空消息列表 |
+| DELETE | /api/v1/conversations/{id} | Bearer 设备令牌 | 已实现 |
 
-## 3. LAN API 草案
+## 3. 配对协议
 
-- POST /api/mobile/pair：使用服务端屏幕显示的一次性配对码注册设备。
-- POST /api/chat：普通聊天请求，SSE 返回文本增量。
-- GET /api/conversations：读取当前测试用户会话列表。
-- POST /api/conversations：创建会话。
-- GET /api/conversations/{id}/messages：读取消息。
-- DELETE /api/conversations/{id}：删除会话及关联测试数据。
-- POST /api/agent/runs：创建 Agent run。
-- GET /api/agent/runs/{id}/events：SSE 事件流，支持 Last-Event-ID。
-- GET /api/agent/runs/{id}：读取运行快照。
-- POST /api/agent/runs/{id}/cancel：取消运行。
-- POST /api/agent/runs/{id}/approvals/{approval_id}：批准 / 拒绝待确认动作。
-- POST /api/voice/asr：音频上传并代理 DeepSeek ASR。
-- POST /api/voice/tts：文本转语音，代理 DeepSeek TTS 音频流。
+请求：
 
-以上均为本项目建议路径，不代表现有 Worker 已提供这些 API。测试接口应带 API 版本字段并有 OpenAPI 描述。
+    POST /api/v1/mobile/pair
+    Content-Type: application/json
 
-## 4. LAN 配对和请求认证
+    {"code":"终端显示的一次性配对码","device_name":"知行 AI Android"}
 
-1. 服务端首次启动生成随机配对码，并在本机控制台显示；用户主动输入到 App。
-2. 配对成功后服务端为设备生成独立随机 token；支持设备列表、撤销和重新配对。
-3. Token 只存 Android Keystore 加密保护的本地存储，服务端仅存哈希。
-4. 优先 HTTPS；开发自签证书要提供可信安装 / 指纹核验流程。若临时使用 HTTP，仅允许隔离测试网络并明确显示不安全状态，不用于公网。
-5. 默认监听指定 LAN 网卡，拒绝公网网卡；服务端防火墙仅放行信任子网。
-6. 配对码短时有效且单次使用；配对、登录、API 请求均限流。
+成功响应：
 
-## 5. 历史数据模型
+    {
+      "device_id": "UUID",
+      "access_token": "随机设备令牌",
+      "token_type": "Bearer"
+    }
 
-测试库至少包含 users、paired_devices、conversations、messages、agent_runs、agent_steps、tool_calls、approvals。每条记录带 user_id、product_id 和会话关联；所有读写按认证上下文过滤。测试产品 ID 使用独立测试命名空间（例如 zhixing-ai-dev），不得依赖旧 Worker 对未知 ID 的回退逻辑。
+配对码有效期 5 分钟且单次使用。后续所有受保护请求都使用 Authorization: Bearer 设备令牌。App 必须在 Android Keystore 保护下保存令牌；服务端只保存令牌摘要。不得将令牌写入普通日志。
 
-未来接生产时再评估 zhixing-ai 账号 / 历史迁移。测试库不自动同步生产历史，也不宣称是云历史。
+## 4. 聊天 / Agent / 语音接口（后续版本）
 
-## 6. SSE 与取消
+以下是后续规划，不代表当前服务已经提供：
 
-SSE Parser 需处理 UTF-8 跨 chunk、CRLF / LF、多 data 行、event ID、断流、超时、重复事件和取消。客户端用 sequence 去重，重连时恢复 run 状态。取消操作必须由服务端中断模型流和当前工具请求。
+- POST /api/v1/chat：普通聊天，SSE 返回文本增量。
+- POST /api/v1/agent/runs：创建 Agent 任务。
+- GET /api/v1/agent/runs/{id}/events：Agent 事件 SSE。
+- GET /api/v1/agent/runs/{id}：读取运行快照。
+- POST /api/v1/agent/runs/{id}/cancel：取消 Agent 任务。
+- POST /api/v1/voice/asr：上传音频并代理 DeepSeek ASR。
+- POST /api/v1/voice/tts：代理 DeepSeek TTS 音频流。
 
-## 7. 语音 API 流程
+所有 API 使用稳定的错误结构，不能把 Python 异常、上游密钥或 DeepSeek 原始响应头暴露给客户端。
 
-- App 录制 PCM/WAV 或 Ogg Opus，上传 LAN /api/voice/asr。
-- LAN 服务端将文件转发到 DeepSeek /v1/tools/asr，返回识别文本；ASR 是整段上传、整段返回，不支持流式识别。
-- 识别文本进入 /api/chat 或 /api/agent/runs。
-- 最终答复文本交给 /api/voice/tts，服务端代理 DeepSeek /v1/tools/tts；按音频块流式传回 App。
-- 支持停止录音、停止播放、取消当前请求；断流音频不得作为成功结果保留。
-- 服务端限制录音时长、上传体积、并发和调用额度；不默认长期保存原始录音。
+## 5. 数据模型与隔离
 
-## 8. 后续生产迁移
+当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建，写入 API 尚未实现。
 
-LAN API 与旧 Worker 的兼容层应隔离于业务逻辑，采用 Repository / Adapter。未来可把 SQLite Adapter 替换为 Supabase / 云历史 Adapter，把 LAN 配对替换为正式移动端身份认证，把本地模型代理替换为生产 Worker；迁移必须通过同一契约测试。禁止直接把 LAN 地址写死进正式 Release。
+测试数据库与生产 Supabase / Worker 完全隔离。测试账号和测试历史不自动上传、不自动合并到生产数据。
+
+## 6. 网络与安全
+
+- 当前默认服务地址为 http://127.0.0.1:8765，只用于 App 与 Termux 同机开发。
+- 开放局域网监听必须由用户主动配置，不允许默认绑定所有网卡。
+- HTTP 开发链路不用于公网、真实个人数据或生产账号。
+- 正式跨设备使用前必须设计 TLS / 证书指纹确认与令牌撤销流程。
+- 不把 LAN 地址写死到 Release；服务地址应可配置。
+- 当前 HTTP 明文例外必须在 UI / 文档中标明开发测试用途。
+
+## 7. Windows 延后原则
+
+Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署说明。核心服务端保持标准 Python / FastAPI / SQLite，平台特定代码只放启动、路径、进程和防火墙适配层。Windows 7 兼容性到该阶段单独验证，不影响当前 Android 开发。
