@@ -89,3 +89,13 @@ CI 成功只证明自动化测试与构建通过，不代表上述目标设备�
 https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifacts/17309528415
 
 服务端 API 未变化；0.4.0 图形服务端兼容 0.5.1 客户端。目标手机视觉验收未完成。
+
+
+## 0.5.2 第二轮截图调整与验证
+
+- 模式控制从 Composer 上方按钮行移到顶栏副标题下拉菜单，遵照上游 ChatScreen 的顶栏选择思路。
+- Composer 恢复单行输入 + 44dp 圆形发送 / 停止按钮的上游布局。
+- 欢迎页删除重复新建会话按钮；设置页使用 DSH section / small icon / text action 风格。
+- CI Run #50494760698 success；单元测试、APK 构建、Artifact 上传和 cleanup 均通过。
+- Artifact ID `17312293348`，16,709,661 bytes；下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348
+- 真机验收尚待用户安装后提供截图。
