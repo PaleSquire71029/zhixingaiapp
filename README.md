@@ -7,15 +7,22 @@
 
 ## 当前版本
 
-- **Android 客户端：0.5.4 / versionCode 9**
+- **Android 客户端：0.5.5 / versionCode 10**
 - **图形化 Android 服务端：0.4.0**
-- **Android Client CI：[#50504042488](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488)，success**
+- **Android Client CI：[#50505688066](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066)，success**
 - 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 CI cleanup。
-- APK Artifact：zhixing-ai-debug-apk，ID 17316156899，16,732,864 bytes；SHA-256 92df9e4543e9b7761314b2d20ec7c4b81eaa76d7d2915748dae1fddc0fcd4de8；保留至 2026-12-26 UTC。
+- APK Artifact：zhixing-ai-debug-apk，ID 17316512899，16,738,880 bytes；SHA-256 8b7231caafefc42ee8dae0b11b6ce547cf2396461bb90588bde484964ef3e6dc；保留至 2026-12-26 UTC。
 
-[下载 0.5.4 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50504042488/artifacts/17316156899)
+[下载 0.5.5 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899)
 
-0.5.4 只修改客户端主题与聊天页面展示，不修改服务端 API、SQLite schema、配对协议、SSE 或服务端 Key 管理。已配对的图形化服务端 0.4.0 继续兼容；仅更新客户端，不需要清库或重新配对。**CI 通过不代表目标手机真机验收完成。**
+0.5.5 修复聊天页两个弹出菜单的样式，并补上输入法弹出时输入栏的窗口避让；服务端 API、SQLite、配对、SSE 和 Key 管理不变，已配对服务端 0.4.0 无需升级或重配。CI 通过不等于目标手机键盘行为已验收。
+
+## 0.5.5 — 修复菜单外观与键盘输入位置
+
+- 更多菜单和模式菜单改用统一 SimpleChat 风格浮层：浅灰白底、18dp 圆角、细描边、柔和阴影与紧凑菜单项。
+- 保留 Markdown 导出、删除当前会话、普通对话、联网 Agent 和深度思考的原有动作及状态。
+- Activity 明确使用 adjustResize；Composer 底部容器同时处理系统导航栏和 IME inset，键盘弹出时随窗口上移。
+- 客户端升级为 0.5.5 / versionCode 10；服务端保持 0.4.0。
 
 ## 0.5.4 — 以 SimpleChat Android v1.1.3 为主聊天视觉基线
 
@@ -107,4 +114,4 @@
 - docs/：产品边界、架构、API、路线图、开发日志和跨会话交接。
 - .github/workflows/：Server Tests、Android Client、Android Server App CI。
 
-DSH 移植记录：docs/DSH_MOBILE_UI_INTEGRATION.md。第三方授权：docs/THIRD_PARTY_NOTICES.md。
+当前聊天 UI 移植记录：docs/SIMPLECHAT_UI_INTEGRATION.md；历史 DSH 适配记录：docs/DSH_MOBILE_UI_INTEGRATION.md。第三方授权：docs/THIRD_PARTY_NOTICES.md。

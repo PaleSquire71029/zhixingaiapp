@@ -1,6 +1,6 @@
 # SimpleChat Android v1.1.3 UI 适配记录
 
-> 当前状态：客户端 0.5.4 已接入 SimpleChat v1.1.3 的主聊天视觉基线，Android Client CI #50504042488 通过；目标手机视觉 / 交互验收待完成。
+> 当前状态：客户端 0.5.5 已接入 SimpleChat v1.1.3 的主聊天视觉基线，并统一顶部 / 模式浮层及 IME 输入栏定位；Android Client CI #50505688066 通过。目标手机视觉 / 键盘行为验收待完成。
 
 ## 上游项目与版本
 
@@ -53,3 +53,14 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 ## 目标设备验收
 
 请安装 0.5.4 后提供首页和已有对话截图，重点检查空态、顶栏、消息气泡、助手 Markdown、Composer 多行输入、32dp 操作行、模式切换、键盘避让和抽屉。若出现明显差异，按真实截图修正。
+
+
+## 0.5.5 菜单 / 键盘适配
+
+- 顶部更多菜单与底部模式菜单改用共享 SimpleChatPopupCard / SimpleChatPopupItem，不再使用 Material3 默认 DropdownMenu 面板。
+- 自定义浮层：浅灰白背景、18dp 圆角、细描边、8dp 阴影；更多菜单 216dp 宽，模式菜单 176dp 宽。
+- MainActivity 在 Manifest 中设置 adjustResize。
+- Composer 容器使用 navigationBarsPadding().imePadding()；键盘打开时将 Composer 推到键盘上方，关闭后恢复底部位置。
+- Android Client Run #50505688066 success，Artifact ID 17316512899。
+- [下载 0.5.5 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899)。
+- 真机验收待用户确认：菜单位置、键盘打开 / 关闭时的输入栏位置与动画。
