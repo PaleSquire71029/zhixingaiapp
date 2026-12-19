@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 本文件只指定一个当前接续点。S-007 代码交付已关闭；当前只等待一次目标手机验收，再进入 P2。不要创建候选任务列表或无限研发编号。
+> 本文件只指定一个当前接续点。S-007 的代码、CI 和核心真机验收均已关闭；当前唯一研发任务为 S-008 独立图形化 Android 服务端 App。不要创建候选任务列表或无限研发编号。
 
 ## 当前快照
 
@@ -55,38 +55,19 @@
 - 初版测试 Mock 曾因使用 Kotlin JVM 测试编译环境不可见的 `com.sun.net.httpserver` 编译失败；已改为标准 `ServerSocket` Mock，最终 CI 通过。
 - Actions runner 同时提示部分 Node.js 20 / setup-java v4 将来需要升级；不影响本次结果。
 
-## 真机状态
+## S-007 真机验收状态
 
-**真机核心流程已有正向反馈（2026-12-19）：**用户确认 Termux 服务端启动、客户端连接、设备配对成功，并反馈会话 / 消息功能“能用”。这证明核心流程已在目标手机实际运行；但 App 完全退出后的自动恢复、服务离线提示和后台稳定性尚未逐项验收。
+**核心闭环真机验收通过（2026-12-19）：**用户确认 Termux 服务端启动、客户端连接、设备配对、会话 / 消息功能均正常；App 完全退出后重新打开，配对状态和历史也正常恢复。Termux 需要保持前台的体验不足以满足后台服务器用途。
 
-## 唯一下一步：完成 S-007 最后一次 App 重启恢复检查（不新增研发编号）
+## 唯一下一步：S-008 独立图形化 Android 服务端 App
 
-### 本次 Termux 安装失败的已提交修复
+### S-008 的唯一任务范围
 
-用户实际环境为 Termux / Python 3.13 / aarch64。旧依赖选择 Pydantic 2，导致 pip 编译 Rust `pydantic-core` 失败。当前 `main` 已改用 FastAPI `<0.126` + Pydantic `1.10.26`，请求模型已适配 Pydantic v1；启动脚本使用 `SKIP_CYTHON=1` 和 `--no-binary=pydantic`，避免本机编译原生扩展。Server Tests run #50456189194 已通过：GitHub Actions Python 3.13.18 使用相同安装方式成功生成 `pydantic-1.10.26-py3-none-any.whl`，未编译 Rust / Cython 原生扩展；API 测试 12 passed, 1 warning。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194。该 CI 验证依赖安装路径和 API 行为，不等同 Android Termux 真机验收。
-
-用户已有克隆目录 `~/zhixingaiapp`，无需重新 clone。先执行：
-
-```bash
-cd ~/zhixingaiapp
-git pull
-cd server
-bash scripts/start-termux.sh
-```
-
-上述启动、连接和配对步骤已由用户实际完成，不需要重复执行。会话 / 消息基本操作也已得到用户正向反馈。现在只需继续以下最后检查：
-
-1. 确认默认服务地址为 `http://127.0.0.1:8765`。
-2. **完全退出 App**（从最近任务中划掉），再重新打开。
-3. 确认不需要重新配对，能自动进入会话列表。
-4. 打开刚才的会话，确认之前发送的消息仍存在。
-5. 将结果或失败提示发回对话。服务离线 / 后台稳定性可以在之后单独安排，不阻塞当前这次最小闭环验收。若失败，只修复被实际复现的问题，不扩大本次功能范围。
-
-**S-007 关闭条件：**代码与 CI 已通过；Termux 启动、客户端连接、设备配对和会话 / 消息基本操作已有用户真机正向反馈。最后确认 App 完全退出 / 重启后令牌与历史恢复即可关闭核心闭环验收，再进入 P2 普通 AI 聊天。服务离线与长期后台稳定性列入后续稳定性工作，不额外拆分当前步骤。
+读取并遵循 [图形化 Android 服务端 App 设计与验收](SERVER_ANDROID_APP_DESIGN.md)。独立工程位于 `server-android/`，通过 Chaquopy 打包 Python 3.13 + 仓库现有 FastAPI 服务端，使用 Android 前台服务在控制台退到后台后继续运行；界面显示状态、地址、端口和配对码，通知提供停止操作。保持本机回环监听，不暴露公网。完成代码、CI、APK Artifact 与文档交接后，将真机安装 / 后台 / 停止验收单独标记为待用户验证。不要把该步骤拆成连续小编号，也不要提前开发 DeepSeek / Agent / 语音。
 
 ## 产品边界与后续阶段
 
-- 当前接续只处理上述 S-007 设备验收，不提前创建 S-008、S-009 等微步骤。
+- S-007 已通过核心真机验收；当前只处理 S-008 图形化服务端 App。S-008 不得人为拆成连续微步骤。
 - P2 普通 AI 聊天的目标：服务端配置 DeepSeek API Key、普通聊天请求、SSE 增量输出、停止生成和 assistant 历史持久化；进入时再定义一个有限交付项。
 - P3 Agent、P4 ASR / TTS 与 Pad、P5 Termux 稳定性 / Windows 服务端均为后续里程碑，尚未开始。
 - 数学学习、学科讲解、拍照搜题、作业辅导、学习版和计算器内 AI 继续留在原 `zhixingapp`，不可迁入本仓库。
@@ -94,4 +75,4 @@ bash scripts/start-termux.sh
 
 ## 新对话启动
 
-只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一待办是 S-007 真机验收。
+只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一研发待办是 S-008 图形化 Android 服务端 App。
