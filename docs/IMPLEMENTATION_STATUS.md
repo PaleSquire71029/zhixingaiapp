@@ -230,3 +230,19 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 目标手机验收：主页面真实视觉、Composer 高度、模式切换、抽屉、键盘避让、消息与 reasoning 样式。
 
 首轮 CI #50488598955 曾因 `DshChatComponents.kt` 漏导入 `androidx.compose.ui.draw.clip` 失败；补齐 import 的提交 `7864a74f2555f2c631632014570d37a840e41192` 后，Run #50488932635 完整通过。不可把首轮失败误记为成功。
+
+
+## 0.5.2 — 按第二张真机截图继续贴近 DSH 原版布局（CI 进行中）
+
+用户指出 0.5.1 仍有很多组件与 DSH 不一致。复核上游 ChatScreen.kt 和 Composer.kt 后，最明显的差异是知行额外增加了 Composer 上方三枚模式按钮，而 DSH 原版把服务 / 模型选择放在顶栏；上游 Composer 自身只有一个输入行与圆形发送 / 停止按钮。
+
+- [x] 移除 Composer 上方的普通 / Agent / 深度思考胶囊行。
+- [x] 把普通聊天 / 联网 Agent / 深度思考选择移到顶栏标题副标题的 DSH 下拉菜单。
+- [x] Composer 改为上游对应的单行输入布局，保留知行现有 Agent 占位文案与发送 / 停止逻辑，并支持 IME Send。
+- [x] 欢迎页删除重复“新建对话”文字按钮，采用 DSH 原版欢迎内容布局。
+- [x] 设置页返回控件、连接测试操作与分组容器进一步向 DSH SmallIconButton / TextButton / Section 靠拢。
+- [x] 客户端升为 0.5.2 / versionCode 7；服务端不改。
+- [ ] Android Client CI Run #50494476555：正在执行，待单测 / assemble / Artifact 上传最终结果。
+- [ ] 目标手机验收：等待 0.5.2 Artifact 与新截图。
+
+本轮只修正截图能直接证明的可见差异；不把所有底层 Compose / Material3 primitives 去掉，因为 DSH 上游本身也使用 Compose Material3 TopAppBar、DropdownMenu 等。重点在于完整复用上游的版式、尺寸、控件样式和布局结构。
