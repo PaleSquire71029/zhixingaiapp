@@ -29,9 +29,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -79,6 +83,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -130,6 +136,7 @@ internal fun DshWorkspaceScreen(
     var unauthorized by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
     var showOverflow by remember { mutableStateOf(false) }
+    var showModeMenu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
 
     val selectedConversation = conversations.firstOrNull { it.id == selectedId }
@@ -379,23 +386,68 @@ internal fun DshWorkspaceScreen(
                 topBar = {
                     TopAppBar(
                         title = {
-                            Column(
-                                modifier = Modifier.widthIn(max = 250.dp),
-                                verticalArrangement = Arrangement.spacedBy(1.dp),
-                            ) {
-                                Text(
-                                    selectedConversation?.title?.ifBlank { "新对话" } ?: "知行 AI",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    if (useAgent) "联网 Agent" else "DeepSeek · 普通对话",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                )
+                            Box {
+                                Column(
+                                    modifier = Modifier
+                                        .widthIn(max = 250.dp)
+                                        .clickable { showModeMenu = true },
+                                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                                ) {
+                                    Text(
+                                        selectedConversation?.title?.ifBlank { "新对话" } ?: "知行 AI",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            if (useAgent) "联网 Agent" else "DeepSeek · 普通对话",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Outlined.ExpandMore,
+                                            contentDescription = "切换模式",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                                DropdownMenu(expanded = showModeMenu, onDismissRequest = { showModeMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("普通对话") },
+                                        onClick = { useAgent = false; showModeMenu = false },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("联网 Agent") },
+                                        onClick = { useAgent = true; showModeMenu = false },
+                                    )
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    Icons.Outlined.Psychology,
+                                                    contentDescription = null,
+                                                    tint = if (thinkingEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                                Spacer(Modifier.width(9.dp))
+                                                Text("深度思考")
+                                                Spacer(Modifier.width(16.dp))
+                                                Text(
+                                                    if (thinkingEnabled) "开启" else "关闭",
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                )
+                                            }
+                                        },
+                                        enabled = !useAgent && !sending,
+                                        onClick = { thinkingEnabled = !thinkingEnabled; showModeMenu = false },
+                                    )
+                                }
                             }
                         },
                         navigationIcon = {
@@ -477,7 +529,6 @@ internal fun DshWorkspaceScreen(
                             draft = draft,
                             onDraftChange = { draft = it },
                             useAgent = useAgent,
-                            onModeChange = { useAgent = it },
                             sending = sending,
                             stopRequested = stopRequested,
                             onSend = ::startStreaming,
@@ -485,8 +536,6 @@ internal fun DshWorkspaceScreen(
                                 stopRequested = true
                                 streamCall?.cancel()
                             },
-                            thinkingEnabled = thinkingEnabled,
-                            onThinkingChange = { thinkingEnabled = it },
                         )
                     }
                 },
@@ -790,14 +839,13 @@ private fun DshWelcomePane(
     onNewConversation: () -> Unit,
 ) {
     val suggestions = listOf(
-        "解释一个复杂概念",
+        "帮我解释一个复杂概念",
         "整理一份清晰的行动计划",
         "分析并总结一段资料",
     )
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp),
+        modifier = Modifier.padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
@@ -813,14 +861,10 @@ private fun DshWelcomePane(
             )
         }
         Spacer(Modifier.height(18.dp))
-        Text(
-            text = "开始新的对话",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Text("开始新的对话", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "DeepSeek",
+            "DeepSeek",
             style = MaterialTheme.typography.labelMedium.copy(fontFamily = DshMonoFamily),
             color = MaterialTheme.colorScheme.primary,
         )
@@ -834,19 +878,10 @@ private fun DshWelcomePane(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
                     .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(12.dp),
-                    )
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                     .clickable { onSuggestion(suggestion) }
                     .padding(horizontal = 14.dp, vertical = 11.dp),
             )
-        }
-        TextButton(onClick = onNewConversation) {
-            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("新建对话")
         }
     }
 }
