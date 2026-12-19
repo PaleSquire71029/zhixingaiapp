@@ -3,8 +3,8 @@
 独立的 Android 原生知行 AI 应用，定位为**带 Agent 执行能力、语音通话体验的通用 AI 助手**。数学学习、学科讲解、拍照搜题、作业辅导、学习版和计算器内 AI 功能全部留在原 `PaleSquire71029/zhixingapp`。本仓库只负责通用 AI、Agent 和 AI 语音。
 
 > 仓库：`PaleSquire71029/zhixingaiapp`  
-> 当前路线：Android 手机 Termux 服务端 + Android 原生客户端优先；Windows 7 64 位完整服务端延后。  
-> 当前已完成：Termux 服务端基础 API 与测试、Android 原生配对和本地会话 / 消息读写、API Mock 单元测试及 CI Debug APK 构建。
+> 当前路线：Android 原生客户端 + 独立图形化 Android 服务端 App；Termux 作为备用启动路径，Windows 7 64 位完整服务端延后。  
+> 当前已完成：Termux 服务端基础 API 与测试、Android 原生客户端配对和会话 / 消息闭环；目标手机已确认配对、会话、消息及 App 重启恢复正常。当前开发 S-008 独立图形化 Android 服务端 App。
 
 ## 如何只凭仓库继续开发
 
@@ -26,6 +26,10 @@
 
 **每次只执行一个有编号的原子步骤。每一步完成后先追加 `docs/DEVELOPMENT_LOG.md`，再更新实现状态、路线图和交接单。** 不能将代码已提交等同于 CI 通过，也不能将 CI 通过等同于真机通过。
 
+## 当前服务端运行路线
+
+Termux 已证明基础 API 可在目标手机运行，但用户实际体验发现需要保持 Termux 前台。当前新增独立 `server-android/` 图形化服务端 App，使用 Android 前台服务承载同一套 FastAPI / SQLite 代码。设计与验收范围见 [SERVER_ANDROID_APP_DESIGN.md](docs/SERVER_ANDROID_APP_DESIGN.md)。Termux 继续保留作为开发和排障备用路径。
+
 ## 产品与技术边界
 
 - Termux 服务端：Python + FastAPI + Uvicorn + SQLite，不依赖 Docker，不需要 Root；Android 上使用 FastAPI 0.115–0.125 + Pydantic 1.10.26 纯 Python 安装，绕过 Rust 原生扩展编译。
@@ -46,13 +50,14 @@
   [CI Run #50456189194](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194)
 - Android CI：4 个 API Mock 单元测试、Debug APK 构建和 Artifact 上传全部成功；APK 9,119,841 bytes，保留 7 天。  
   [CI Run #50452090812](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812)
-- 尚未完成目标手机 Termux 实际启动与 APK 安装配对；详见 [当前实现状态](docs/IMPLEMENTATION_STATUS.md)。
+- S-007 核心真机流程已通过：Termux 启动、连接、配对、会话 / 消息操作、App 重启恢复。S-008 图形化服务端 App 尚在开发，真机后台运行验证待做。
 
 ## 代码目录
 
 - `server/`：Termux 可运行的 FastAPI / SQLite 服务端。
-- `android/`：原生 Android 客户端。
+- `android/`：原生 Android 聊天客户端。
+- `server-android/`：独立图形化 Android 服务端 App（S-008 开发中）。
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-**S-007 Android 客户端本地会话与消息闭环已通过 CI**；目标手机上的 Termux / APK 配对和端到端验收仍待完成。下一步只保留一次性真机验收，不新增研发编号；验收通过后进入 P2 普通 AI 聊天。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+**S-007 核心客户端闭环已通过 CI 和用户真机验收。**当前唯一下一步为 S-008 独立图形化 Android 服务端 App；范围见 `docs/SERVER_ANDROID_APP_DESIGN.md`。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
