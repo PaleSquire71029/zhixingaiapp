@@ -121,3 +121,11 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 欢迎页删除额外的新建对话按钮；设置页使用 DSH 风格轻量控件 / Section 背景。
 - Android Client CI #50494476555 进行中；CI 通过后才提供 0.5.2 APK。
 - 后端及服务端版本保持不变；下一步只做目标手机视觉验收，不跳到无关功能。
+
+
+### 0.5.2 CI 与 APK 已验证
+
+- Android Client Run #50494760698：**success**，单元测试、Debug APK 构建、Artifact 上传均通过。
+- Artifact ID 17312293348，16,709,661 bytes；到期 2026-12-26T13:46:43Z。
+- 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348
+- 仅待目标设备确认新 Composer、顶栏模式菜单、欢迎页和设置页视觉；此项未验收前不开始下一个开发主题。
