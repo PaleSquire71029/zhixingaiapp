@@ -8,7 +8,7 @@
 
 ## 唯一交付：S-009 — DeepSeek 普通文本聊天完整闭环
 
-**当前状态（2026-12-19）：**实现与 Server / Android Client / Android Server App 三类 CI 已通过；只有用户真实 Key 的手机联调、停止生成和历史恢复验收未完成。最新状态见 docs/IMPLEMENTATION_STATUS.md 与 docs/NEXT_SESSION_HANDOFF.md。
+**最终状态（2026-12-19）：**实现与 Server / Android Client / Android Server App 三类 CI 已通过；用户随后确认普通 AI 聊天“可以用了”，S-009 用户侧验收已关闭。未逐项确认的长时间后台 / 锁屏矩阵不视为专项通过。最新状态见 docs/IMPLEMENTATION_STATUS.md 与 docs/NEXT_SESSION_HANDOFF.md。
 
 目标：用户在 Android 聊天客户端发送消息后，服务端以用户配置的 DeepSeek API Key 调用模型，流式返回 assistant 内容；可停止生成；用户和 assistant 消息都落 SQLite；退出重进后历史完整。
 
@@ -105,3 +105,8 @@ SSE 数据帧使用 JSON data-only 事件，`type` 区分：
 - Chat Completions: `POST /chat/completions`，支持 `stream=true`，以 SSE data-only frames 发送增量并使用 `data: [DONE]` 结束。
 - OpenAI-compatible base URL：`https://api.deepseek.com`。
 - 当前默认模型名：`deepseek-flash`（DeepSeek V4.1 Flash 1214）。
+
+
+## 验收关闭补记（2026-12-19）
+
+用户在后续开发对话中确认“可以用了”。该反馈对应 S-009 普通 AI 聊天新版，故关闭 S-009 用户侧验收。此前本设计文档记录的真实 Key / 手机联调待办已完成，不再作为当前交接点。当前唯一接续点已转为 S-010 首版只读联网 Agent 设备验收。
