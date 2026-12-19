@@ -90,16 +90,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
-                    primary = BrandBlue,
+                    primary = Color(0xFF4D6BFE),
                     onPrimary = Color.White,
                     secondary = Color(0xFF617395),
-                    background = PageWhite,
+                    background = Color(0xFFFBFAFF),
                     onBackground = MainText,
-                    surface = PageWhite,
+                    surface = Color(0xFFFBFAFF),
                     onSurface = MainText,
-                    surfaceVariant = SoftSurface,
-                    onSurfaceVariant = SecondaryText,
-                    outline = DividerColor
+                    surfaceVariant = Color(0xFFE2E1EC),
+                    onSurfaceVariant = Color(0xFF45464F),
+                    outline = Color(0xFF767680)
                 )
             ) {
                 AppRoot()
@@ -125,7 +125,7 @@ private fun AppRoot() {
             }
         )
     } else {
-        ConversationHomeScreen(
+        DshWorkspaceScreen(
             baseUrl = serverUrl,
             token = token.orEmpty(),
             onRePair = {
