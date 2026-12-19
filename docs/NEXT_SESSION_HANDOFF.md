@@ -52,3 +52,15 @@
 6. 横屏 / 窄屏没有控件重叠或横向溢出。
 
 只记录真实设备观察结果；CI 成功不等于真机视觉 / 键盘行为验收完成。验收通过后再考虑继续移植 SimpleChat 侧栏 / Markdown 或推进本地搜索。
+
+## 2026-12-20 真机反馈补充：0.5.5 模式菜单遮挡
+
+用户已提供 0.5.5 实际聊天截图。截图确认：模式菜单的 SimpleChat 浮层样式已生效，但展开后覆盖了 Agent 活动卡片，导致活动内容被菜单挡住。此前交接单只把“菜单锚点 / 键盘避让”列为待验收；现在应将“模式菜单遮挡 Agent 活动卡片”提升为已复现的布局问题。
+
+代码定位：
+- `DshMobileComposer` 中模式胶囊位于底部 Composer 内部的 `Box`。
+- `Popup(alignment = Alignment.BottomStart)` 以胶囊为锚点向上展开。
+- 菜单包含普通对话、联网 Agent、分隔线、深度思考，整体高度约 176dp；当聊天内容紧贴 Composer 时会覆盖列表末端的 Agent 活动卡片。
+- `DshWorkspaceScreen` 的 `Scaffold` bottomBar 仅为 Composer 预留布局高度；Popup 属于独立浮层，不会自动缩小聊天内容视口。因此这不是单纯提高 z-index 或更换背景色可以解决的问题。
+
+下一步有限交付：修正模式菜单与聊天内容的空间关系，避免展开时遮挡 Agent 活动卡片；同时核对键盘打开时 Popup 的实际锚点与 IME / navigation bar insets。不要通过隐藏 Agent 活动卡片或删除模式项规避问题。修复后运行 `:app:testDebugUnitTest` 与 `:app:assembleDebug`，确认 Artifact 上传成功，再更新版本记录。当前 0.5.5 CI #50505688066 仍是旧版成功构建，不是该问题的修复验证。
