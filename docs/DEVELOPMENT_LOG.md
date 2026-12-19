@@ -482,3 +482,13 @@
 - 根因：新的圆形发送 / 停止控件调用了 `Modifier.clip(CircleShape)`，但文件缺少 `androidx.compose.ui.draw.clip` import。
 - 修复提交：`7864a74f2555f2c631632014570d37a840e41192`，只补齐 Compose import，不改 UI 或业务逻辑。
 - 下一次 CI：由修复提交触发，当前等待结果；未宣称 0.5.1 构建通过，未生成可下载 APK。
+
+
+### 0.5.1 DSH 视觉一致性修正 — 第二轮 CI 完整通过并产出 APK
+
+- 日期：2026-12-19
+- 修复：`7864a74f2555f2c631632014570d37a840e41192` 为 `DshChatComponents.kt` 补入 `androidx.compose.ui.draw.clip` import。
+- CI：Android Client Run #50488932635 **success**；`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传均通过。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635
+- Artifact：`zhixing-ai-debug-apk`，ID `17309528415`，16,708,558 bytes；到期 `2026-12-26T12:45:54Z`。下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifacts/17309528415
+- 版本：客户端 0.5.1 / versionCode 6；服务端仍是 0.4.0。无需升级服务端、重新配对或清库。
+- 真机验收：尚未完成；用户应安装 0.5.1 后提供新首页截图，重点确认紧凑 Composer、DSH 自定义控件观感、抽屉、键盘避让和聊天页。
