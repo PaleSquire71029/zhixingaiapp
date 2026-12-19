@@ -39,7 +39,7 @@ def test_citations_reject_non_http_urls_and_deduplicate():
     })
     assert hostile is not None
     assert "\\]" in hostile["title"]
-    assert "\\]" in hostile["title"]
+    assert "\n" not in hostile["title"]
     citations = [
         {"url": "https://example.com/a", "title": "来源 A"},
         {"url": "https://example.com/a", "title": "重复"},
