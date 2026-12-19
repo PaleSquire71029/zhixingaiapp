@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+
+SYSTEM_PROMPT = (
+    "你是知行 AI，一个通用 AI 助手。请准确、清晰、自然地回答用户的问题；"
+    "优先给出直接结论，并根据问题复杂度提供必要解释。"
+)
+
+DEFAULT_MODEL = "deepseek-flash"
+DEFAULT_BASE_URL = "https://api.deepseek.com"
+MAX_HISTORY_MESSAGES = 40
+
+
+def build_chat_messages(
+    history: list[dict[str, Any]],
+    latest_content: str,
+) -> list[dict[str, str]]:
+    """Build a bounded OpenAI-compatible conversation without client-supplied roles."""
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": SYSTEM_PROMPT}
+    ]
+    for item in history[-MAX_HISTORY_MESSAGES:]:
+        role = item.get("role")
+        content = item.get("content")
+        if role in {"user", "assistant"} and isinstance(content, str) and content:
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": latest_content})
+    return messages
+
+
+def encode_sse(payload: dict[str, Any]) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
+
+
+def extract_delta(payload: dict[str, Any]) -> str:
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return ""
+    delta = choices[0].get("delta") if isinstance(choices[0], dict) else None
+    if not isinstance(delta, dict):
+        return ""
+    content = delta.get("content")
+    return content if isinstance(content, str) else ""
+
+
+def safe_upstream_error(status_code: int) -> str:
+    """Return a safe user-facing summary; never echo the upstream response body."""
+    if status_code == 401:
+        return "DeepSeek API Key 无效，请检查服务端密钥配置。"
+    if status_code in {402, 403}:
+        return "DeepSeek 服务拒绝了请求，请检查账户额度和 API 权限。"
+    if status_code == 429:
+        return "DeepSeek 请求过于频繁或额度暂不可用，请稍后重试。"
+    if status_code >= 500:
+        return "DeepSeek 服务暂时不可用，请稍后重试。"
+    return f"DeepSeek 请求未被接受（HTTP {status_code}）。"
