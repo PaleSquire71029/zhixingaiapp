@@ -55,6 +55,7 @@ def normalize_citation(value: Any) -> dict[str, str] | None:
     title = value.get("title")
     normalized_title = title.strip() if isinstance(title, str) and title.strip() else url
     normalized_title = normalized_title.replace("\r", " ").replace("\n", " ")
+    normalized_title = normalized_title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     for special in ("\\", "[", "]", "*", "_", chr(96)):
         normalized_title = normalized_title.replace(special, f"\\{special}")
     normalized_title = normalized_title[:240]
