@@ -174,3 +174,29 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 ## 维护规则
 
 每次只执行一个有限、可验收的交付步骤。完成后必须先追加 `docs/DEVELOPMENT_LOG.md`，再更新本文件、`docs/IMPLEMENTATION_ROADMAP.md` 和 `docs/NEXT_SESSION_HANDOFF.md`。详细规则见 `docs/DEVELOPMENT_PROTOCOL.md`。
+
+
+## S-011 当前最新状态 — 完整 DSH 工作区整体接入（Android CI 通过）
+
+本节是对前文“第一批 DSH 组件移植”状态的最新覆盖说明。上一次只把 Markdown、消息局部组件和 Composer 接入旧聊天页面，整体结构仍由旧版 ConversationHomeScreen / ConversationDetailScreen 自绘，用户反馈视觉差异不够。本次按用户明确要求改为 DSH 工作区作为主界面。
+
+- [x] 新增 android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt，配对成功后作为实际主入口。
+- [x] DSH 风格顶栏、ModalNavigationDrawer 会话抽屉、品牌区、新建、标题搜索、最近会话、删除和设置入口。
+- [x] DSH 风格欢迎页、阅读式消息列表、用户 / Assistant 排版、历史与实时 reasoning 卡、Agent 活动卡。
+- [x] DSH Composer：普通 / 联网 Agent 模式、深度思考开关、发送 / 停止按钮。
+- [x] DSH 风格设置页：分组卡片、连接检测、服务端地址、配对安全和关于信息。
+- [x] 主流程与主题色调整；客户端升为 0.5.0 / versionCode 5。
+- [x] 配对令牌、Android Keystore、ServerApi、普通 / Agent SSE、服务端 SQLite 历史保持不变；本步没有改服务端代码或 API 契约。
+- [x] Android Client CI Run #50478998875 success；单元测试、Debug APK 构建、Artifact 上传均通过。
+- [x] Artifact：zhixing-ai-debug-apk，ID 17306127235，16,692,490 bytes；到期 2026-12-26T10:59:15Z。
+- [ ] 目标手机验收：窄屏抽屉、键盘避让、会话操作、Markdown / 思考区、Agent 模式、设置页与横屏布局。
+
+### 本次刻意不移植的 DSH 功能
+
+当前知行后端未提供对应契约，因此不启用模型 / Provider 直连配置、客户端 API Key 输入、附件上传、单条消息编辑 / 删除 / 重新生成、重命名 / 置顶、真实 Token / 耗时统计、LaTeX 与 HTML 工具预览。不绕过 ServerApi、设备认证与服务端 Key 边界，也不显示无效控件。
+
+### 0.5.0 客户端 Artifact
+
+- CI：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875
+- Artifact：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235
+- 只需更新 Android 客户端；0.4.0 图形化服务端继续兼容，本步不要求重配对或清理 SQLite。
