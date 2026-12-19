@@ -4,7 +4,7 @@
 
 > 仓库：`PaleSquire71029/zhixingaiapp`  
 > 当前路线：Android 手机 Termux 服务端 + Android 原生客户端优先；Windows 7 64 位完整服务端延后。  
-> 当前已完成：Termux 服务端基础 API 与测试、Android Compose 配对骨架、CI Debug APK 构建。
+> 当前已完成：Termux 服务端基础 API 与测试、Android 原生配对和本地会话 / 消息读写、API Mock 单元测试及 CI Debug APK 构建。
 
 ## 如何只凭仓库继续开发
 
@@ -51,4 +51,4 @@
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-当前唯一下一步为 **S-007：Android 客户端本地会话与消息闭环**，见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。S-006 服务端消息写入 API 已通过 CI。
+**S-007 Android 客户端本地会话与消息闭环已通过 CI**；目标手机上的 Termux / APK 配对和端到端验收仍待完成。下一步只保留一次性真机验收，不新增研发编号；验收通过后进入 P2 普通 AI 聊天。详见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
