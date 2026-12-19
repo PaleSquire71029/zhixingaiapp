@@ -87,44 +87,55 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 历史 CI：Server Tests #50460448214（19 passed）；Android Client #50460853066；Android Server App #50460877658。设计记录见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。
 
-## S-010 — P3 首版只读联网 Agent（代码与 CI 完成，目标设备验收待完成）
+## S-010 — P3 首版只读联网 Agent（当前版本可用，搜索由 DeepSeek 托管）
 
 ### 已实现
 
 - [x] `server/app/agent.py`：Agent 系统约束、限长历史组装、HTTP(S) 来源验证 / 去重、DeepSeek 事件映射。
 - [x] `POST /api/v1/conversations/{id}/agent/stream`：复用 Bearer 认证、会话所有权检查、32 KiB 限额和消息历史。
 - [x] DeepSeek Messages API 使用 `deepseek-flash`、`deepseek_web_search` / `deepseek_read_url`、禁用 thinking，并启用高等级安全检查。
-- [x] 事件映射为 user_message / stage / delta / citation / completed / error；完成或中断后保存回答与已收到的来源。
-- [x] Android 客户端增加「Agent」入口，展示联网阶段和流式回答，支持停止并刷新服务端历史。
-- [x] 无 Shell、无任意代码执行、无文件写入、无第三方副作用操作。
+- [x] SSE 事件映射、来源持久化、停止 / 部分回答保留；客户端提供「Agent」入口。
+- [x] 用户反馈当前联网搜索可以使用，但明确指出只能使用 DeepSeek 托管 API，希望改为运行在手机服务端的本地搜索工具。
 
 ### 自动化验证
 
 | 工作流 | 结果 | 记录 |
 |---|---|---|
-| Server Tests | **26 passed, 1 warning** | [Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836) |
-| Android Client | **success**，单元测试 / APK build / upload | [Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact `17300177903` |
-| Android Server App | **success**，bridge / Python lifecycle / APK build / upload | [Run #50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，Artifact `17301041185` |
+| Server Tests | **26 passed, 1 warning** | [Run #50465966687](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966687) |
+| Android Client | **success** | [Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact `17300177903` |
+| Android Server App | **success** | [Run #50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，Artifact `17301041185` |
 
-新版 0.3.0：client `us.zhixing.ai.next`；server `us.zhixing.ai.server.next`。下载入口使用上面两个 Actions run，Artifact 保留到 2026-12-26。
+新版 0.3.0：client `us.zhixing.ai.next`；server `us.zhixing.ai.server.next`。旧版保留作为回退。
 
-### 边界与剩余验收
+### 能力边界
 
-- 当前是 provider-managed 的对话型只读联网能力，不是本地完整 Agent Runtime。DeepSeek 文档说明其托管搜索 / 链接读取适合 Chatbot；自有 Agent 要独立使用 Search / Fetch API。链接读取只检查本次最新用户消息中最多前 10 个不同 URL。
-- 尚未实现自有 Tool Registry、AgentRun / Step 持久化、断线恢复、审批队列、用户文件读取、Shell / 代码执行及第三方副作用工具。
-- [ ] 目标手机安装 / 更新 0.3.0，验证联网搜索、来源链接、用户消息内 URL 读取、停止 / 历史恢复和普通聊天回归。
-- CI 使用 Mock provider，不表示真实 DeepSeek 联网请求已经在目标设备验收。
+当前搜索和网页读取是在 DeepSeek 服务端执行，不是用户手机本地执行。它保留作现有版本可用路径 / 回退，后续本地搜索功能通过验收后再切换。现有实现不执行 Shell、任意代码、文件写入或第三方副作用操作。完整历史实现记录见 `docs/DEVELOPMENT_LOG.md`。
+
+## S-011 — 本地联网搜索与白色聊天 UI 兼容性门槛（规划中）
+
+方案见 [LOCAL_SEARCH_AND_WHITE_UI_PLAN.md](LOCAL_SEARCH_AND_WHITE_UI_PLAN.md)。
+
+- [ ] RustXNG / Android NDK ARM64 构建、运行和 loopback JSON API 兼容性验证。
+- [ ] RustXNG Standard profile 来源可用性、无额外 provider API Key、robots / SSRF / redirect 安全验证。
+- [ ] AGPL-3.0-or-later 许可证和 NOTICE / 源码提供义务审核。
+- [ ] lovechat `:chatui` 在当前 Kotlin 2.0.21 / AGP 8.7.3 / Compose BOM 2024.12.01 / JDK 17 工程中的编译验证。
+- [ ] 现有 SSE 到 `ChatService` 的最小适配验证；不改生产聊天流程。
+- [ ] 记录 native / APK 体积、启动、内存与目标手机动画流畅度；输出采用 / 不采用 / 有条件采用决定。
+
+此步骤是技术兼容性验证，不代表本地搜索引擎或白色 UI 已经实现。
 
 ## 尚未实现
 
-- [x] 首版 provider-managed 只读联网 Agent 搜索 / 链接阅读；[ ] 自有 Agent Runtime、工具白名单、审批、AgentRun 事件恢复。
+- [ ] 本地联网搜索引擎与本地执行的 `web_search` / `web_fetch` 工具（S-011 兼容性验证后再确定实现）。
+- [ ] 白色主题聊天 UI 重构与可复用 Compose chat UI 接入（Lovechat 候选待当前工具链验证）。
+- [ ] 自有完整 Agent Runtime：AgentRun / Step 持久化、审批、断线恢复与后续工具权限控制。
 - [ ] DeepSeek ASR / TTS 语音通话。
-- [ ] 完整手机聊天 UI 与 Pad 双栏 / 三栏。
+- [ ] Pad 双栏 / 三栏布局。
 - [ ] 完整 Windows 服务端部署体验（按要求延后）。
 
 ## 当前唯一接续点
 
-**S-010 首版只读联网 Agent 的目标设备验收。** 代码与三类 CI 已完成；用户需要安装 / 更新新版 0.3.0，在现有图形服务端与客户端上验证联网搜索、来源链接、用户消息内 URL 阅读、停止 / 历史恢复及普通聊天回归。通过后关闭 S-010，再规划后续本地 Agent Runtime。当前不要新增 S-011 等预先拆分的小步骤。
+**S-011 — 本地联网搜索 / 白色聊天 UI 兼容性门槛。** 当前 DeepSeek 托管联网搜索已由用户确认可用，但用户希望搜索和网页读取由手机服务端本地执行。先验证 RustXNG Android ARM64 与 lovechat `:chatui` 的当前工程兼容性、许可证和性能；不得把候选项目未验证前标为已集成。详细验收标准见 `docs/NEXT_SESSION_HANDOFF.md` 和 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md`。
 
 ## 维护规则
 
