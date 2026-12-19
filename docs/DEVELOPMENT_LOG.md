@@ -247,3 +247,41 @@
 - Android Server App CI run #50460877658：**success**；Chaquopy 依赖、Python 语法、Uvicorn bridge 生命周期测试和 Gradle APK 构建均通过；Artifact `zhixing-ai-server-debug-apk`，29,866,669 bytes，ID 17297884467，包名 `us.zhixing.ai.server.next`。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460877658
 - 设备验收：未完成真实 DeepSeek Key 的调用、流式返回和停止行为验收。CI 使用 Mock provider，没有真实 API Key。不得将 S-009 记为完全关闭。
 - 当前唯一接续点：用户在新版图形服务端录入自己的 DeepSeek Key，启动服务；在新版客户端配对后验证普通问答、逐段输出、停止后部分内容保留及 App 重启历史恢复。旧客户端 / 旧服务端必须保留作回退，不创建 S-010 微步骤。
+
+
+### S-009 验收关闭补记 — 普通 AI 聊天用户确认可用
+
+- 日期：2026-12-19
+- 背景：此前本日志 / 状态文档将真实 DeepSeek Key 手机联调列为 S-009 待办；用户随后在继续开发时确认新版普通聊天“可以用了”。
+- 结果：按用户明确确认关闭 S-009。不会将用户未逐项报告的锁屏、强制停止、厂商电池管理和长时间后台稳定性记录为已专项通过。
+- 文档：同步更新 README、P2 设计、实现状态、路线图和下一步交接单。
+- 下一步：进入 P3 首版只读联网 Agent S-010。
+
+### S-010 — P3 首版只读联网 Agent
+
+- 日期：2026-12-19
+- 目标：在普通 AI 聊天基础上增加独立 Agent 模式，先完成有限、可验收的只读联网闭环；不开放任意代码 / Shell / 文件写入或外部副作用操作。
+- 修改文件：
+  - 新增 `server/app/agent.py`；更新 `server/app/main.py`。
+  - 更新 `android/app/src/main/java/us/zhixing/ai/ServerApi.kt`、`MainActivity.kt` 和 `android/app/src/test/java/us/zhixing/ai/ServerApiTest.kt`。
+  - 新增 `server/tests/test_agent.py` 并扩展 `server/tests/test_api.py`。
+  - 更新 client / server Android Gradle version 为 0.3.0；同步 README、API 契约、Agent 架构、实现状态、路线图、交接单和本日志。
+- 实现：
+  - 服务端新增 `POST /api/v1/conversations/{id}/agent/stream`，复用 Bearer 认证、会话归属验证、输入上限和 SQLite 消息存储。
+  - 使用 DeepSeek Anthropic Messages API，模型 `deepseek-flash`，声明 provider-managed `deepseek_web_search` / `deepseek_read_url`，关闭 thinking 并启用 `safety_check.level=high`。
+  - SSE 映射 user_message / stage / delta / citation / completed / error；完成后保存回答与 URL 来源，取消 / 部分失败时尽力保留已生成文本。
+  - Android 输入区增加「Agent」按钮，显示搜索 / 网页读取阶段与流式回答，复用停止按钮和历史刷新。
+- 安全和限制：
+  - 仅只读网页搜索 / 读取；服务端 Key 不入客户端、日志、SQLite 或 API 响应。
+  - 不执行 Shell、代码、文件写入、账户登录、发送 / 发布 / 购买 / 删除或第三方数据修改。
+  - 此首版使用 DeepSeek 托管的对话型 Web Tools，不是自有本地 Agent Runtime。DeepSeek 官方说明其 Chatbot 工具在本轮对话中提供搜索 / URL 阅读；最新用户消息中的前 10 个不同 URL 才会被考虑。通用自有 Agent 应另外接入独立 Search / Fetch API。参考：https://api-docs.deepseek.com/zh-cn/guides/web_tools/
+  - 自有 Tool Registry、AgentRun / Step 持久化、审批、断线恢复和本地工具执行尚未完成。
+- 验证：
+  - Server Tests #50464975836：**26 passed, 1 warning in 0.82s**。https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836
+  - Android Client #50464802069：**success**，`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact upload 成功；Artifact ID `17300177903`。https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069
+  - Android Server App #50464975782：**success**；Python bridge syntax / Uvicorn lifecycle / Gradle build / Artifact upload 成功；Artifact ID `17299913832`。https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782
+  - 第一轮 Server Tests 曾因 safety_check 断言误放在普通聊天测试中而失败；已移入 Agent provider 请求测试，最终 26 项通过。此为测试断言位置问题，不是线上 Agent 请求结果。
+  - Client / Server APK：0.3.0；client package `us.zhixing.ai.next`，server package `us.zhixing.ai.server.next`；artifact ZIP 已下载并检查内部各含 `app-debug.apk`。APK 本轮工作目录路径：`/mnt/data/zhixing-ai-client-0.3.0.apk`、`/mnt/data/zhixing-ai-server-0.3.0.apk`。
+- 真机验收：**未进行 S-010 真实联网设备验收**；CI 使用 Mock provider。S-009 已由用户另行确认可用。
+- 遗留问题：需要用户安装 / 更新 0.3.0，确认真实 DeepSeek Web Tools、来源展示、用户消息中的 URL 阅读、停止 / 历史恢复和普通聊天回归。
+- 下一步：只有 S-010 目标设备验收；不新增 S-011 等微步骤。
