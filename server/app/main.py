@@ -404,6 +404,7 @@ def create_app(
             "model": request.app.state.deepseek_model,
             "max_tokens": 4096,
             "thinking": {"type": "disabled"},
+            "safety_check": {"level": "high"},
             "system": AGENT_SYSTEM_PROMPT,
             "messages": build_agent_messages(history, content),
             "tools": AGENT_TOOLS,
