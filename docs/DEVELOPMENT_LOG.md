@@ -507,3 +507,12 @@
 - 客户端版本：0.5.2 / versionCode 7；服务端 API 未变化，0.4.0 图形服务端兼容。
 - CI：Android Client Run #50494476555 正在执行；单元测试 / APK 构建 / Artifact 上传尚未出最终结果。不能宣称本版本已通过或提供 APK。
 - 设备验收：0.5.2 尚未安装到目标手机；需等 CI 通过后由用户截图验收。
+
+
+### 0.5.2 首轮 CI 编译问题与修复
+
+- Android Client Run #50494476555 失败，单测 / APK 构建步骤因 Kotlin 编译错误终止，Artifact 上传跳过。
+- 错误位置：`MainActivity.kt:926` 与 `934-935`，旧版历史 `ConversationHomeScreen` 仍向 `DshComposer` 传递已移除的 `onModeChange`、`thinkingEnabled`、`onThinkingChange` 参数。
+- 根因：Composer API 收敛为 DSH 单行输入器后，没有同步更新源码中保留的旧页面调用点；旧页面不再是实际入口，但仍参与编译。
+- 修复提交：`cd605a4881536a0f7e4f1e217d6570b4688d3cd7`，更新旧页面调用参数，与新组件签名一致；不改变主页面逻辑。
+- 后续 Android CI 由修复提交触发；完成前 0.5.2 仍不可发布。
