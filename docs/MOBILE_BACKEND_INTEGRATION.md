@@ -6,9 +6,11 @@
 
 同一台手机：
 
-    Android App → http://127.0.0.1:8765 → Termux FastAPI → SQLite
+    Android 聊天 App → http://127.0.0.1:8765 → 知行 AI 服务端 Android 前台服务 / FastAPI → SQLite
 
-Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地址 → Termux FastAPI。
+Termux FastAPI 为备用开发 / 排障方式。两种宿主复用同一套 `server/app` 代码和 API 契约。
+
+Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地址 → 经明确安全设计的服务端部署。当前图形服务端只绑定 127.0.0.1，不开放 LAN。
 
 服务端模拟 Worker 的基础职责：验证设备、代理模型请求、保存会话与消息、为 Agent / 语音提供 API。当前尚未接入生产 Worker、Supabase 或 DeepSeek API。
 
@@ -97,7 +99,7 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 ## 7. 网络与安全
 
-- 当前默认服务地址为 http://127.0.0.1:8765，只用于 App 与 Termux 同机开发。
+- 当前默认服务地址为 http://127.0.0.1:8765，只用于同机开发；首选图形化 Android 服务端 App，Termux 为备用宿主。
 - 开放局域网监听必须由用户主动配置，不允许默认绑定所有网卡。
 - HTTP 开发链路不用于公网、真实个人数据或生产账号。
 - 正式跨设备使用前必须设计 TLS / 证书指纹确认与令牌撤销流程。
@@ -116,4 +118,4 @@ Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署
 - 会话列表支持刷新、新建、打开和删除；删除会话由服务端级联删除其消息。
 - 会话详情先读取历史；发送操作只向消息写入接口提交 `content`，之后重新读取服务端历史。当前版本没有 assistant 回复，也不调用 DeepSeek。
 - 受保护请求统一携带 `Authorization: Bearer <device_token>`。401 显示重新配对入口；404 提示会话不存在；连接异常与超时允许重试。
-- 设备手动验收仍须在目标手机上完成：启动 Termux 服务、安装 CI APK、配对、创建 / 删除会话、发送文本并重启 App 检查历史。CI 通过不能替代上述设备验收。
+- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 新增服务端图形 App 后，需另行进行后台、通知栏停止与锁屏测试。
