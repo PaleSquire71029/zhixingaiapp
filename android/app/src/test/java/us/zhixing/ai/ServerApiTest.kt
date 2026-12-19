@@ -67,13 +67,15 @@ class ServerApiTest {
 
     @Test
     fun unauthorizedResponseIsReturnedAsTypedApiException() {
-        val error = withServer(
+        var capturedError: ApiException? = null
+        withServer(
             handler = { MockResponse(401, """{"detail":"设备令牌无效"}""") }
         ) { baseUrl ->
-            assertThrows(ApiException::class.java) {
+            capturedError = assertThrows(ApiException::class.java) {
                 ServerApi.listConversations(baseUrl, "invalid")
             }
         }
+        val error = requireNotNull(capturedError)
         assertEquals(401, error.statusCode)
         assertTrue(error.message.contains("设备令牌无效"))
     }
