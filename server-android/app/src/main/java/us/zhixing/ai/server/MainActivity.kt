@@ -47,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,6 +85,7 @@ private fun ServerConsole() {
     var portText by remember { mutableStateOf(ServerPreferences.readPort(context).toString()) }
     var keepAwake by remember { mutableStateOf(ServerPreferences.keepCpuAwake(context)) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     val startServer: (Int) -> Unit = { port ->
         ServerPreferences.savePort(context, port)
@@ -92,10 +97,14 @@ private fun ServerConsole() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            feedback = runCatching {
-                importTermuxDatabase(context, uri)
-            }.getOrElse { error ->
-                "导入失败：${error.message ?: "无法读取数据库文件"}"
+            scope.launch {
+                feedback = "正在验证并导入数据库……"
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { importTermuxDatabase(context, uri) }
+                }
+                feedback = result.getOrElse { error ->
+                    "导入失败：${error.message ?: "无法读取数据库文件"}"
+                }
             }
         }
     }
