@@ -285,3 +285,15 @@
 - 真机验收：**未进行 S-010 真实联网设备验收**；CI 使用 Mock provider。S-009 已由用户另行确认可用。
 - 遗留问题：需要用户安装 / 更新 0.3.0，确认真实 DeepSeek Web Tools、来源展示、用户消息中的 URL 阅读、停止 / 历史恢复和普通聊天回归。
 - 下一步：只有 S-010 目标设备验收；不新增 S-011 等微步骤。
+
+
+### S-010 安全加固与最终构建记录（同一交付的补充，不新增编号）
+
+- 日期：2026-12-19
+- 加固：来源 URL 仅接受 HTTP(S)、拒绝凭据和含空白 / Markdown 分隔字符的 URL；来源标题转义反斜线、Markdown 标签字符和 HTML 字符，避免 provider 返回的外部元数据破坏来源链接格式。
+- 测试：新增 / 更新来源标题注入与 URL 校验断言；最终 Server Tests **26 passed, 1 warning in 1.12s**。
+- 最终 Server Tests：[Run #50465966687](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966687)。
+- 最终 Android Server App：[Run #50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，success；最终 Artifact ID `17301041185`，ZIP 29,877,519 bytes。
+- 最终服务端 APK 已从该 Artifact 下载并验证压缩包完整，提取文件 `/mnt/data/zhixing-ai-server-0.3.0.apk`，48,020,813 bytes，SHA-256 `15c9320334e1bc22bf5d89b328c62ede00b14086cdd9b1efaac547e48ea02fed`。
+- 客户端 APK仍使用已通过 CI 的 0.3.0 构建：[Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact ID `17300177903`；提取文件 `/mnt/data/zhixing-ai-client-0.3.0.apk`，10,093,169 bytes，SHA-256 `57e5b8d92030775b4a83cdc6657e3c63c420bb568f91e94f6fe6f2b49eb9dd2e`。
+- 结论：0.3.0 两端构建与自动化验证完成；真实 DeepSeek Web Tools 的目标手机体验仍是 S-010 唯一接续点。
