@@ -319,3 +319,17 @@
 - 验证：本条是规划 / 调研交付，没有修改代码，因此未运行 Android / Python CI；最终检查将核对 README、状态、路线图和交接单均只指向一个下一步。
 - 风险：RustXNG Android 交叉编译 / 运行形态、AGPL 义务、lovechat 与当前 Compose BOM / AGP 兼容性均未实际验证；不能写成已集成。
 - 下一步：唯一下一步为 S-011 本地搜索 / Chat UI 兼容性门槛；详见 `docs/NEXT_SESSION_HANDOFF.md`。不预生成 S-012 等步骤。
+
+
+### S-011 方案修订 — DSH 聊天交互、服务端管理台与本地多工具范围
+
+- 日期：2026-12-19
+- 用户反馈：原先规划的普通 Compose 聊天 UI 不像 AI 对话界面，要求参考 DSH；服务端界面也要调整，参考原知行 AI 后端管理界面；同时明确要求搜索以外也要有本地工具。
+- DSH 调研：检查 Gnatnaituy/dsh-sidebar-chat 的 README、package.json 和 LICENSE。该项目为 MIT 的 DSH 右侧栏聊天插件，描述了用户靠右浅蓝气泡、助手正文直接落在白色阅读区、思考折叠、Token / 耗时摘要、模型选择、深度思考 / 联网芯片、会话管理和停止 / 回到底部等交互。
+- 集成结论：该插件依赖 DSH 内部 UI primitives、Node / Cordis 宿主及专用模型 / 附件接口，不是 Android Compose 库。仅参考其交互和视觉；Android 端以 Jetpack Compose 原生实现。不再把 lovechat 作为首选 UI 项目。
+- 旧管理台调研：检查 PaleSquire71029/calculator 的 ai-admin.html。确认旧页面包含总览、模型/API、提示词、调用记录 / 图表、安全备份五类页面；新 Android 服务端控制台在此基础上增加工具管理，并适配移动端导航。
+- 本地工具范围扩展：首批规划 web_search / web_fetch、基础计算、日期时间、单位换算、用户选择文件读取和 CSV / JSON / XLSX 数据分析；后续规划本地笔记、天气 / 汇率和提醒。定义 Tool Registry、JSON Schema、R0-R4 权限、审批、预算、审计和 SSE 事件。
+- 安全边界：不开放任意 Shell / Python / 动态代码执行、不扫描全盘、不读取未授权文件；R3 本地写入逐次确认，R4 外部副作用首版禁用。
+- 文档更新：新增 docs/LOCAL_AGENT_TOOLS_PLAN.md；修订 README、下一步交接单、实现状态、实施路线图、本地搜索与 UI 规划、服务端 App 设计、Agent 安全设计和产品范围。
+- 验证：本次只更新规划文档，没有修改 Android / Python 业务代码，没有运行 Android / Server CI，也没有生成 APK。现有 S-007 至 S-010 的代码和验收记录保留。
+- 当前唯一接续点仍为 S-011；不创建 S-012 等后续编号。

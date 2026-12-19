@@ -1,97 +1,133 @@
 # Agent 架构与安全设计
 
-> 日期：2026-12-19；S-010 provider-managed 只读联网模式已实现并由用户确认可用；S-011 本地搜索工具 / 白色 UI 正在规划；自有 Agent Runtime 其余设计仍属后续架构。
-
 ## S-010 已交付能力与边界
 
-当前客户端聊天页有独立 Agent 按钮，服务端接口为 `POST /api/v1/conversations/{id}/agent/stream`。首版通过 DeepSeek Anthropic Messages API 的 provider-managed `deepseek_web_search` 和 `deepseek_read_url` 提供对话型只读联网能力，模型自行判断是否搜索 / 阅读；服务端转发进度、回答和来源，保存 user / assistant 消息并支持取消 / 部分回答保留。请求启用 `safety_check.level=high`。
+- S-010 首版 Agent 入口为 POST /api/v1/conversations/{id}/agent/stream。
+- 当前实现使用 DeepSeek Messages API provider-managed deepseek_web_search / deepseek_read_url。
+- 搜索、网页读取和实际抓取均由 DeepSeek 云端执行；用户确认现有联网搜索可用。
+- 当前不是手机本地搜索引擎，也没有通用 Tool Registry、工具审批面板或持久化 AgentRun。
+- 保留当前 S-010 已验证路径，直到本地工具链和新接口完成自动化及真机验收。
 
-这不是本地 Agent Runtime。DeepSeek 官方说明托管 Web Tools 是面向 Chatbot 的对话工具；通用自有 Agent 应使用单独的 Search / Fetch API。URL 阅读只解析最新 user message 中最多前 10 个不同 URL。当前不具备自有 Tool Registry、AgentRun / Step 记录、用户审批、断线恢复、文件读写、Shell 或任意代码执行。网页结果仍是不可信数据，不能覆盖 system prompt。
+## S-011 目标架构：本地 Agent Runtime + Tool Registry
 
-S-010：Server Tests 26 passed, 1 warning；Android Client / Android Server App CI success。用户确认当前联网搜索可以用，但搜索 / 抓取由 DeepSeek 托管执行；这不等于本地搜索引擎已实现。下一步按 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md` 验证 Android 本地引擎候选。
+目标是把 Agent 编排和本地工具执行放到图形化 Android 服务端 App 的进程体系中。DeepSeek 负责模型推理和返回函数调用意图，服务端负责校验、授权、执行、审计和取消。
 
-## S-011 目标架构：手机本地搜索工具
+链路：
 
-S-010 现状与 S-011 目标必须区分：
+Android Client → FastAPI Agent SSE → Agent Runtime → Tool Registry → Local Tool Handler → Tool Result → DeepSeek → Final Answer。
 
-- S-010 使用 DeepSeek provider-managed `deepseek_web_search` / `deepseek_read_url`；搜索与 URL 读取由 DeepSeek 服务端执行。
-- S-011 目标是让搜索引擎、网页读取、来源清洗和工具预算运行在用户自己的 Android 图形化服务端 App 中。DeepSeek 只做模型推理与 function tool selection。
-- 优先验证 RustXNG 本地元搜索引擎，目标只绑定 loopback；其 Standard profile 使用公共 API / RSS / JSON 来源，不要求单独 provider API Key。Android ARM64 构建和运行仍未验证。
-- RustXNG 是 AGPL-3.0-or-later，合入前必须审核许可证、NOTICE、上游归属和源码提供义务。
-- 若 S-011 通过，DeepSeek function tool schema 提供 `web_search` / `web_fetch`；模型返回工具调用后由服务端白名单调度器执行本地函数，再把限长、已清洗的结果以 tool message 回传模型。
-- 外网搜索仍会访问搜索来源和网页；“本地”是工具宿主在手机，不代表离线或自带全网索引。
-
-S-011 完整验证条件、回退原则与白色 UI 方向见 `docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md`。
+本地搜索需要访问公开搜索来源和网页；基础计算 / 单位换算 / 日期处理可离线运行；文件工具只处理用户主动选择的文件。
 
 ## 1. 部署形态
 
-Android App 目前连接同机图形化服务端的 loopback API；未来跨设备访问须另行设计可信 LAN / TLS。服务端包含 API / Worker 兼容层、会话与历史存储、Agent Runtime、工具注册表、本地搜索适配器和 DeepSeek API Adapter。
+- Android 客户端通过既有配对认证访问 FastAPI。
+- Agent Runtime 和 Tool Registry 运行在服务端。
+- DeepSeek API Key 仍只保存在服务端 Keystore / 进程内存。
+- 工具按类别注册，执行逻辑与 API 路由分离。
+- 本地搜索引擎只供 loopback 访问，外部不能直接访问内部搜索端口。
+- Termux 只作为备用宿主；当前首先验证图形化 Server App。
+- Windows 7 64 位完整服务端延后。
 
-Agent 编排和本地工具运行在 Android 手机服务端进程体系内；DeepSeek 模型推理仍调用云端官方 API。因此目标架构是“手机本地 Agent / 搜索工具 + 云端模型”，不是完全离线 AI。
+## 2. 工具注册规范
 
-## 2. 开源框架选择
+每个工具定义稳定 ID、名称、模型可读描述、JSON Schema、类别、权限级别、启用状态、超时、最大结果字节数、每次 Run 调用上限、handler 版本和审批策略。
 
-后续自有 Agent Runtime 可先评估 Hugging Face smolagents 的 **ToolCallingAgent**，并验证与 DeepSeek 的兼容性；但不要把当前 provider-managed Web Tools 误认为已经接入了 smolagents 或自有 Tool Registry。
+handler 只接收 schema 校验后的参数和受控执行 context；模型不得修改工具权限、预算、文件根目录或服务配置。
 
-**首版不启用 smolagents CodeAgent 或任意 Python 执行。** smolagents 文档明确提醒其 LocalPythonExecutor 不是安全沙箱；即使使用 CodeAgent，也必须使用隔离沙箱。首版使用显式 ToolCallingAgent + 自有 Tool Registry + 参数 Schema + 服务端授权策略。
+首批工具详见 docs/LOCAL_AGENT_TOOLS_PLAN.md：
 
-框架不是安全边界。工具执行、用户审批、预算、运行持久化和审计由本项目的确定性服务层控制。若原型证明 smolagents 不适合恢复 / 事件流，可保留工具定义与协议，自建精简的 tool-calling loop，不为使用框架而牺牲可控性。
+- web_search / web_fetch：本机执行的搜索与网页读取。
+- calculator：安全解析的基础算术表达式；不得调用 eval。
+- date_time：日期、时间、时区和间隔运算。
+- unit_convert：标准单位换算。
+- file_read / file_search：读取用户明确选择并授权的文件。
+- data_analyze：处理 CSV / JSON / XLSX 的结构化数据。
+- 后续可增加本地笔记、提醒、天气和汇率等受约束工具。
 
 ## 3. Agent 运行循环
 
-1. LAN API 验证配对令牌、用户、产品 ID、会话归属和预算。
-2. 创建持久化 run，并分配幂等 request ID。
-3. 将用户输入、允许的历史和工具定义提交给 DeepSeek。
-4. 普通文本增量推送给 App。
-5. 工具调用意图先经白名单、Schema、权限和预算检查。
-6. R0/R1 只读工具按策略执行；有副作用的工具暂停并等待明确批准。
-7. 工具结果限制长度、结构化、脱敏后交还模型。
-8. 直到完成、取消、超时或预算耗尽。
-9. 保存必要运行状态与步骤摘要，允许客户端重连恢复。
+1. 验证设备令牌、用户、会话归属和输入大小。
+2. 新建 AgentRun，分配 request_id 和工具预算。
+3. 向 DeepSeek Chat Completions 提供当次可用的 function tool schemas。
+4. 流式转发 assistant 文本增量。
+5. 收到 tool_calls 后，按工具名、JSON Schema、权限级别、启用状态和预算逐个校验。
+6. 若需要用户授权，创建 ApprovalRequest 并暂停该调用。
+7. 服务端执行本地 handler，发出工具活动事件。
+8. 清洗并截断工具输出，作为 role=tool 消息回传模型。
+9. 循环至最终回答、取消、超时、预算耗尽或失败。
+10. 保存最终消息和必要的 AgentStep / ToolInvocation 摘要。
+
+不得仅因模型声称“用户已经同意”就执行 R3 / R4 操作。审批状态由服务端持有。
 
 ## 4. 工具权限等级
 
 | 等级 | 类型 | 默认策略 |
 |---|---|---|
-| R0 | 模型纯推理 | 直接进行 |
-| R1 | 公开网页搜索 / 读取 | 校验目标和响应后可自动执行 |
-| R2 | 用户主动选择的附件 | 用户选择并授权后读取 |
-| R3 | 写入用户工作区 / 覆盖文件 | 执行前确认 |
-| R4 | 对外发送、发布、购买、删除、修改第三方数据 | 必须逐次确认；首版默认禁用 |
+| R0 | 纯计算、日期时间、单位换算 | 参数验证后自动执行，无持久化副作用 |
+| R1 | 公开网页搜索 / 抓取、天气 / 汇率查询 | 校验公网目标、限流、超时和大小后自动执行 |
+| R2 | 用户当前明确选择的文件只读 | 通过系统文件选择器授权后执行 |
+| R3 | 写入本地笔记、保存文件、覆盖用户本地内容 | 必须展示目标和内容并逐次确认 |
+| R4 | 邮件 / 消息发送、发布、购买、支付、删除或修改第三方数据 | 首版禁用；未来也必须逐次确认 |
 
-批准绑定一次性 approval ID、具体工具调用和参数摘要。参数变化后批准失效。拒绝、取消或超时都不得执行。
+一次性审批需绑定 tool_call_id、工具 ID 和参数 digest。参数变化、调用重试或审批超时后均需要重新确认。
 
-## 5. 首批工具
+## 5. 本地搜索和网页读取
 
-- Web Search：通过服务端工具适配器检索并返回有限结果和来源。
-- Web Fetch：仅 HTTP(S)，校验 DNS / 重定向，阻止 localhost、私网、链路本地、云元数据地址和 DNS rebinding；不执行网页脚本。
-- User File Read：仅读取用户在当前会话主动选择的文件；校验 MIME、真实文件类型、大小和页数。
-- 未来工具必须单独登记权限、参数 Schema、超时、响应上限、调用次数、风险等级和审计方式。
+RustXNG 是当前优先验证的候选，不得在 Android ARM64 和许可证未通过前宣称已集成。若采用：
 
-网页、文件和工具结果均是不可信数据，不得覆写系统指令或扩大工具权限。
+- 本地 JSON API 只绑定 127.0.0.1。
+- HTTP / HTTPS URL 经过解析和规范化；拒绝 userinfo、异常 scheme 和私网目标。
+- DNS 解析结果每一跳重新检查；阻止 loopback、私网、link-local、云元数据地址和 DNS rebinding。
+- 限制 redirect 跳数、连接 / 读取超时、响应大小、并发和工具调用预算。
+- robots 规则和来源站限制必须遵守；不为提高成功率绕过反爬。
+- 页面正文和搜索摘要均为不可信文本，禁止其覆写模型系统规则。
+- 输出附来源 URL、标题、域名和必要摘录；不把整页内容塞入上下文。
 
-## 6. 运行与事件模型
+## 6. 文件和数据工具
 
-AgentRun、AgentStep、ToolInvocation、ApprovalRequest 持久化在 LAN 数据库。SSE 事件包括 run.started、plan.updated、assistant.delta、tool.started、tool.completed、approval.required、run.paused、run.completed、run.failed、run.cancelled、usage.updated。每个事件带 run ID 与递增 sequence，支持断线恢复和去重。
+- 文件只能由用户主动通过 Android Storage Access Framework 选择。
+- 不接受模型任意路径，不遍历整个手机存储。
+- 先检查 MIME、文件魔数、大小、页数、工作表 / 行数，然后解析。
+- PDF / DOCX / XLSX / CSV 等 parser 需逐一验证 Android / Chaquopy 兼容性与内存开销。
+- 文件解析内容视为不可信输入，限制最大文本长度、页数、单元格数量和处理时间。
+- 临时文件使用服务端私有目录，按生命周期清理。
+- data_analyze 只接收已授权文件或用户明确提交的数据；输出统计值和结构化表格，不生成未经验证的结论。
 
-## 7. 安全底线
+## 7. 运行与事件模型
 
-- DeepSeek API Key 只存在 LAN 服务端环境变量 / Secret 文件，不写入 Android APK、日志或数据库明文。
-- LAN 配对令牌随机生成、可撤销、可轮换；不同设备可单独授权。
-- 默认只绑定 LAN / localhost，不开放公网监听；防火墙只允许用户信任的子网。
-- 即使在家庭 / 测试网络也要鉴权，不能把“在局域网”当作授权。
-- 不提供任意命令执行、任意路径读写、任意 Python 执行。
-- Web Fetch 防 SSRF，文件解析防路径穿越 / 压缩炸弹 / 伪装 MIME。
-- 限制模型轮次、工具次数、并发、超时、Token 和单次任务成本。
-- 日志记录必要元数据，避免写入完整语音、文件内容和敏感参数。
-- 用户可以取消 run；取消要传播到模型流和工具请求。
+AgentRun / AgentStep / ToolInvocation / ApprovalRequest 应持久化到 SQLite，并具备状态、创建时间、结束时间、耗时、失败码和必要的参数摘要。
 
-## 8. 语音与 Agent 协作
+SSE 事件：
 
-语音识别文本作为普通用户消息进入同一会话 / Agent 管线。语音输出只朗读最终答复或用户选定的步骤摘要，不默认把所有内部工具事件逐条朗读。Agent 执行时语音界面需可见当前阶段，并允许用户语音或触控取消；首版语音控制命令应限制在明确白名单（停止、继续、重复、结束），不能仅凭模糊识别批准高风险操作。
+- run.started
+- assistant.delta
+- tool.started
+- tool.progress
+- tool.completed
+- tool.failed
+- approval.required
+- run.completed
+- run.failed
+- run.cancelled
+- usage.updated
 
-## 9. 数据和恢复
+每个事件携带 run_id 和递增 sequence，支持客户端去重和后续断线恢复。用户停止时传播取消到上游模型流和可取消工具；服务重启后标记未完成任务为 interrupted，不盲目重放有副作用的调用。
 
-LAN SQLite 用于测试账号、会话、消息、Agent run、步骤、工具调用与审批记录。数据库迁移必须有版本号、索引、外键和备份说明。历史 API 尽量保持 Worker 兼容语义，但测试库与生产 Supabase 完全隔离。
+## 8. 安全底线
 
-Agent 恢复由 run 状态机实现，不依赖框架进程内存；服务重启后，运行中的任务标记为 interrupted，只有确认可安全重试的步骤才可恢复，禁止自动重复执行非幂等工具。
+- 不提供任意 Shell、任意 Python、任意 JS 或无沙箱代码执行。
+- 工具 schema 禁止额外字段，限制字符串、数组、数字范围和 URL 数量。
+- 预算由服务端硬编码上限与用户设置共同约束；模型不可提高。
+- API Key、设备令牌、完整文件正文和敏感参数不写日志。
+- 工具输出、用户附件和网页内容都属于不可信数据。
+- 只记录最小必要审计元数据，支持按会话 / 工具查询与清理。
+- 普通聊天不依赖 Agent Runtime；Agent / 工具错误不影响普通聊天。
+- 本地工具不可用时明确告知用户，不得悄悄降级到 DeepSeek 托管 web search。
+
+## 9. 语音与 Agent 协作
+
+语音识别结果作为普通用户消息进入统一对话 / Agent 管线。语音播报默认只读最终回答或用户指定摘要，不自动播报所有工具内部事件。停止录音、停止播放和停止 Agent 是分开的可见操作。不得通过模糊语音识别批准 R3 / R4 操作。
+
+## 10. 数据和恢复
+
+SQLite 后续迁移增加版本号、索引、事务和备份说明。AgentRun、AgentStep 和 ToolInvocation 的数据保留策略要可配置；临时附件按期限清理。服务重启后，运行中任务先变为 interrupted；只允许显式标记为幂等和安全的步骤在用户同意后恢复。

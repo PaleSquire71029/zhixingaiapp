@@ -1,178 +1,139 @@
-# 本地联网搜索与白色聊天 UI 规划
+# 本地搜索、DSH 风格聊天 UI 与服务端体验规划
 
-> 规划日期：2026-12-19  
-> 当前基线：`main` HEAD `780817eb00eb77ab85c6fc874d0184e4b95633f9`  
-> 本文只冻结技术方向和验收门槛，不代表本地搜索或新 UI 已经实现。当前唯一下一步见 `docs/NEXT_SESSION_HANDOFF.md`。
+> 文档日期：2026-12-19。S-009 普通聊天和 S-010 云端托管搜索已可用；本地搜索、通用工具注册表、DSH 风格聊天页和新服务端管理台均未实现。
 
 ## 1. 目标与范围
 
-用户已确认 S-010 联网搜索可以使用，但不接受搜索实际由 DeepSeek 云端工具执行的架构。下一版要把**搜索与网页抓取工具运行在用户自己的 Android 服务端 App 内**；DeepSeek 继续负责语言理解、工具选择、总结与回答。
+本轮方案由三个部分组成：
 
-同时重新设计 Android 客户端视觉层，主色为白色，加入轻量、有节奏、可在目标手机上流畅运行的动画。先复用已有 Compose 开源库，不为重做而自研整套聊天控件。
+1. 把联网搜索 / 网页读取的执行位置从 DeepSeek 云端工具迁到用户自己的 Android 服务端，并建立可扩展的本地工具体系。
+2. 将客户端聊天页从普通消息列表改为更像 DSH / DeepSeek 的 AI 对话工作区：助手答案是主要阅读内容，工具活动和思考过程可视化。
+3. 重做图形化 Android 服务端控制台，参考旧版知行 AI 管理后台的信息架构，补上工具管理和运行统计。
 
-不改变以下边界：
+三项工作统一使用白色主题和一套设计令牌。数学学科、作业辅导、拍照搜题和计算器专业能力仍在 PaleSquire71029/zhixingapp，不在本仓库重复开发。
 
-- 本仓库继续只负责通用 AI、Agent 和语音；数学 / 学科 / 拍照搜题 / 计算器 AI 仍在 `PaleSquire71029/zhixingapp`。
-- DeepSeek API Key 仍只保存在图形化服务端 App 的 Android Keystore / 服务端进程内存中。
-- 服务端默认只监听 `127.0.0.1`，不开放公网、不新增默认 LAN 暴露。
-- Windows 7 64 位服务端继续延期。
-- 普通聊天必须继续可用；本地搜索不可用时，明确提示或允许普通聊天继续，不得静默把搜索转发回 DeepSeek 托管 Web Tools。
+## 2. DSH 聊天界面参考与复用结论
 
-## 2. “本地搜索”的定义
+参考项目：[Gnatnaituy/dsh-sidebar-chat](https://github.com/Gnatnaituy/dsh-sidebar-chat)。
 
-本规划中的“本地”指：**搜索引擎程序、工具调度、结果清理和网页抓取都运行在用户手机的图形化服务端 App 中**，Agent 通过本机接口调用它。
+该项目是一个 MIT 许可的 DSH 右侧栏聊天插件。它的 README 说明了完整交互设计：用户消息靠右浅蓝气泡、助手正文不套气泡、思考过程折叠、回合 Token / 耗时摘要、模型选择、深度思考 / 联网搜索芯片、会话历史面板、停止生成和滚动回到底部等。
 
-它不是离线互联网索引。要搜索整个公开互联网，手机仍需联网访问第三方搜索来源和目标网站；无搜索 API Key 也不代表无限量或永不受限，公共来源仍可能限流或屏蔽。离线搜索只适用于事先爬取 / 导入的本地站点或语料库。
+**复用决定：学习交互与视觉，不直接移植代码。** 该插件依赖 DSH 内部组件库、Node / Cordis 宿主、模型流接口和附件接口；它不是通用 Compose 控件库。直接放入 Android 工程既不能运行，也会引入无关运行时。Android 侧将用 Jetpack Compose 原生实现等价体验。不再使用 lovechat 作为首选 UI 依赖，因为目标已经明确为 DSH 风格而不是通用聊天框架。
 
-## 3. 本地搜索引擎项目评估
+### 参考布局
+
+- 顶栏：会话标题 / 下拉会话面板 / 新建会话 / 当前模型或模式状态。
+- 消息区：统一白色阅读背景；用户消息是靠右浅蓝短气泡；助手消息铺开排版，支持 Markdown、代码、表格、LaTeX 和来源。
+- 思考区：单独一行折叠面板，显示正在思考、已思考和耗时；默认折叠，用户可以展开。
+- 工具区：工具调用不伪装成普通消息。每次调用显示工具名称、当前状态、简短输入摘要、耗时和结果摘要；多步 Agent 可展开完整步骤。失败显示可恢复原因。
+- 回答尾部：显示真实可得的输入 / 输出 Token、回合耗时、复制 / 重新生成等动作；未取得的统计不显示，不估算。
+- 底部输入区：独立圆角 composer，支持多行文本、附件入口、深度思考、联网搜索、工具开关 / 选择、模型选择、发送 / 停止。Enter 发送、Shift+Enter 换行。
+- 会话面板：可搜索标题和最后一条消息，按今天 / 昨天 / 本周 / 更早分组，允许新建、切换、重命名和删除。
+- 滚动体验：用户主动上滑后不自动抢回底部；离开底部时出现“回到底部”浮动入口。
+
+### DSH 风格与知行品牌的结合
+
+不复制第三方 DSH 插件的鲸鱼 Logo 或品牌资产。使用知行自己的简洁标识，保留 DSH 的留白、阅读排版、工具活动和输入区交互逻辑。白色主主题始终保持；品牌蓝只用于发送、选中状态和少量可交互提示。
+
+## 3. 聊天界面设计规范
+
+### 主要视觉令牌
+
+| 用途 | 参考值 | 规则 |
+|---|---|---|
+| 主背景 | #FFFFFF | 全局白色阅读面 |
+| 次级表面 | #F7F8FA | 轻量输入和列表分区 |
+| 浅色引用 / 代码 | #F1F3F6 | 代码块、工具摘要和引用区 |
+| 用户消息 | #EDF3FE | 靠右浅蓝气泡，22px 圆角 |
+| 主文字 | #202938 | 正文高对比 |
+| 次文字 | #718096 | 时间、来源域名、说明 |
+| 分割线 | #E1E7F0 | 仅在需要分组时使用 |
+| 品牌交互蓝 | #3964FE | 发送键和已选中的功能芯片 |
+| 输入卡片 | #FFFFFF | 24px 圆角、细描边、低存在感阴影 |
+| 工具芯片 | #FFFFFF / 蓝色选中态 | 18px 圆角，选中与未选中差异明确 |
+
+用户消息不使用大面积深色底。助手内容不要包进连续的卡片气泡；代码、引用、工具结果等局部内容可使用浅灰背景。
+
+### 关键动效
+
+- 消息 / 步骤出现：轻量淡入 + 4–8dp 位移；约 160–220ms。
+- 思考折叠：高度与透明度同步过渡，不做夸张弹跳。
+- 工具活动：状态切换使用淡入 / 小型进度指示；完成后显示摘要，不让图标永久闪烁。
+- 流式文字：按网络真实增量显示；不能为了“打字动画”而人为延迟模型回答。
+- 输入区：跟随 IME 使用 spring，安全区和键盘变化不遮挡消息。
+- 会话切换：约 180–240ms 淡入 + 小幅水平过渡。
+- 用户上滑后停止自动跟随；不在阅读历史时突然滚动。
+- 尊重 Android animator duration scale / reduced motion；低性能模式关闭非必要装饰动画。
+
+## 4. Android 服务端管理台的 UI 方向
+
+旧版知行 AI 后端管理页面来自 calculator 仓库的 ai-admin.html。它的结构比目前简化的 Android 启停页面更完整，包含总览、模型/API、提示词、调用记录、图表、安全与备份。
+
+新控制台在旧版信息架构上新增“工具”分区，拆成六类：
+
+1. **总览：**服务运行状态、运行时长、监听地址 / 端口、模型 Key 状态、工具健康状态、设备 / 会话 / 消息数量、数据库占用，以及真实采集到的请求数 / Token / 延迟。没有后端数据时显示“暂无记录”，不编造图表。
+2. **模型 / API：**DeepSeek API 地址、模型标识、Key 是否已加密保存、更新 / 清除 Key、连接测试、当前模型参数。Key 不回显，不提供明文查看。
+3. **工具：**工具开关、工具说明、R0-R4 权限级别、健康状态、超时 / 次数 / 结果大小上限、最近调用与失败信息。危险工具默认禁用。
+4. **提示词 / Agent：**普通聊天和 Agent 系统提示词、工具策略说明、恢复默认、导入 / 导出和版本记录。提示词不得覆盖服务端权限策略。
+5. **调用记录：**模型请求和工具调用日志，按时间 / 状态 / 模型 / 工具筛选；展示实际可得的 Token、延迟和错误码；支持 CSV 导出。
+6. **安全 / 备份：**API Key 加密状态、配对设备撤销、数据库导出 / 导入、备份校验、loopback 监听与 WakeLock 设置。
+
+手机布局采用底部四个主入口：总览、模型、工具、管理；“管理”内部再进入提示词 / 调用记录 / 安全备份。宽屏设备可改为左侧导航栏 + 内容面板。切换使用轻量淡入和选中指示滑动，避免把六项直接压进狭窄底栏。
+
+**行为保留：**现有服务启动 / 停止、端口编辑、Key 加密保存、可选 CPU WakeLock、Termux SQLite 导入等能力必须保留并回归测试。新的统计、提示词和工具页面只有在后端数据接口完成后才显示真实内容。
+
+## 5. 本地搜索引擎项目评估
 
 ### 首选验证候选：RustXNG
 
-仓库：[RustXNG/RustXNG](https://github.com/RustXNG/RustXNG)
+仓库：[RustXNG/RustXNG](https://github.com/RustXNG/RustXNG)。
 
-适配理由：
+- Rust 自托管元搜索和网页提取服务，提供 JSON HTTP API。
+- Standard profile 宣称可使用多个公共 API / RSS / JSON 来源，不需单独申请每个来源的 API Key。
+- 有 search / scrape / crawl / extract 等能力。
+- 具备 robots 检查和公网地址验证方向，适合作为本地搜索候选。
+- 需要 Rust 1.89+ 和 C 构建工具链；没有现成 Android APK 组件。必须验证 Android NDK aarch64-linux-android 构建和进程内 / sidecar 运行方式。
+- 许可证为 AGPL-3.0-or-later。引入前必须审查应用分发、源码提供和网络使用条款；许可证若不适合就不打包。
 
-- Rust 编写的自托管元搜索与内容提取引擎，可提供本机 HTTP JSON API；有 `/search`、`/scrape`、`/crawl`、`/map`、`/extract` 等接口。
-- 默认 Standard profile 声明了 35 个无需单独 API Key 的来源，使用公开 API、RSS 或 JSON 端点，不直接抓取面向普通用户的搜索结果 HTML。
-- 官方文档说明抓取会遵守 `robots.txt`，检查目标和重定向地址是否为公网地址；自带搜索结果和网页内容提取，适合 Agent grounding。
-- `Clean` profile 仅搜索用户爬取的本地索引 / Wikipedia dump，不访问外部搜索来源；它是离线补充，不是实时全网搜索。
-
-关键风险与前置条件：
-
-- RustXNG 仓库目前提供 Linux / macOS / Windows 发布包，没有 Android 预编译包。源码构建要求 Rust 1.89+ 与 C 构建工具链；Android NDK 交叉编译、运行方式和 Chaquopy / Android 前台服务集成均**尚未验证**。
-- 其许可证为 **AGPL-3.0-or-later**，且项目基于 SearXNG。若将其二进制 / 库与应用一起分发或修改，必须先审核适用的许可证义务、NOTICE / 上游归属和源代码提供方式；不能先打包后补许可证。
-- 不能假定 Linux ARM64 发布包可以直接在 Android 上运行。首步只验证 `aarch64-linux-android` 构建和 Android 设备可调用性；优先评估可控的 JNI / native bridge 或符合 Android 限制的 sidecar 形态。
-
-**决定：**列为首选技术验证对象，不直接认定为已经可用的 Android 依赖。
+“本地”表示搜索引擎和执行逻辑运行在手机服务端，并不意味着离线；外部搜索源和网页仍由手机联网访问。
 
 ### 备选参考：Websift
 
-仓库：[HuyPP03/websift](https://github.com/HuyPP03/websift)
+仓库：[HuyPP03/websift](https://github.com/HuyPP03/websift)，MIT。提供搜索 / 网页提取和 SSRF 防护参考。但它依赖 ddgs，而 ddgs 依赖 primp / lxml；当前 Chaquopy / Android ARM64 wheel 兼容性未证明，不直接假定可以 pip 安装。
 
-- MIT 许可、Python 搜索 / 抓取库；默认 DuckDuckGo provider 不需用户 API Key，并包含 HTML 转 Markdown、PDF 文本提取和 SSRF / DNS pinning 等安全处理。
-- 但其当前默认 provider 依赖 `ddgs`，而 `ddgs` 依赖 Rust 原生 HTTP 包 `primp` 和 `lxml`。这与当前 Android / Chaquopy 纯 Python 安装路线存在明显兼容风险，不能把 `pip install websift` 当成可行性证明。
-- 若 RustXNG 无法在 Android 合规运行，可再检查 Websift 的纯 Python fetch / security 部分是否能在现有 Python 运行时独立复用；搜索 provider 必须单独验证，不得默认采用未获允许的搜索结果 HTML 抓取。
+SearXNG 部署与容器成本较高，不适合作为当前手机内嵌第一方案。任何候选均须通过真实搜索测试，不只看健康检查。
 
-### 不作为首选
+## 6. 本地 Agent 工具体系
 
-- [SearXNG](https://github.com/searxng/searxng)：成熟的自托管元搜索项目，但官方部署以 Linux / 容器和完整 Python 服务环境为主，且同为 AGPL；直接嵌入当前手机服务端并不轻量。
-- [ddgs](https://github.com/deedy5/ddgs)：MIT、多引擎元搜索，但依赖 `primp` / `lxml`，Android 原生依赖仍未验证。
-- Whoogle：上游在 2026-07 公告项目终止，Google 搜索结果端点已无法正常支持，排除为新项目基础。
+本地工具不应散落在 Agent 路由的 if / else 中，而应由服务端统一 Tool Registry 管理。具体类别、schema、权限和验收标准见 [LOCAL_AGENT_TOOLS_PLAN.md](LOCAL_AGENT_TOOLS_PLAN.md)。
 
-### 技术路线决定
+首批工具目标：
 
-S-011 先验证 RustXNG。只有当 Android 构建、运行、搜索来源可用性、许可证审核均通过，才采用它作为本地引擎。若未通过，不临时换成付费 Search API，也不直接写反爬 / 绕过 robots 的抓取器；先记录阻塞与可选替代方案，再决定下一步。
+- web_search / web_fetch：本地检索和受控网页读取。
+- calculator：安全表达式解析的基础运算，不使用 eval。
+- date_time：本地日期 / 时间、时区与日期间隔运算。
+- unit_convert：常见单位换算。
+- file_read / file_search：仅处理用户通过 Android 文件选择器主动选中的文件。
+- data_analyze：读取 CSV / JSON / XLSX 并生成结构化统计结果。
 
-## 4. 新 Agent 搜索 / 抓取架构
+后续再加入本地笔记、提醒，以及有明确数据来源的天气 / 汇率适配器。不要首版开放任意 Shell、任意 Python、全盘文件扫描和未经确认的外部副作用。
 
-保留 DeepSeek 作为模型，但把搜索工具改成**由本机服务端执行的 function tools**：
+## 7. 现有路径与迁移边界
 
-1. Android 客户端仍请求现有 Agent SSE 接口。
-2. FastAPI 服务端使用 DeepSeek 官方 Chat Completions API，给模型注册自有函数定义，例如 `web_search(query, max_results, language, time_range)`、`web_fetch(url, query)`。
-3. 模型只返回函数名称和参数；DeepSeek 不执行这些函数。服务端校验函数白名单、JSON Schema、会话权限、调用预算和 URL 安全规则。
-4. 服务端调用手机本地 RustXNG HTTP API；结果经长度限制、字段清理后，以 `role=tool` 结果交回 DeepSeek。
-5. 模型汇总结果并生成最终回答；客户端仍通过 SSE 显示“正在搜索 / 正在读取网页 / 正在整理”阶段、流式文本和来源。
+- S-010 provider-managed Agent 当前仍可用，作为已验证的旧路径。
+- 新本地工具链先在独立接口和测试中验证；不直接覆盖旧接口。
+- 正式切换需要由 DeepSeek Chat Completions Tool Calls 输出工具调用，由服务端校验 schema / 权限 / 预算并执行本地 handler，再把限长工具结果作为 tool message 返回模型。
+- 本地路径不可用时明确报告，不得静默回退到 provider-managed web search。
+- 保留普通聊天，不因 Agent / 本地工具异常影响基础文本对话。
 
-DeepSeek Tool Calls 文档明确说明：模型会返回函数调用，函数实际功能由接入方提供；服务端需要执行函数并把工具结果回传。此机制允许模型继续使用 DeepSeek 推理能力，同时把联网检索控制权留在手机服务端。
+## 8. 唯一下一步：S-011 — 本地工具和 UI 基线验证
 
-### 首版工具边界
+S-011 验证 RustXNG Android 兼容性 / 许可证，冻结 Tool Registry 和首批工具协议，确定 DSH 风格 Compose UI 与管理台页面方案。它不代表搜索引擎、工具或 UI 已经交付。具体验收见 docs/NEXT_SESSION_HANDOFF.md。
 
-- 仅提供 `web_search` 和 `web_fetch` 两个只读工具；不注册 Shell、任意 Python、文件写入、账户操作或第三方副作用工具。
-- 初始预算建议：每轮 Agent 最多 3 次模型工具调用往返；单次搜索最多 8 条来源；单页提取文本最多 12,000 字符；单次任务设置总超时与并发上限。实际数值在兼容性测试后冻结。
-- 只允许 HTTP / HTTPS；拒绝 URL userinfo、localhost、私网、回环、链路本地、云元数据和非公网 DNS 解析结果。每次重定向重新做 DNS / IP 检查；遵守 robots.txt；限制重定向数、响应体大小和抓取时长。
-- 搜索 / 抓取结果是不可信资料。把它们与系统指令隔离，明确标记为外部内容，不能执行页面内指令或扩大工具权限。
-- 来源记录标题、URL、来源站点、可获得的发布时间和简短摘录；最终答案只引用实际收到的来源，不编造链接。
-- 本地搜索引擎默认绑定 loopback；如内部使用独立端口，只允许服务端私有调用，不向 Android 客户端或 LAN 直接暴露搜索引擎管理接口。
+## 9. 上游项目
 
-## 5. 白色主题 UI 项目评估与决定
-
-### 首选聊天 UI：lovechat 的 `:chatui` 模块
-
-仓库：[chinalwb/lovechat](https://github.com/chinalwb/lovechat)
-
-适配理由：
-
-- MIT 许可；是一个独立 Jetpack Compose 聊天库，不耦合特定模型或服务器。
-- 提供 `ChatScreen`、`ChatService` / `ChatChunk` 流式接口、可替换的 `ChatTopBarSlot` / `ChatComposerSlot`、主题颜色和 `ChatConfig`。
-- 已有干净浅色示例、逐段文字显现 / 淡入波纹、消息发送后置顶、跟随滚动模式和键盘 spring 动画。
-- 可以只把 `:chatui` 模块纳入当前 Android 工程，不复制其两个 Demo App；将现有服务端 SSE 封装为 `ChatService` 实现。
-
-风险与限制：
-
-- 项目规模较小（目前 GitHub 页面显示 14 次提交、0 stars），应当先做源代码审查、许可证留存、编译和真机帧率验证，不能仅凭 Demo 录屏视为生产可用。
-- 上游示例使用 Kotlin 2.0.21、Compose BOM 2024.09.00、AGP 8.12.1、compileSdk 36、Java 11；本项目当前为 Kotlin 2.0.21、Compose BOM 2024.12.01、AGP 8.7.3、compileSdk 35、JDK 17。只移植 `:chatui`，由本项目统一管理插件和 Compose BOM；不为了示例工程强行升级整套构建链。
-- 上游内置 Markdown parser 覆盖常见粗体 / 斜体 / 列表 / 引用 / 代码块 / 链接 / 表格，但没有声明 LaTeX 公式支持；不能把 LaTeX 渲染写进已交付能力。
-
-**决定：**作为首选聊天交互层，在 S-011 兼容性门槛中验证；若编译和动画表现达标，直接复用其 `:chatui` 源码并保留 MIT LICENSE / NOTICE。
-
-### Markdown 候选
-
-- [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown)：MIT；支持增量渲染、token-by-token streaming、GFM、LaTeX 和多种扩展。但当前主线需要 Kotlin 2.4.21 / Compose Multiplatform 1.12.2 / compileSdk 37；其旧版 1.6.3 仍要求 Kotlin 2.4.0 / compileSdk 36。与本项目 Kotlin 2.0.21 / compileSdk 35 不兼容，不为它贸然升级构建链。仅列为以后升级工具链时的候选。
-- [jeziellago/compose-markdown](https://github.com/jeziellago/compose-markdown)：MIT、维护历史与采用度较高，支持表格、任务列表、链接、图片等；但其 Compose 包装内部使用 TextView renderer，可能与逐字流式动画、长列表测量和 Compose 手势体验产生冲突。暂列备用，必须先做性能验证。
-- [JustForPixel ExpressiveLab](https://github.com/mohdamaan1/JustForPixel-ExpressiveLab)：有吸引人的 spring 组件，但当前集成需要 JitPack 与较新的 Material 3 Expressive BOM；上游工程较新、提交量较少，不作为第一轮必选依赖。常规过渡先用 Jetpack Compose 自带动画 API。
-
-## 6. 白色 UI 视觉基线
-
-### 色彩令牌
-
-| 用途 | 初步值 | 使用原则 |
-|---|---|---|
-| 主背景 | `#FFFFFF` | 全 App 白色主主题 |
-| 次级表面 | `#F7F8FA` | 输入框内部、轻量分区、列表选中底色 |
-| 轻微浮层 | `#F1F3F6` | 引用块、代码块、搜索步骤背景 |
-| 主文字 | `#17191C` | 保持对比度，避免纯黑大面积压迫 |
-| 次文字 | `#737B87` | 时间、说明、站点元信息 |
-| 分割线 | `#E7EAF0` | 只用于必要分隔 |
-| 功能强调 | `#3975E8` | 少量用于主发送、选中状态和 Agent 进度 |
-
-白色必须是整体视觉主色；蓝色只做少量交互强调，不使用大面积彩色卡片、厚重阴影或深色大块。圆角和留白统一，避免每个组件各用一套形状。
-
-### 页面结构
-
-- **会话首页：**白底、轻量标题栏、紧凑会话列表、清晰的新建入口；不堆叠大型彩色卡片。
-- **聊天页：**顶部标题 / 会话操作，消息正文居中在统一阅读宽度内；用户消息使用浅灰底或轻量气泡，AI 回复以白底正文为主。
-- **输入区：**底部独立圆角 composer，白色表面 + 细边框，自动多行扩展；普通聊天 / Agent 用紧凑分段切换，不再使用纵向堆叠的两个大按钮；发送 / 停止按钮保持明确。
-- **联网状态：**轻量状态行显示“正在搜索 / 正在读取网页 / 正在整理”；搜索结果与最终来源卡片包含站点、标题、摘录和打开链接，不把原始抓取内容全部塞进消息气泡。
-- **连接 / 配对 / 服务端设置：**沿用同一套白色设计令牌，保持功能清晰；本轮先完成客户端聊天体验，不擅自重写服务端运行逻辑。
-
-### 动效规范
-
-- 页面切换：淡入 + 轻微水平位移，约 180–240 ms；避免整页大幅弹跳。
-- 消息出现：短距离淡入 / 位移，避免每个 token 都触发整条消息重新布局。
-- 流式回复：沿用 lovechat 的渐进文字显现与轻柔波纹，但把速度调到接近实际网络输出，不要为了动画让回复产生明显延迟。
-- 键盘 / composer：使用 Compose spring 跟随 IME；输入框高度变化平滑，不遮挡最后一条消息。
-- Agent 阶段：阶段标签轻淡入，来源卡片轻量错峰出现；不使用持续发光、闪烁或大范围模糊。
-- 滚动：用户主动上滑后停止自动跟随；不在停止阅读时抢夺滚动位置。历史记录使用稳定 key 和增量列表更新。
-- 尊重系统动画缩减设置；低性能设备上优先关闭非必要波纹 / 阴影动画，保证文本输入和滚动流畅。
-
-## 7. 唯一下一步：S-011 — 本地搜索 / Chat UI 兼容性门槛
-
-### 本步骤目标
-
-用最小原型验证两个已选方向能否在当前 Android 构建体系中成立，形成“采用 / 不采用 / 阻塞原因”的明确决策。此步骤不实现完整搜索 Agent，也不重做整个 UI。
-
-### 验证项
-
-1. **RustXNG Android 可行性：**锁定上游 commit / tag 和 AGPL / NOTICE 文件；尝试使用 Android NDK 构建 ARM64 Android 目标；验证能否在图形服务端 App 所在进程体系中启动或通过 JNI 调用，并能通过 loopback JSON API 返回一组真实公开搜索结果。
-2. **搜索安全与来源：**确认标准 profile 不要求第三方 API Key；验证 robots、重定向、非公网 IP 拦截、超时和结果大小限制；检查实际来源站点是否可用。没有实际网络结果就不能通过。
-3. **lovechat 集成：**只把 `:chatui` 模块纳入一个可构建的 Android 验证目标；保持 Kotlin 2.0.21 / 当前 JDK；验证当前 Compose BOM / AGP 是否兼容，并确认现有 SSE 可映射到 `ChatService`。不得为了单个库无依据升级整个工程。
-4. **许可证和体积：**保留 lovechat MIT LICENSE；单独评估 RustXNG AGPL-3.0-or-later 对 App 分发 / 源码提供的要求；记录 APK / native library 体积、启动时长和内存增量。
-5. **输出决策：**写明 RustXNG 是否采用、lovechat 是否采用、失败原因 / 备选路线；只有验证结果合格才进入后续完整集成。
-
-### S-011 完成条件
-
-- Android ARM64 实际运行路径得到证明，或明确给出不能采用的技术 / 许可证原因。
-- lovechat `:chatui` 在当前项目基线上构建通过，或确定兼容阻断。
-- 关键源代码、上游版本、许可证和体积数据写入开发日志。
-- 不改坏现有普通聊天，不改变现有 DeepSeek Key 保存边界。
-- S-011 完成后关闭该步骤；后续步骤根据验证结果再定义，不预生成 S-012、S-013 等清单。
-
-## 8. 官方 / 上游依据
-
-- DeepSeek Tool Calls：<https://api-docs.deepseek.com/guides/tool_calls/>
-- DeepSeek Web Tools 与 Search & Fetch 的职责区别：<https://api-docs.deepseek.com/guides/web_tools/>
-- RustXNG：<https://github.com/RustXNG/RustXNG>
-- Websift：<https://github.com/HuyPP03/websift>
-- lovechat：<https://github.com/chinalwb/lovechat>
-- Compose Markdown：<https://github.com/huarangmeng/Markdown>
-- Compose Markdown (TextView wrapper)：<https://github.com/jeziellago/compose-markdown>
+- DSH 风格聊天参考：[Gnatnaituy/dsh-sidebar-chat](https://github.com/Gnatnaituy/dsh-sidebar-chat)（MIT；仅参考交互，运行时专属于 DSH）。
+- 本地搜索候选：[RustXNG/RustXNG](https://github.com/RustXNG/RustXNG)。
+- 搜索备选：[HuyPP03/websift](https://github.com/HuyPP03/websift)（MIT）。
+- 官方模型工具调用协议：[DeepSeek Tool Calls](https://api-docs.deepseek.com/guides/tool_calls/)。
+- 当前旧版知行 AI 管理台参考：PaleSquire71029/calculator 仓库中的 ai-admin.html。
