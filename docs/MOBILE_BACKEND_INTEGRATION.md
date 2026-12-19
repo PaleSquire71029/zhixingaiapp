@@ -1,98 +1,71 @@
 # Android 与后端接入契约
 
-> 日期：2026-12-19；本文件为接入草案，不是已部署 API 文档。
+> 日期：2026-12-19；测试阶段契约草案，接口路径需随实现测试固化。
 
-## 1. 已核对的旧系统基线
+## 1. 测试拓扑
 
-参考文件：
+Android 手机 / Pad → 用户局域网中的 zhixingai-server → DeepSeek 官方 API。
 
-- PaleSquire71029/zhixingapp：docs/AI_CALCULATOR_ANDROID_INTEGRATION_PLAN.md
-- PaleSquire71029/calculator：ai-proxy/src/index.js
-- PaleSquire71029/calculator：ai-proxy/src/cloud-storage.js
-- PaleSquire71029/calculator：ai-proxy/supabase/CLOUD_CHAT_SETUP.md
-- PaleSquire71029/calculator：ai-proxy/SECURITY.md
+LAN 服务负责模拟 Worker 职责：接收 App 请求、验证配对身份、代理模型请求、保存测试账号 / 会话 / 消息 / Agent 运行记录、提供 SSE 和语音代理。DeepSeek 模型推理仍在 DeepSeek 云端进行。
 
-源码层面确认：
+LAN 服务使用独立 SQLite 测试库。不得把生产 Supabase 数据库、生产用户或生产 Worker Secret 混入测试配置。
 
-1. 旧 AI Worker 提供 /api/chat，网页端以 SSE 处理流式输出。
-2. 旧主聊天路由检查网页 Origin 白名单。原生 Android 不得伪造 Origin，也不能把 CORS 当成 App 身份认证。
-3. 旧主路由的产品 ID 归一化显式保留 zhixing-ai，其余值回落到 learning；云聊天存储校验也以 zhixing-ai / learning 为有效产品空间。
-4. 旧云聊天部署说明要求 Supabase 高权限密钥只留在 Worker Secrets，由 Worker 校验用户、产品 ID 和会话归属。
-5. 旧安全文档说明调用统计只记录必要元数据的设计边界；Cloudflare 和模型服务商仍可能按各自政策处理内容。
+## 2. DeepSeek 接入
 
-这些是仓库源码与部署文档信息，不代表线上 Worker 与仓库 main 一致。A0 必须核对生产部署版本、DNS、Secrets、数据库迁移和账号流程。
+- 官方 API Base URL：https://api.deepseek.com。
+- 服务端保存 DEEPSEEK_API_KEY，App 不知道密钥。
+- 使用官方当前可用模型 ID，通过环境配置选择，不把易变模型名散落在客户端。
+- 优先使用官方工具调用能力；对接 smolagents 时先做请求 / 响应协议适配和回归测试。
+- API 错误需映射为客户端稳定错误码，不回显密钥或上游响应头。
 
-## 2. 产品 ID 规则
+DeepSeek 官方文档列有工具调用、JSON 输出和 Responses API。模型 / API 参数随官方版本更新，实施时再次核对兼容表。
 
-- 新独立知行 AI App：暂定 zhixing-ai。
-- 原学习功能：继续使用 learning，并留在知行 App / 学习版。
-- 不要将新 App 传为 calculator-ai；当前主聊天路由不保证它拥有独立命名空间。
-- 计算器内部 AI 分析继续属于原知行 App。
-- 若新增 Agent 数据表，服务端必须验证 user ID、product ID、conversation ID 和 run ID 所有权。
+## 3. LAN API 草案
 
-## 3. 移动端认证
+- POST /api/mobile/pair：使用服务端屏幕显示的一次性配对码注册设备。
+- POST /api/chat：普通聊天请求，SSE 返回文本增量。
+- GET /api/conversations：读取当前测试用户会话列表。
+- POST /api/conversations：创建会话。
+- GET /api/conversations/{id}/messages：读取消息。
+- DELETE /api/conversations/{id}：删除会话及关联测试数据。
+- POST /api/agent/runs：创建 Agent run。
+- GET /api/agent/runs/{id}/events：SSE 事件流，支持 Last-Event-ID。
+- GET /api/agent/runs/{id}：读取运行快照。
+- POST /api/agent/runs/{id}/cancel：取消运行。
+- POST /api/agent/runs/{id}/approvals/{approval_id}：批准 / 拒绝待确认动作。
+- POST /api/voice/asr：音频上传并代理 DeepSeek ASR。
+- POST /api/voice/tts：文本转语音，代理 DeepSeek TTS 音频流。
 
-禁止把模型 API Key、Supabase Service Role Key、管理密码或共享服务端密钥写入 APK / BuildConfig / 资源文件；禁止伪造网页 Origin；不相信客户端自报 IP 或权限。
+以上均为本项目建议路径，不代表现有 Worker 已提供这些 API。测试接口应带 API 版本字段并有 OpenAPI 描述。
 
-推荐复用旧 AI 接入文档中的移动端签名思路，并在 Agent 后端单独实现：
+## 4. LAN 配对和请求认证
 
-1. 在 Android Keystore 生成不可导出的 P-256 ECDSA 密钥对。
-2. App 向移动端注册 / challenge 路由提交公钥与客户端版本。
-3. 服务端用一次性 challenge 绑定注册，限流并签发匿名安装身份或短期会话。
-4. 每次请求签署 method、path、timestamp、nonce 和 body SHA-256。
-5. Worker 校验签名、时钟窗口、nonce 唯一性、账号权限与速率预算。
-6. 支持安装身份吊销、密钥轮换、IP / 设备 / 用户限流与成本熔断。
+1. 服务端首次启动生成随机配对码，并在本机控制台显示；用户主动输入到 App。
+2. 配对成功后服务端为设备生成独立随机 token；支持设备列表、撤销和重新配对。
+3. Token 只存 Android Keystore 加密保护的本地存储，服务端仅存哈希。
+4. 优先 HTTPS；开发自签证书要提供可信安装 / 指纹核验流程。若临时使用 HTTP，仅允许隔离测试网络并明确显示不安全状态，不用于公网。
+5. 默认监听指定 LAN 网卡，拒绝公网网卡；服务端防火墙仅放行信任子网。
+6. 配对码短时有效且单次使用；配对、登录、API 请求均限流。
 
-该方案提高滥用门槛，但不证明 APK 必定来自官方渠道；服务端仍应按公共接口进行防滥用设计。
+## 5. 历史数据模型
 
-## 4. Agent API 建议
+测试库至少包含 users、paired_devices、conversations、messages、agent_runs、agent_steps、tool_calls、approvals。每条记录带 user_id、product_id 和会话关联；所有读写按认证上下文过滤。测试产品 ID 使用独立测试命名空间（例如 zhixing-ai-dev），不得依赖旧 Worker 对未知 ID 的回退逻辑。
 
-旧 /api/chat 可继续承担普通聊天兼容层；Agent 应增加独立版本化路由，不要把整个 Agent 执行逻辑塞入旧聊天分支。
+未来接生产时再评估 zhixing-ai 账号 / 历史迁移。测试库不自动同步生产历史，也不宣称是云历史。
 
-建议接口：
+## 6. SSE 与取消
 
-- POST /api/agent/runs：创建运行，包含 conversation ID、用户输入、附件引用、授权工具范围和客户端幂等键。
-- GET /api/agent/runs/{run_id}/events：订阅事件，支持 Last-Event-ID / sequence 恢复。
-- POST /api/agent/runs/{run_id}/cancel：取消运行。
-- POST /api/agent/runs/{run_id}/approvals/{approval_id}：批准或拒绝待确认动作。
-- GET /api/agent/runs/{run_id}：读取运行状态、步骤摘要和最终结果。
-- POST /api/mobile/bootstrap 与 /api/mobile/challenge：移动端注册和 challenge；最终路径由后端实现确定。
+SSE Parser 需处理 UTF-8 跨 chunk、CRLF / LF、多 data 行、event ID、断流、超时、重复事件和取消。客户端用 sequence 去重，重连时恢复 run 状态。取消操作必须由服务端中断模型流和当前工具请求。
 
-以上是新 API 设计建议，不代表这些路径当前存在。实现前要确定错误格式、版本策略、幂等语义、身份校验顺序与 SSE 重连行为。
+## 7. 语音 API 流程
 
-## 5. 身份与事件字段
+- App 录制 PCM/WAV 或 Ogg Opus，上传 LAN /api/voice/asr。
+- LAN 服务端将文件转发到 DeepSeek /v1/tools/asr，返回识别文本；ASR 是整段上传、整段返回，不支持流式识别。
+- 识别文本进入 /api/chat 或 /api/agent/runs。
+- 最终答复文本交给 /api/voice/tts，服务端代理 DeepSeek /v1/tools/tts；按音频块流式传回 App。
+- 支持停止录音、停止播放、取消当前请求；断流音频不得作为成功结果保留。
+- 服务端限制录音时长、上传体积、并发和调用额度；不默认长期保存原始录音。
 
-创建请求建议包含 protocol_version、conversation_id、client_request_id、message、attachment_ids、enabled_tool_scopes 和 user_constraints。user_id / app_id 应从可信认证上下文和服务端配置确定，不接受客户端自报身份。
+## 8. 后续生产迁移
 
-事件流建议包含 protocol_version、run_id、sequence、event、created_at、data。服务端分配 sequence；客户端重复收到相同 sequence 不得重复展示。事件流不包含密钥、访问令牌、完整附件文本或敏感工具参数。
-
-## 6. 运行数据模型建议
-
-旧云历史采用会话与消息分表。可评估复用普通消息表，但 Agent 需要运行、步骤、工具调用和审批记录：
-
-- zx_agent_runs：用户、产品、会话、状态、预算摘要、时间。
-- zx_agent_steps：运行 ID、序号、类型、状态、用户可见摘要、时间。
-- zx_agent_tool_calls：工具 ID / 版本、风险等级、脱敏参数摘要、状态、耗时和错误码。
-- zx_agent_approvals：一次性 approval ID、运行 ID、tool call ID、用户决定、过期和消费时间。
-
-这些是新表建议，不代表旧数据库已创建。迁移 SQL 必须包含索引、RLS、外键级联、所有权校验与保留 / 删除策略。
-
-## 7. 文件处理
-
-Android 使用系统文件选择器 / Photo Picker，由用户主动选择，不扫描整个设备存储。上传前和服务端都要校验文件类型与大小；附件引用绑定用户和会话。默认不把原始文件写入云聊天历史；保留期限必须明示。
-
-## 8. 流式处理
-
-SSE Parser 处理 UTF-8 跨 chunk 字符、CRLF / LF、多条 data 行、event ID、断流、超时、重复事件和取消。重连按最后消费序号恢复；无法恢复则读取 run 状态快照。错误提示不回显堆栈、密钥或上游原始 HTML。
-
-## 9. A0 部署审计
-
-- 核对 api.zhixing.us.ci 的 DNS / TLS / Worker 部署版本。
-- 实测 /api/chat、登录、模型配置、额度和云历史路由。
-- 验证 zhixing-ai 账号与历史；确认 learning 与 zhixing-ai 隔离。
-- 核对 Durable Objects、Supabase 表、RLS、Cron、Secrets 与限流。
-- 单独实现并验证无 Origin 原生请求和签名认证。
-- 新增 Agent 路由与工具执行服务；旧 /api/chat 不自动获得 Agent 权限。
-- 制定运行数据保留、删除、审计和成本告警策略。
-
-完成前，Android 只使用 mock / 测试环境接口，不得把未验证生产路由写成已正式接入。
+LAN API 与旧 Worker 的兼容层应隔离于业务逻辑，采用 Repository / Adapter。未来可把 SQLite Adapter 替换为 Supabase / 云历史 Adapter，把 LAN 配对替换为正式移动端身份认证，把本地模型代理替换为生产 Worker；迁移必须通过同一契约测试。禁止直接把 LAN 地址写死进正式 Release。
