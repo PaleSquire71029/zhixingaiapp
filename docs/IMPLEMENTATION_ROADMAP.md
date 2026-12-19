@@ -33,12 +33,12 @@ S-007 Termux Python 3.13 pure-Python dependency verification：https://github.co
 
 S-007 的 Android 客户端和服务端 API 已完成 CI 与目标手机核心闭环验收。用户确认 Termux 启动、客户端连接、设备配对、会话 / 消息使用以及 App 完全退出后重新打开均正常。Termux 必须保持前台才能满足持续运行需求，因此开始 S-008。
 
-S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设计](SERVER_ANDROID_APP_DESIGN.md)。目标是新增独立 APK，将当前仓库 `server/app` 通过 Chaquopy 嵌入 Android App，使用前台服务托管 Uvicorn；提供控制台、启动 / 停止、运行状态、配对码、常驻通知，并明确电池 / 厂商后台限制。服务默认仅绑定 `127.0.0.1:8765`，不暴露公网。
+S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设计](SERVER_ANDROID_APP_DESIGN.md)。目标是新增独立 APK，将当前仓库 `server/app` 通过 Chaquopy 嵌入 Android App，使用前台服务托管 Uvicorn；提供控制台、启动 / 停止、运行状态、配对码、常驻通知，并明确电池 / 厂商后台限制。服务默认仅绑定 `127.0.0.1:8765`，不暴露公网。Uvicorn bridge 生命周期测试已通过前置 CI；最终 Gradle APK 构建 / Artifact 上传仍待验证。图形版使用独立 SQLite，不会自动迁移 Termux 私有目录中的历史和令牌；首次切换需要在聊天客户端重新配对，旧 Termux 数据保留在 Termux 内，验收前不要卸载 Termux。
 
 
 ## 后续范围（暂不编号）
 
-- **P2 普通 AI 聊天：** 在服务端配置 DeepSeek Key；实现普通聊天请求、SSE 增量返回、停止生成和 assistant 历史持久化。进入 P2 时再基于真实依赖定义一个有限交付项，不预先编造 S-008、S-009 等编号。
+- **P2 普通 AI 聊天：** 在图形化服务端配置 DeepSeek Key；实现普通聊天请求、SSE 增量返回、停止生成和 assistant 历史持久化。待 S-008 完成并验收后进入。
 - **P3 Agent：** 工具白名单、权限审批、事件恢复和取消。
 - **P4 语音与 Pad：** ASR / TTS、Pad 自适应布局。
 - **P5 稳定性与 Windows：** Termux 后台 / 电池策略，之后再适配 Windows 7 64 位服务端。
@@ -47,7 +47,7 @@ S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设�
 
 - 当前首选运行宿主为独立图形化 Android 服务端 App（Android Foreground Service + Chaquopy）；Termux 保留为备用开发 / 排障宿主。服务端核心保持标准 Python / FastAPI / SQLite，避免绑定 Android 私有 API。
 - Android App 使用 Kotlin + Jetpack Compose，不采用整页 WebView。
-- Agent 后续运行在 Termux 服务端进程中；推理通过 DeepSeek 官方 API。
+- Agent 后续运行在图形化服务端 App 托管的 Python 服务进程中；推理通过 DeepSeek 官方 API。
 - Windows 7 64 位完整服务端部署延后到 Android 端闭环后。
 - 数学学习、学科讲解、拍照搜题、作业辅导、学习版和计算器 AI 全部留在原 `zhixingapp`，不得迁入本仓库。
 - 测试服务默认只监听 `127.0.0.1:8765`；不向公网开放，不做端口映射；DeepSeek Key 不进入客户端。
