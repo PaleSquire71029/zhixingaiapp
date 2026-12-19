@@ -64,3 +64,7 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 - Android Client Run #50505688066 success，Artifact ID 17316512899。
 - [下载 0.5.5 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899)。
 - 真机验收待用户确认：菜单位置、键盘打开 / 关闭时的输入栏位置与动画。
+
+## 0.5.5 真机截图复核（2026-12-20）
+
+目标手机截图显示模式菜单浮层虽然已采用统一样式，但会遮挡 Composer 上方的 Agent 活动卡片。定位：`DshMobileComposer` 内部的模式 Popup 采用 `Alignment.BottomStart`，在底部胶囊上方展开；Popup 不占用 `Scaffold` 的布局空间，聊天列表不会自动为其让位。该问题属于实际布局 / 可用性缺陷，不能以 Popup 阴影或层级样式修饰代替修复。后续需保留所有菜单项和 Agent 活动内容，调整浮层呈现与聊天内容的空间关系，并在 IME 打开 / 关闭两种状态下检查锚点和 Insets。0.5.5 原 CI 结果不代表此问题已修复。
