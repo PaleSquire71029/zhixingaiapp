@@ -452,6 +452,7 @@ private fun ConversationDetailScreen(
     var streamingContent by remember { mutableStateOf("") }
     var stopRequested by remember { mutableStateOf(false) }
     var userMessageAccepted by remember { mutableStateOf(false) }
+    var agentStatus by remember { mutableStateOf<String?>(null) }
 
     suspend fun reloadMessages() {
         loading = true
@@ -475,6 +476,79 @@ private fun ConversationDetailScreen(
     LaunchedEffect(messages.size, streamingContent.length, sending) {
         val target = messages.size + if (sending) 1 else 0
         if (target > 0) listState.animateScrollToItem(target - 1)
+    }
+
+    fun startStreaming(useAgent: Boolean) {
+        val content = draft.trim()
+        if (content.isBlank() || sending) return
+        error = null
+        unauthorized = false
+        streamingContent = ""
+        agentStatus = if (useAgent) "正在准备联网 Agent……" else null
+        sending = true
+        stopRequested = false
+        userMessageAccepted = false
+
+        val listener = object : ChatStreamListener {
+            override fun onUserMessage(message: ChatMessage) {
+                scope.launch {
+                    userMessageAccepted = true
+                    draft = ""
+                    if (messages.none { it.id == message.id }) {
+                        messages = messages + message
+                    }
+                }
+            }
+
+            override fun onDelta(content: String) {
+                scope.launch { streamingContent += content }
+            }
+
+            override fun onStatus(status: String) {
+                scope.launch { agentStatus = status }
+            }
+
+            override fun onCompleted(message: ChatMessage?) {
+                scope.launch {
+                    sending = false
+                    streamCall = null
+                    streamingContent = ""
+                    agentStatus = null
+                    reloadMessages()
+                }
+            }
+
+            override fun onFailure(errorCause: Throwable) {
+                scope.launch {
+                    sending = false
+                    streamCall = null
+                    streamingContent = ""
+                    agentStatus = null
+                    if (stopRequested) {
+                        error = null
+                        delay(250)
+                        runCatching {
+                            messages = withContext(Dispatchers.IO) {
+                                ServerApi.getMessages(baseUrl, token, conversation.id)
+                            }
+                        }.onFailure { refreshError ->
+                            error = friendlyError(refreshError)
+                        }
+                    } else {
+                        error = friendlyError(errorCause)
+                        unauthorized = errorCause is ApiException &&
+                            errorCause.statusCode == 401
+                        if (userMessageAccepted) reloadMessages()
+                    }
+                }
+            }
+        }
+
+        streamCall = if (useAgent) {
+            ServerApi.streamAgentChat(baseUrl, token, conversation.id, content, listener)
+        } else {
+            ServerApi.streamChat(baseUrl, token, conversation.id, content, listener)
+        }
     }
 
     Column(
@@ -562,7 +636,7 @@ private fun ConversationDetailScreen(
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Text(
-                                        "知行 AI · 正在生成",
+                                        agentStatus ?: "知行 AI · 正在生成",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFFB8DDEC)
                                     )
@@ -593,9 +667,13 @@ private fun ConversationDetailScreen(
             }
         }
 
+        if (sending && agentStatus != null) {
+            Text(agentStatus.orEmpty(), color = Color(0xFF9EDDEB), style = MaterialTheme.typography.bodySmall)
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
@@ -617,79 +695,16 @@ private fun ConversationDetailScreen(
                     Text(if (stopRequested) "停止中" else "停止")
                 }
             } else {
-                Button(
-                    enabled = draft.isNotBlank(),
-                    onClick = {
-                        val content = draft.trim()
-                        error = null
-                        unauthorized = false
-                        streamingContent = ""
-                        sending = true
-                        stopRequested = false
-                        userMessageAccepted = false
-
-                        streamCall = ServerApi.streamChat(
-                            baseUrl,
-                            token,
-                            conversation.id,
-                            content,
-                            object : ChatStreamListener {
-                                override fun onUserMessage(message: ChatMessage) {
-                                    scope.launch {
-                                        userMessageAccepted = true
-                                        draft = ""
-                                        if (messages.none { it.id == message.id }) {
-                                            messages = messages + message
-                                        }
-                                    }
-                                }
-
-                                override fun onDelta(content: String) {
-                                    scope.launch {
-                                        streamingContent += content
-                                    }
-                                }
-
-                                override fun onCompleted(message: ChatMessage?) {
-                                    scope.launch {
-                                        sending = false
-                                        streamCall = null
-                                        streamingContent = ""
-                                        reloadMessages()
-                                    }
-                                }
-
-                                override fun onFailure(errorCause: Throwable) {
-                                    scope.launch {
-                                        sending = false
-                                        streamCall = null
-                                        streamingContent = ""
-                                        if (stopRequested) {
-                                            error = null
-                                            delay(250)
-                                            runCatching {
-                                                messages = withContext(Dispatchers.IO) {
-                                                    ServerApi.getMessages(
-                                                        baseUrl,
-                                                        token,
-                                                        conversation.id
-                                                    )
-                                                }
-                                            }.onFailure { refreshError ->
-                                                error = friendlyError(refreshError)
-                                            }
-                                        } else {
-                                            error = friendlyError(errorCause)
-                                            unauthorized = errorCause is ApiException &&
-                                                errorCause.statusCode == 401
-                                            if (userMessageAccepted) reloadMessages()
-                                        }
-                                    }
-                                }
-                            }
-                        )
-                    }
-                ) { Text("发送") }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Button(
+                        enabled = draft.isNotBlank(),
+                        onClick = { startStreaming(useAgent = false) }
+                    ) { Text("发送") }
+                    Button(
+                        enabled = draft.isNotBlank(),
+                        onClick = { startStreaming(useAgent = true) }
+                    ) { Text("Agent") }
+                }
             }
         }
     }
