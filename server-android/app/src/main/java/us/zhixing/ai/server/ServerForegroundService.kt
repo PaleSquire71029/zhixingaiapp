@@ -81,7 +81,9 @@ class ServerForegroundService : Service() {
                     "start",
                     HOST,
                     port,
-                    filesDir.resolve("zhixing-ai-server").absolutePath
+                    filesDir.resolve("zhixing-ai-server").absolutePath,
+                    DeepSeekSecretStore.read(this).orEmpty(),
+                    DEFAULT_DEEPSEEK_MODEL
                 ).toString()
             }.onSuccess { pairingCode ->
                 ServerRuntime.update(
@@ -226,6 +228,7 @@ class ServerForegroundService : Service() {
         const val EXTRA_PORT = "server_port"
 
         private const val HOST = "127.0.0.1"
+        private const val DEFAULT_DEEPSEEK_MODEL = "deepseek-flash"
         private const val CHANNEL_ID = "zhixing_ai_server"
         private const val NOTIFICATION_ID = 8765
         private const val OPEN_REQUEST = 1
