@@ -923,7 +923,6 @@ private fun ConversationDetailScreen(
             draft = draft,
             onDraftChange = { draft = it },
             useAgent = useAgent,
-            onModeChange = { useAgent = it },
             sending = sending,
             stopRequested = stopRequested,
             onSend = ::startStreaming,
@@ -931,8 +930,6 @@ private fun ConversationDetailScreen(
                 stopRequested = true
                 streamCall?.cancel()
             },
-            thinkingEnabled = thinkingEnabled,
-            onThinkingChange = { thinkingEnabled = it },
         )
     }
 }
