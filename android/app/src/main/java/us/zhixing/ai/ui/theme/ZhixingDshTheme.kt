@@ -19,6 +19,9 @@ import androidx.core.view.WindowCompat
 
 val SimpleChatMonoFamily: FontFamily = FontFamily.Monospace
 
+/** Compatibility alias for existing DSH-era screen components. */
+val DshMonoFamily: FontFamily = SimpleChatMonoFamily
+
 private const val SimpleChatTypeScale = 0.925f
 
 private fun simpleChatTextStyle(
@@ -49,7 +52,7 @@ private val SimpleChatTypography = Typography(
 private val SimpleChatLightScheme = lightColorScheme(
     primary = SimpleChatPalette.BrandBlue,
     onPrimary = Color.White,
-    primaryContainer = SimpleChatPalette.UserBubble,
+    primaryContainer = SimpleChatPalette.Selected,
     onPrimaryContainer = SimpleChatPalette.TextPrimary,
     secondary = Color(0xFF585E72),
     onSecondary = Color.White,
@@ -61,9 +64,9 @@ private val SimpleChatLightScheme = lightColorScheme(
     onSurface = SimpleChatPalette.TextPrimary,
     surfaceVariant = SimpleChatPalette.FieldBackground,
     onSurfaceVariant = SimpleChatPalette.TextSecondary,
-    surfaceContainer = Color(0xFFF7F7F8),
-    surfaceContainerHigh = Color(0xFFF2F3F5),
-    surfaceContainerHighest = Color(0xFFEBEEF2),
+    surfaceContainer = Color(0xFFF5F6F8),
+    surfaceContainerHigh = SimpleChatPalette.FieldBackground,
+    surfaceContainerHighest = SimpleChatPalette.FieldBackground,
     surfaceContainerLow = Color(0xFFFAFAFA),
     outline = SimpleChatPalette.Outline,
     outlineVariant = SimpleChatPalette.Divider,

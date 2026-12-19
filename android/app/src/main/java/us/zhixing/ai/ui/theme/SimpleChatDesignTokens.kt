@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 /**
- * SimpleChat v1.2.6 layout scale, adapted for Zhixing's server-backed screens.
+ * SimpleChat v1.1.3 layout scale, adapted for Zhixing's server-backed screens.
  * Source: Pokanshuu/Simple-Chat v1.1.3 (MIT), pinned at ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5.
  */
 object SimpleChatSpace {
@@ -28,19 +28,19 @@ val SimpleChatContainerShape = RoundedCornerShape(24.dp)
 val SimpleChatBubbleOut = RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
 val SimpleChatBubbleIn = RoundedCornerShape(18.dp, 18.dp, 18.dp, 6.dp)
 
-/** SimpleChat v1.2.6 light palette. */
+/** SimpleChat v1.1.3 light palette. */
 object SimpleChatPalette {
     val BrandBlue = androidx.compose.ui.graphics.Color(0xFF4D6BFE)
     val UserBubble = androidx.compose.ui.graphics.Color(0xFFDCE6FF)
     val TextPrimary = androidx.compose.ui.graphics.Color(0xFF1A1A1A)
-    val TextSecondary = TextPrimary.copy(alpha = 0.56f)
-    val Placeholder = TextPrimary.copy(alpha = 0.38f)
+    val TextSecondary = androidx.compose.ui.graphics.Color(0xFF9AA0A6)
+    val Placeholder = androidx.compose.ui.graphics.Color(0xFFB8BCC4)
     val PageBackground = androidx.compose.ui.graphics.Color.White
     val SettingsBackground = androidx.compose.ui.graphics.Color(0xFFF5F6F8)
     val Card = androidx.compose.ui.graphics.Color.White
-    val Outline = TextPrimary.copy(alpha = 0.09f)
-    val Divider = TextPrimary.copy(alpha = 0.06f)
-    val FieldBackground = TextPrimary.copy(alpha = 0.05f)
+    val Outline = androidx.compose.ui.graphics.Color(0xFFEAEBEF)
+    val Divider = androidx.compose.ui.graphics.Color(0xFFF0F0F2)
+    val FieldBackground = androidx.compose.ui.graphics.Color(0xFFF2F3F5)
     val Selected = androidx.compose.ui.graphics.Color(0xFFE8EDFF)
     val Error = androidx.compose.ui.graphics.Color(0xFFF5222D)
 }

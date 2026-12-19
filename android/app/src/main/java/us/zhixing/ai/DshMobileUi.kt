@@ -484,7 +484,7 @@ internal fun DshMobileMessageItem(
                     Box(
                         modifier = Modifier
                             .widthIn(max = maxWidth * 0.82f)
-                            .background(scheme.primaryContainer, SimpleChatBubbleOut)
+                            .background(SimpleChatPalette.UserBubble, SimpleChatBubbleOut)
                             .clickable { actionsVisible = !actionsVisible }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
@@ -492,7 +492,7 @@ internal fun DshMobileMessageItem(
                         Text(
                             text = message.content,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = scheme.onPrimaryContainer,
+                            color = SimpleChatPalette.TextPrimary,
                         )
                     }
                 }
