@@ -262,7 +262,7 @@ private fun ServerConsole() {
                             onCheckedChange = {
                                 keepAwake = it
                                 ServerPreferences.setKeepCpuAwake(context, it)
-                                if (state.phase == ServerPhase.RUNNING) {
+                                if (state.phase == ServerPhase.RUNNING || state.phase == ServerPhase.STARTING) {
                                     ServerForegroundService.refreshWakeLock(context)
                                 }
                             }
