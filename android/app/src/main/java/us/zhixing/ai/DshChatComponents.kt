@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.markdown.MarkdownText
+import us.zhixing.ai.ui.components.DshModeCapsule
 
 private val DshUserBubble = Color(0xFFEAF0FF)
 private val DshBorder = Color(0xFFE6EAF1)
@@ -429,84 +430,112 @@ internal fun DshComposer(
     thinkingEnabled: Boolean,
     onThinkingChange: (Boolean) -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val canSend = draft.isNotBlank() && !sending
+
+    // Port of DSH Mobile's compact bottom composer. The mode controls are an app-specific
+    // extension, drawn as DSH capsules rather than Material FilterChip widgets.
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)
-            .animateContentSize(),
-        color = Color.White,
-        shape = RoundedCornerShape(25.dp),
-        border = BorderStroke(1.dp, DshBorder),
-        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth(),
+        color = scheme.surface,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box {
-                if (draft.isEmpty()) {
-                    Text(
-                        text = if (useAgent) "向联网 Agent 描述你的任务…" else "向知行 AI 发送消息…",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-                BasicTextField(
-                    value = draft,
-                    onValueChange = onDraftChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 46.dp, max = 150.dp),
-                    enabled = !sending,
-                    textStyle = TextStyle(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                    ),
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                    ),
-                    decorationBox = { innerTextField -> innerTextField() },
-                )
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(
+                DshModeCapsule(
+                    label = "普通对话",
                     selected = !useAgent,
-                    onClick = { if (!sending) onModeChange(false) },
                     enabled = !sending,
-                    label = { Text("普通对话") },
+                    onClick = { onModeChange(false) },
                 )
-                Spacer(Modifier.width(7.dp))
-                FilterChip(
+                DshModeCapsule(
+                    label = "联网 Agent",
                     selected = useAgent,
-                    onClick = { if (!sending) onModeChange(true) },
                     enabled = !sending,
-                    label = { Text("联网 Agent") },
+                    onClick = { onModeChange(true) },
                 )
                 if (!useAgent) {
-                    Spacer(Modifier.width(7.dp))
-                    FilterChip(
+                    DshModeCapsule(
+                        label = "深度思考",
                         selected = thinkingEnabled,
-                        onClick = { if (!sending) onThinkingChange(!thinkingEnabled) },
                         enabled = !sending,
-                        label = { Text("深度思考") },
+                        onClick = { onThinkingChange(!thinkingEnabled) },
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                Button(
-                    onClick = if (sending) onStop else onSend,
-                    enabled = if (sending) !stopRequested else draft.isNotBlank(),
-                    shape = CircleShape,
-                    modifier = Modifier.size(44.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            }
+
+            Row(verticalAlignment = Alignment.Bottom) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(scheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
+                        .border(
+                            1.dp,
+                            scheme.outlineVariant.copy(alpha = 0.5f),
+                            RoundedCornerShape(22.dp),
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    if (draft.isEmpty()) {
+                        Text(
+                            text = if (useAgent) "描述你希望 Agent 完成的任务…" else "发消息…",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        )
+                    }
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = onDraftChange,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            color = scheme.onSurface,
+                            fontSize = 16.sp,
+                            lineHeight = 23.sp,
+                        ),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
+                        singleLine = false,
+                        maxLines = 6,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 24.dp, max = 132.dp),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                val sendBackground = when {
+                    sending -> scheme.errorContainer
+                    canSend -> scheme.primary
+                    else -> scheme.surfaceContainerHighest
+                }
+                val sendTint = when {
+                    sending -> scheme.error
+                    canSend -> scheme.onPrimary
+                    else -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(bottom = 1.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(sendBackground)
+                        .clickable(
+                            enabled = if (sending) !stopRequested else canSend,
+                            onClick = { if (sending) onStop() else onSend() },
+                        ),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = if (sending) Icons.Rounded.Stop else Icons.Filled.ArrowUpward,
                         contentDescription = if (sending) "停止生成" else "发送",
-                        modifier = Modifier.size(20.dp),
+                        tint = sendTint,
+                        modifier = Modifier.size(21.dp),
                     )
                 }
             }
