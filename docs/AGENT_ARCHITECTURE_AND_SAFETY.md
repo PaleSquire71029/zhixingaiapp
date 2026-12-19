@@ -1,6 +1,14 @@
 # Agent 架构与安全设计
 
-> 日期：2026-12-19；目标架构，尚未实现。
+> 日期：2026-12-19；S-010 首版只读联网模式已实现；本文件其余自有 Agent Runtime、工具注册 / 审批、持久化与恢复设计仍属后续架构。
+
+## S-010 已交付能力与边界
+
+当前客户端聊天页有独立 Agent 按钮，服务端接口为 `POST /api/v1/conversations/{id}/agent/stream`。首版通过 DeepSeek Anthropic Messages API 的 provider-managed `deepseek_web_search` 和 `deepseek_read_url` 提供对话型只读联网能力，模型自行判断是否搜索 / 阅读；服务端转发进度、回答和来源，保存 user / assistant 消息并支持取消 / 部分回答保留。请求启用 `safety_check.level=high`。
+
+这不是本地 Agent Runtime。DeepSeek 官方说明托管 Web Tools 是面向 Chatbot 的对话工具；通用自有 Agent 应使用单独的 Search / Fetch API。URL 阅读只解析最新 user message 中最多前 10 个不同 URL。当前不具备自有 Tool Registry、AgentRun / Step 记录、用户审批、断线恢复、文件读写、Shell 或任意代码执行。网页结果仍是不可信数据，不能覆盖 system prompt。
+
+S-010 测试：Server Tests 26 passed, 1 warning；Android Client CI success；Android Server App CI success。真实联网请求和手机体验仍待用户验收，详见 `docs/NEXT_SESSION_HANDOFF.md`。
 
 ## 1. 部署形态
 
@@ -10,7 +18,7 @@ Agent 运行在 LAN 主机进程中；手机不负责 Agent 编排，也不执�
 
 ## 2. 开源框架选择
 
-首选做小型原型验证 Hugging Face smolagents 的 **ToolCallingAgent**：它支持工具调用式 Agent，并能接入 MCP 工具。DeepSeek 官方 API 支持工具调用，二者可通过兼容适配器对接；必须先验证实际请求格式、流式事件和工具调用循环。
+后续自有 Agent Runtime 可先评估 Hugging Face smolagents 的 **ToolCallingAgent**，并验证与 DeepSeek 的兼容性；但不要把当前 provider-managed Web Tools 误认为已经接入了 smolagents 或自有 Tool Registry。
 
 **首版不启用 smolagents CodeAgent 或任意 Python 执行。** smolagents 文档明确提醒其 LocalPythonExecutor 不是安全沙箱；即使使用 CodeAgent，也必须使用隔离沙箱。首版使用显式 ToolCallingAgent + 自有 Tool Registry + 参数 Schema + 服务端授权策略。
 
