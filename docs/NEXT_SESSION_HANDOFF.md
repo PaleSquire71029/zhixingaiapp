@@ -59,7 +59,7 @@ S-009 的范围见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DES
   - `POST /api/v1/conversations/{id}/chat/stream` — DeepSeek SSE 普通聊天，user / assistant 都持久化
   - `DELETE /api/v1/conversations/{id}`
 - 消息写入必须经过设备 Bearer 认证；跨用户或不存在的会话统一返回 404。空白消息 422，超长消息 413，额外 role 字段 422。
-- 目前仍没有 assistant 回复生成；这是本地用户消息历史，不是完整 AI 聊天。
+- S-009 已增加 assistant 回复生成：普通聊天经 DeepSeek SSE 返回并写入 SQLite；真实 Key 目标设备验收待完成。
 
 ## 已交付 Android 客户端
 
@@ -75,30 +75,28 @@ S-009 的范围见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DES
 
 ## CI 验证
 
-- Server Tests run #50447455363：**11 passed, 1 warning**。  
-  https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
-- Android CI run #50452090812：**success**；`:app:testDebugUnitTest`、`:app:assembleDebug` 和 Artifact 上传全部通过。  
-  https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812
-- Android 单元测试含 4 个 API Mock 用例，覆盖 Bearer 认证、会话列表响应解析、消息请求 / 响应以及 401、DELETE 204。
-- Artifact：`zhixing-ai-debug-apk`，9,119,841 bytes；2026-12-19 上传，计划 7 天后（2026-12-26）过期。请在上述 Run 页面底部的 Artifacts 区域下载。
-- 初版测试 Mock 曾因使用 Kotlin JVM 测试编译环境不可见的 `com.sun.net.httpserver` 编译失败；已改为标准 `ServerSocket` Mock，最终 CI 通过。
-- Actions runner 同时提示部分 Node.js 20 / setup-java v4 将来需要升级；不影响本次结果。
+S-009 当前最终 CI：
+- Server Tests run #50460448214：19 passed, 1 warning。https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460448214
+- Android Client run #50460853066：testDebugUnitTest / assembleDebug / Artifact success；新版 APK Artifact ID 17298244738。https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460853066
+- Android Server App run #50460877658：Chaquopy dependencies / Python bridge / Gradle build / Artifact success；新版 APK Artifact ID 17297884467。https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460877658
+
+S-007 的历史基线记录仍保留在开发日志中；无需重新执行旧版 APK 构建。S-009 三类 CI 均通过，但真实 DeepSeek Key 和目标手机体验尚未验收。
 
 ## S-007 真机验收状态
 
 **核心闭环真机验收通过（2026-12-19）：**用户确认 Termux 服务端启动、客户端连接、设备配对、会话 / 消息功能均正常；App 完全退出后重新打开，配对状态和历史也正常恢复。Termux 需要保持前台的体验不足以满足后台服务器用途。
 
-## S-008 已关闭；S-009 当前实施中
+## S-008 已关闭；S-009 代码与 CI 已完成
 
+S-009 当前只剩真实 Key / 目标手机验收。代码和自动化验证不得重复拆成 S-010、S-011 等小编号。
 
 ## 产品边界与后续阶段
 
-- S-007、S-008 均已关闭；当前只实施 S-009 普通 AI 聊天完整闭环，不人为拆成连续微步骤。
-- P2 普通 AI 聊天的目标：服务端配置 DeepSeek API Key、普通聊天请求、SSE 增量输出、停止生成和 assistant 历史持久化；进入时再定义一个有限交付项。
+- S-007、S-008 已关闭；S-009 的代码与 CI 已完成，等待真实 Key 联调后关闭。
 - P3 Agent、P4 ASR / TTS 与 Pad、P5 Termux 稳定性 / Windows 服务端均为后续里程碑，尚未开始。
 - 数学学习、学科讲解、拍照搜题、作业辅导、学习版和计算器内 AI 继续留在原 `zhixingapp`，不可迁入本仓库。
 - 测试服务只默认监听 `127.0.0.1`，不开放公网、不做端口映射；DeepSeek Key 永不进入 APK、Git 或客户端日志。
 
 ## 新对话启动
 
-只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一研发待办是完成 S-009。新对话先读取 docs/P2_CHAT_IMPLEMENTATION_DESIGN.md，并从 API Key 加密存储、Python bridge 传参和 FastAPI SSE provider 开始；然后在同一 S-009 完成 Android 客户端流式展示、停止和 CI。
+只读取仓库即可继续：先看 `README.md`、`docs/DEVELOPMENT_PROTOCOL.md`、本文件、`docs/IMPLEMENTATION_STATUS.md`、`docs/IMPLEMENTATION_ROADMAP.md`、`docs/DEVELOPMENT_LOG.md`，然后重新核对最新 `main` 与 CI。当前唯一研发待办是完成 S-009 目标设备验收。先阅读 docs/P2_CHAT_IMPLEMENTATION_DESIGN.md 与本节验收步骤；不要重复实现已通过 CI 的加密存储 / Python bridge / SSE provider / Android SSE UI。
