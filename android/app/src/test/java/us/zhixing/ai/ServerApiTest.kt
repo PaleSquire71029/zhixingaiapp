@@ -11,8 +11,10 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 class ServerApiTest {
     @Test
@@ -199,3 +201,80 @@ class ServerApiTest {
         }
     }
 }
+
+
+    @Test
+    fun streamChatParsesSseAndPostsOnlyUserContentWithBearerToken() {
+        val receivedUser = AtomicReference<ChatMessage?>()
+        val receivedAssistant = AtomicReference<ChatMessage?>()
+        val receivedDelta = StringBuilder()
+        val failure = AtomicReference<Throwable?>()
+        val completed = CountDownLatch(1)
+
+        val userMessage = JSONObject()
+            .put("id", "user-1")
+            .put("role", "user")
+            .put("content", "你好")
+            .put("created_at", "now")
+        val assistantMessage = JSONObject()
+            .put("id", "assistant-1")
+            .put("role", "assistant")
+            .put("content", "你好！")
+            .put("created_at", "later")
+        val sse = buildString {
+            append("data: ")
+            append(JSONObject().put("type", "user_message").put("message", userMessage))
+            append("\n\n")
+            append("data: ")
+            append(JSONObject().put("type", "delta").put("content", "你好"))
+            append("\n\n")
+            append("data: ")
+            append(JSONObject().put("type", "delta").put("content", "！"))
+            append("\n\n")
+            append("data: ")
+            append(JSONObject().put("type", "completed").put("message", assistantMessage))
+            append("\n\n")
+        }
+
+        val request = withServer(
+            handler = { MockResponse(200, sse) }
+        ) { baseUrl ->
+            ServerApi.streamChat(
+                baseUrl,
+                "device-secret",
+                "conversation-1",
+                "你好",
+                object : ChatStreamListener {
+                    override fun onUserMessage(message: ChatMessage) {
+                        receivedUser.set(message)
+                    }
+
+                    override fun onDelta(content: String) {
+                        receivedDelta.append(content)
+                    }
+
+                    override fun onCompleted(message: ChatMessage?) {
+                        receivedAssistant.set(message)
+                        completed.countDown()
+                    }
+
+                    override fun onFailure(error: Throwable) {
+                        failure.set(error)
+                        completed.countDown()
+                    }
+                }
+            )
+            assertTrue("SSE callback timed out", completed.await(5, TimeUnit.SECONDS))
+        }
+
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/conversations/conversation-1/chat/stream", request.path)
+        assertEquals("Bearer device-secret", request.headers["authorization"])
+        val payload = JSONObject(request.body)
+        assertEquals(1, payload.length())
+        assertEquals("你好", payload.getString("content"))
+        assertEquals("你好", receivedUser.get()?.content)
+        assertEquals("你好！", receivedDelta.toString())
+        assertEquals("你好！", receivedAssistant.get()?.content)
+        assertEquals(null, failure.get())
+    }
