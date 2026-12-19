@@ -128,7 +128,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
 未修改服务端 API、Agent 工具逻辑或 S-010 provider-managed 搜索。此步不是完整 DSH 聊天体验；折叠思考、工具步骤卡、Markdown / LaTeX、模型选择和真实 Token / 耗时统计仍未实现。
 
-## DSH Mobile UI 移植进展（第一批，等待 CI）
+## DSH Mobile UI 与真实思考链路（CI 已通过，真机验收待完成）
 
 - [x] DSH Mobile MIT Markdown block parser、inline formatting、代码高亮和 Compose renderer 已接入。
 - [x] Assistant 正文支持标题、段落、列表、引用、分割线、表格、链接和代码块；流式未闭合代码围栏可显示。
@@ -142,7 +142,17 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Server Tests 修复后 Run #50476033092 success（28 passed，1 warning）。
 - [ ] Android Client Run #50475849418 因测试 mock 使用 [DONE]（当前监听器只对 completed 事件触发完成回调）导致新增禁用思考测试超时；已修正 mock 事件并提交，等待重新验证。
 - [ ] Android Server App Run #50476033046 正在执行 Python bridge / Gradle 构建，Artifact 尚待上传。
-- [ ] 目标手机的竖屏 / 横屏 / 软键盘及思考卡恢复验收尚未进行。
+- [x] 普通聊天真实思考内容链路代码与三类 CI 已通过；旧 SQLite 自动迁移测试通过。
+- [ ] 目标手机竖屏 / 横屏、抽屉、键盘避让、深度思考开关、思考卡折叠 / 历史恢复验收尚未进行。
+
+### 0.4.0 APK Artifact
+
+| 应用 | CI | Artifact | 大小 | 下载 |
+|---|---|---|---:|---|
+| 知行 AI 客户端 | [#50476175297](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476175297) | 17304774247 | 16,600,491 bytes | [下载 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476175297/artifacts/17304774247) |
+| 知行 AI 服务端 | [#50476033046](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033046) | 17305111658 | 29,880,498 bytes | [下载 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033046/artifacts/17305111658) |
+
+两个 Artifact 保留至 2026-12-26 UTC。下载 ZIP 后解压，分别安装其中的 app-debug.apk。客户端与服务端必须配套升级到 0.4.0；无需清空服务端 SQLite 数据或重新配对。
 
 ## 尚未实现
 
@@ -159,7 +169,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 ## 当前唯一接续点
 
-**S-011 — DSH 风格响应式聊天工作区与会话侧栏及 DSH Mobile UI 第一批移植。** 代码与 CI 通过；目标手机视觉 / 键盘验收未完成。真实 reasoning_content 数据链路已提交，当前等待 Server / Client / Server App CI 验证；通过后进入目标手机联合验收。
+**S-011 — DSH 风格响应式聊天工作区、DSH Mobile UI 移植与真实 thinking 链路。** Server Tests、Android Client、Android Server App 三类 CI 均通过；0.4.0 双 APK 已上传。当前仅剩目标手机的视觉 / 键盘 / 思考历史验收。
 
 ## 维护规则
 

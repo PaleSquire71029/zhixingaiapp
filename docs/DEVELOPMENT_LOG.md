@@ -429,3 +429,15 @@
 - Android Server App Run #50476033046：Python dependencies / syntax / bridge lifecycle 步骤正在执行；需继续核对 Gradle 与 Artifact 上传。
 - 真机验收：未进行。
 - 下一步：将客户端测试 fixture 修复与此记录一同提交，重跑 Android Client；等待 Server App CI 成功后检查两个 0.4.0 APK Artifact。
+
+
+### S-011 reasoning 链路 — 三类 CI 全部通过与 0.4.0 APK 产出
+
+- 日期：2026-12-19
+- 最终客户端测试修复提交：f59bcfb344f4f834f193f9fb77c6642670902731。禁用思考测试改为发送 completed SSE event，避免使用仅用于终止数据流、不会触发 ChatStreamListener.onCompleted 的 [DONE] 帧。
+- Server Tests：Run #50476033092 **success，28 passed, 1 warning**。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033092
+- Android Client：Run #50476175297 **success**；:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传全部通过。Artifact `zhixing-ai-debug-apk`，ID 17304774247，16,600,491 bytes；SHA-256（Artifact ZIP）5109f93f913787eebebfedbe8b664c50764df24fe8252f0386821e2565487e51。
+- Android Server App：Run #50476033046 **success**；Python 3.13 依赖安装、Pydantic pure-python wheel、bridge syntax / lifecycle test、Gradle build、Artifact 上传全部通过。Artifact `zhixing-ai-server-debug-apk`，ID 17305111658，29,880,498 bytes；SHA-256（Artifact ZIP）cd9366924495b284b85bdab9ef1a672d291e549cfbc022f525e7fb77c38864ba。
+- 客户端与服务端版本均为 0.4.0 / versionCode 4；客户端请求已扩展 thinking 字段，必须配套升级新版服务端。旧 SQLite 自动迁移 reasoning_content 列，保留既有会话 / 消息 / 配对令牌，无需清库 / 重新配对。
+- Artifact 下载：客户端 https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476175297/artifacts/17304774247；服务端 https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033046/artifacts/17305111658。两个 Artifact 保留至 2026-12-26 UTC。
+- 真机验收：尚未进行。需同时安装两个 0.4.0 APK，测试深度思考开关、实时思考卡、正文到达后折叠、停止后历史恢复、重启会话后显示思考记录、抽屉与键盘布局。

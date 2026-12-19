@@ -52,7 +52,7 @@
 - 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
 - Android CI Run #50472030329 success（:app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传通过）；Artifact ID 17303188425，9,706,046 bytes。真机验收尚未完成。
 
-### S-011 DSH Mobile 原生组件与真实思考过程（第一批 CI 通过，思考链路待验证）
+### S-011 DSH Mobile 原生组件与真实思考过程（CI 已通过，真机待验收）
 
 - 参考项目：[adgry/dsh-mobile](https://github.com/adgry/dsh-mobile)，MIT 授权；仅复用 UI / Markdown 组件，不替换知行数据层和网络层。
 - 移植范围：Markdown block parser、inline formatter、代码高亮和 renderer；用户 / 助手消息区、复制操作、Agent 活动卡、圆角输入 Composer。

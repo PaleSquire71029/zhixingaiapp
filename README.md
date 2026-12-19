@@ -59,7 +59,7 @@
 - S-008：独立图形化 Android 服务端 App 已由用户确认可用。
 - S-009：DeepSeek 普通聊天、SSE 流式输出、停止生成和历史恢复已由用户确认可用。
 - S-010：首版只读联网 Agent 已实现；搜索执行仍在 DeepSeek 云端。
-- S-011：基于 DSH Mobile（MIT）移植原生聊天 UI；Markdown / 代码高亮 / 表格、Agent 活动卡、DSH 风格 Composer 已通过 Android Client CI。真实 reasoning_content 数据链路已提交，正在等待 Server / Client / Server App 三类 CI。客户端与服务端版本升至 0.4.0。
+- S-011：基于 DSH Mobile（MIT）移植原生聊天 UI；Markdown / 代码高亮 / 表格、Agent 活动卡、DSH 风格 Composer、真实 reasoning_content 流式 / 持久化链路均已通过 Server Tests、Android Client 和 Android Server App 三类 CI。0.4.0 双 APK 已产出；目标手机验收待完成。
 
 S-010 CI：
 - Server Tests #50465966687
@@ -75,3 +75,10 @@ S-010 CI：
 - .github/workflows/：Server Tests、Android Client、Android Server App CI。
 
 聊天界面适配记录：docs/DSH_MOBILE_UI_INTEGRATION.md；第三方开源许可：docs/THIRD_PARTY_NOTICES.md。
+
+
+### 0.4.0 Android APK（需配套升级）
+
+- 客户端：<https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476175297/artifacts/17304774247>
+- 图形化服务端：<https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033046/artifacts/17305111658>
+- 下载 ZIP 并解压 app-debug.apk；两个 Artifact 保留至 2026-12-26 UTC。服务端升级会自动迁移 SQLite，不需要重新配对。
