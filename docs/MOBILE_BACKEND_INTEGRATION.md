@@ -88,15 +88,15 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
     Accept: text/event-stream
     Content-Type: application/json
 
-    {"content":"用户问题"}
+    {"content":"用户问题","thinking":true}
 
-请求仅允许 content 字段，拒绝客户端传入 role / model / API Key / user_id 等字段；空白内容 422，UTF-8 超过 32 KiB 返回 413；会话必须归属于当前设备用户，否则 404。未配置服务端 DeepSeek Key 时返回 503，不写入用户消息。
+请求只允许 content 与可选布尔值 thinking（默认 true），拒绝客户端传入 role / model / API Key / user_id 等字段；thinking=false 时关闭思考模式。空白内容 422，UTF-8 超过 32 KiB 返回 413；会话必须归属于当前设备用户，否则 404。未配置服务端 DeepSeek Key 时返回 503，不写入用户消息。
 
 上游固定为 DeepSeek 官方兼容接口：
 
     https://api.deepseek.com/chat/completions
 
-默认模型为 deepseek-flash，使用 stream=true，第一版默认禁用 thinking。客户端不能指定上游 URL 或模型，也不会获得 Key。
+默认模型为 deepseek-flash，使用 stream=true；thinking=true 转换为上游 `{"type":"enabled"}`，false 转换为 disabled。DeepSeek Flash 当前支持思考模式，默认思考强度采用服务端默认值。客户端不能指定上游 URL 或模型，也不会获得 Key。
 
 服务端配置：
 - Key 由独立图形化服务端 App 控制台设置，使用 AndroidKeyStore AES-GCM 加密保存。
@@ -106,11 +106,12 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 服务端向客户端发送 data-only SSE JSON 事件：
 - user_message：服务端已保存的用户消息。
-- delta：增量文本，字段 content。
+- reasoning_delta：独立的思考内容增量，字段 content。
+- delta：最终回答文本增量，字段 content。
 - completed：完整 assistant 消息对象（role=assistant）；完成后已保存 SQLite。
 - error：安全错误摘要；不会回显上游原始响应正文或 Authorization。
 
-用户与 assistant 消息都存入原 messages 表，role 分别固定为 user / assistant；历史读取接口可在重启后恢复。请求上下文由服务端读取当前用户会话历史，最近 40 条后追加最新问题。上游连接意外结束或客户端取消时，服务端尽可能保存已经生成的部分 assistant 文本；客户端停止后刷新历史，以服务端 SQLite 为准。
+用户与 assistant 消息都存入 messages 表，role 分别固定为 user / assistant；assistant 的 reasoning_content 与最终 content 独立持久化，历史读取接口可在重启后恢复。旧 SQLite 数据库在服务初始化时自动补充 reasoning_content 列，旧记录默认空，不清空原历史。请求上下文由服务端读取当前用户会话历史，最近 40 条后追加最新问题。上游连接意外结束或客户端取消时，服务端尽可能同时保存已经生成的思考内容和部分回答；客户端停止后刷新历史，以服务端 SQLite 为准。
 
 常见状态：
 - 401：设备令牌缺失或无效。

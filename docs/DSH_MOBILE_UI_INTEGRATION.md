@@ -1,6 +1,6 @@
 # DSH Mobile 聊天 UI 移植记录
 
-> 状态：第一批原生 UI 组件已接入，等待 Android CI；目标手机视觉验收尚未进行。
+> 状态：第一批 UI 已通过 Android CI；真实思考数据链路已实现代码，等待 Server / Android Client / Android Server App 三类 CI；目标手机视觉验收尚未进行。
 
 ## 选型
 
@@ -25,12 +25,22 @@
 - 输入区换为紧凑的圆角 Composer，普通 / 联网 Agent 模式明确区分，停止 / 发送按钮与状态联动。
 - Agent SSE 的状态更新累积成可折叠活动卡，不伪造模型思考内容。
 
+## 真实思考数据链路（实现中，待 CI）
+
+- 普通聊天请求包含 thinking 布尔值，默认 true；输入栏「深度思考」控件允许关闭。
+- 服务端把该值转换为 DeepSeek Chat Completions 的 thinking.enabled / disabled 参数。
+- 上游 delta.reasoning_content 被单独映射成 reasoning_delta SSE 事件，不与最终回答混在一起。
+- messages 表新增 reasoning_content；SQLite 启动迁移会给旧数据库补列，旧消息保留且字段默认为空。
+- Android ChatMessage 模型持久化读取 reasoning_content；生成时实时显示思考卡，正文开始后默认折叠；完成后历史恢复同一张思考卡。
+- 用户停止或上游断流时，服务端尽可能同时保存已生成的思考内容与正文。
+- 本链路只用于普通 Chat Completions；Agent 仍使用单独的 Anthropic Messages / Web Tools 路由，其思考保持关闭，活动卡只显示真实阶段事件。
+
 ## 当前限制与后续验收
 
-- 服务端普通聊天目前只传输 content delta，没有独立的 reasoning_content，所以不显示虚假的思考轨迹；要实现真实思考区，必须先扩展服务端上游事件解析与 SSE 契约。
-- 当前 API 尚未提供模型枚举 / 切换、附件上传、单条消息编辑删除、输出 token 与耗时统计；本批不显示无效控件或虚构统计。
-- 目前活动记录只来自 Agent SSE 运行阶段，不是 DSH 工具调用原始 trace。
-- 需要通过 Android unit tests、Debug APK 构建和目标手机竖屏 / 横屏 / 软键盘验收后，才能把这批 UI 标记为完成。
+- Agent 活动记录只来自 Agent SSE 运行阶段，不是 DSH 工具调用原始 trace。
+- 当前 API 尚未提供模型枚举 / 切换、附件上传、单条消息编辑删除、LaTeX、输出 Token 与耗时统计；不显示无效控件或虚构统计。
+- 本次需要 Server Tests、Android Client 和 Android Server App 三类 CI 全部通过；用户需同时安装新版客户端与服务端 APK，才能使用新增 thinking 请求字段。
+- 目标手机仍需验收竖屏 / 横屏、抽屉、键盘避让、思考卡展开 / 自动折叠和停止后历史恢复。
 
 ## 授权
 

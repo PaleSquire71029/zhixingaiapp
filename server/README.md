@@ -29,6 +29,7 @@
 - POST /api/v1/conversations：创建测试会话。
 - GET /api/v1/conversations/{id}/messages：读取会话消息。
 - POST /api/v1/conversations/{id}/messages：保存当前用户消息（只允许 content 字段；role 固定 user；最大 32 KiB UTF-8）。
+- POST /api/v1/conversations/{id}/chat/stream：DeepSeek 普通聊天 SSE；请求 content 与可选 thinking 布尔值，默认开启思考模式。
 - DELETE /api/v1/conversations/{id}：删除会话。
 
 消息写入接口要求 Bearer 设备令牌。空白文本 / 额外字段返回 422；超长文本返回 413；不属于当前用户的会话返回 404。该接口只保存用户文本，不生成 AI 回复。
@@ -42,4 +43,4 @@
     python -m pip install -r requirements-dev.txt
     python -m pytest -q
 
-当前阶段还没有接入 DeepSeek 聊天、Agent、ASR 或 TTS；这些会在基础配对与历史接口验收后添加。
+普通聊天 SSE 会将 DeepSeek reasoning_content 以 reasoning_delta 单独推送，并与最终回答一起保存；旧 SQLite 数据库启动时自动迁移 reasoning_content 列。只读联网 Agent 已另行接入 DeepSeek 托管 Web Tools；搜索仍由 DeepSeek 云端执行。ASR / TTS 尚未接入。

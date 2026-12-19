@@ -392,3 +392,17 @@
 - 失败历史：提交 c631f2f 的 Run #50474752939 因缺失 import 失败；修复后 CI 通过。未把失败 run 误标为成功。
 - 真机验收：尚未进行；仍需检查真实设备的 Markdown / 代码 / 表格、侧栏、键盘避让和 Agent 活动卡。
 - 当前接续：实现真实 reasoning_content 的服务端 SSE、持久化和 Android 折叠展示；不能用假内容代替。
+
+
+### S-011 真实思考内容链路 — 已提交，等待三类 CI
+
+- 日期：2026-12-19
+- 目标：接入 DeepSeek 实际返回的 reasoning_content，支持用户开关、流式显示、折叠以及历史恢复；不造假思考内容。
+- 修改文件：server/app/deepseek.py、server/app/storage.py、server/app/main.py、server/tests/test_api.py、server/tests/test_storage.py、android/app/src/main/java/us/zhixing/ai/ServerApi.kt、DshChatComponents.kt、MainActivity.kt、android/app/src/test/java/us/zhixing/ai/ServerApiTest.kt；客户端与图形服务端版本提升至 0.4.0；同步更新 API / 移植说明。
+- 服务端：普通聊天请求增加可选 thinking 布尔参数（默认 true）；转为 DeepSeek thinking enabled / disabled；解析上游 delta.reasoning_content 并单独发送 reasoning_delta；部分回答或停止时将正文和思考内容一起持久化。
+- 数据库：messages 新增 reasoning_content TEXT NOT NULL DEFAULT ''；初始化时检测旧 schema 并通过 ALTER TABLE 自动迁移，旧历史保留。新增旧库迁移测试。
+- Android：ChatMessage 增加 reasoning；SSE 识别 reasoning_delta；Composer 加入“深度思考”开关；思考卡生成时展开、正文出现后默认收起，完成后从 SQLite 历史恢复；Agent 模式隐藏该开关且继续走原来的独立 API。
+- 兼容要求：客户端发送新的 thinking 字段，必须同时升级图形化服务端 APK；两端版本已从 0.3.0 / versionCode 3 升级到 0.4.0 / versionCode 4。旧 SQLite 数据自动迁移，旧配对与历史应保留。
+- 验证：已加入 Server API 默认开启 / 可关闭 / 部分中断恢复测试、SQLite 旧库迁移测试、Android reasoning SSE / 禁用开关测试。代码提交后 Server Tests、Android Client、Android Server App CI 待运行；当前不得标记通过或提供新版 APK。
+- 真机验收：未进行。
+- 下一步：修正测试接线问题后运行三类 CI；CI 全部通过后在目标手机同时更新 0.4.0 客户端 / 服务端，测试思考生成、关闭思考、停止后历史和重开会话折叠状态。

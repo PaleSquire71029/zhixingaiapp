@@ -368,7 +368,7 @@ internal fun DshStreamingAssistantRow(
             )
         }
         if (content.isBlank()) {
-            DshTypingIndicator()
+            if (reasoning.isBlank()) DshTypingIndicator()
         } else {
             SelectionContainer {
                 MarkdownText(

@@ -61,9 +61,8 @@ class ServerApiTest {
         val payload = JSONObject(request.body)
         assertEquals("POST", request.method)
         assertEquals("Bearer device-secret", request.headers["authorization"])
-        assertEquals(2, payload.length())
+        assertEquals(1, payload.length())
         assertEquals("你好", payload.getString("content"))
-        assertEquals(true, payload.getBoolean("thinking"))
         assertEquals("message-1", result?.id)
         assertEquals("user", result?.role)
     }
@@ -208,7 +207,7 @@ class ServerApiTest {
         val receivedAssistant = AtomicReference<ChatMessage?>()
         val receivedDelta = StringBuilder()
         val receivedReasoning = StringBuilder()
-        val failure = AtomicReference<Throwable?>
+        val failure = AtomicReference<Throwable?>()
         val completed = CountDownLatch(1)
 
         val userMessage = JSONObject()
@@ -279,8 +278,9 @@ class ServerApiTest {
         assertEquals("/api/v1/conversations/conversation-1/chat/stream", request.path)
         assertEquals("Bearer device-secret", request.headers["authorization"])
         val payload = JSONObject(request.body)
-        assertEquals(1, payload.length())
+        assertEquals(2, payload.length())
         assertEquals("你好", payload.getString("content"))
+        assertEquals(true, payload.getBoolean("thinking"))
         assertEquals("你好", receivedUser.get()?.content)
         assertEquals("你好！", receivedDelta.toString())
         assertEquals("你好！", receivedAssistant.get()?.content)
@@ -294,7 +294,7 @@ class ServerApiTest {
         val failure = AtomicReference<Throwable?>()
         val completed = CountDownLatch(1)
         val request = withServer(
-            handler = { MockResponse(200, "data: [DONE]\\n\\n") }
+            handler = { MockResponse(200, "data: [DONE]\n\n") }
         ) { baseUrl ->
             ServerApi.streamChat(
                 baseUrl,

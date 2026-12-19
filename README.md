@@ -59,7 +59,7 @@
 - S-008：独立图形化 Android 服务端 App 已由用户确认可用。
 - S-009：DeepSeek 普通聊天、SSE 流式输出、停止生成和历史恢复已由用户确认可用。
 - S-010：首版只读联网 Agent 已实现；搜索执行仍在 DeepSeek 云端。
-- S-011：正在基于 DSH Mobile（MIT）移植原生聊天 UI，第一批加入 Markdown / 代码高亮 / 表格、Agent 活动卡和 DSH 风格 Composer；CI 与真机验收待完成。
+- S-011：基于 DSH Mobile（MIT）移植原生聊天 UI；Markdown / 代码高亮 / 表格、Agent 活动卡、DSH 风格 Composer 已通过 Android Client CI。真实 reasoning_content 数据链路已提交，正在等待 Server / Client / Server App 三类 CI。客户端与服务端版本升至 0.4.0。
 
 S-010 CI：
 - Server Tests #50465966687

@@ -22,7 +22,7 @@
 
 ### 本步目标
 
-在已提交的响应式侧栏基础上，将聊天正文、代码与表格、活动状态和输入区域改为 DSH Mobile 风格原生 Compose 组件。只处理客户端 UI / 组件适配，不改 Agent 服务端协议和工具系统。
+在已提交的响应式侧栏基础上，将聊天正文、代码与表格、活动状态和输入区域改为 DSH Mobile 风格原生 Compose 组件；同时让普通聊天接收 DeepSeek 的真实 reasoning_content 并持久化。Agent 工具协议不在本步修改。
 
 ### 已提交的界面行为
 
@@ -35,11 +35,13 @@
 
 ### 范围边界
 
-- 不修改 server/、server-android/ 或 ServerApi API 契约。
+- 普通聊天扩展 server/、ServerApi 和 SQLite 消息模型；Agent endpoint / 工具逻辑保持不变。server-android/ 需重新构建，因为通过 Chaquopy 打包同一份 server/ 源码。
 - 不把当前 Agent 模式描述成本地搜索；S-010 仍为 DeepSeek 云端托管搜索。
 - 第一批已新增 DSH Mobile 的 Markdown / 代码 / 表格渲染、Assistant 复制、Agent 活动卡与圆角 Composer。
 - 首次 CI #50474752939 失败，原因是 Composer 漏导入 `heightIn`；修复提交 `32c8248` 后，CI #50475215528 success，Artifact ID 17304502578（16,593,540 bytes）。目标手机验收仍未进行。
-- 服务端尚未输出 reasoning_content，不得伪造思考过程；模型选择、附件、LaTeX、Token / 耗时也不应显示假控件。
+- 普通聊天现已提交 reasoning_content：`thinking` 请求开关、`reasoning_delta` SSE、SQLite reasoning_content 列迁移与 Android 折叠展示；等待三类 CI。
+- Agent 仍使用独立 Anthropic Messages / Web Tools API，思考保持关闭；活动卡只展示真实 stage，不显示虚假思考内容。
+- 模型选择、附件、LaTeX、Token / 耗时仍无后端契约，不应显示假控件。
 - Agent 活动卡仅展示现有 Agent SSE 的进度字符串，不是 DSH 原生工具 trace。
 - 本步不处理服务端管理台改版或本地 Tool Registry。
 

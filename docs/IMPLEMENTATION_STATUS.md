@@ -134,14 +134,16 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Assistant 正文支持标题、段落、列表、引用、分割线、表格、链接和代码块；流式未闭合代码围栏可显示。
 - [x] Assistant 品牌标识与复制动作、用户消息气泡和 DSH 风格圆角 Composer 已接入。
 - [x] Agent SSE 状态事件以可折叠活动卡展示。
-- [x] 原配对认证、服务端 SQLite 历史、普通 / Agent SSE 路由和服务端密钥边界保持不变。
+- [x] 普通 DeepSeek 聊天增加真实 reasoning_content 流式事件、独立历史字段和可关闭的“深度思考”开关；思考卡在生成中展开、正文开始后默认折叠。
+- [x] SQLite 启动时自动迁移 reasoning_content 列，旧聊天记录保留，历史消息默认空思考字段。
+- [x] 原配对认证、服务端 SQLite 历史、普通 / Agent SSE 路由和服务端密钥边界保持不变；Agent 路由仍独立运行，不伪造思考轨迹。
 - [x] 修复缺少 Compose `heightIn` 导入后，Android Client CI #50475215528 success：单元测试、Debug APK 构建与 Artifact 上传成功。
 - [x] APK Artifact `zhixing-ai-debug-apk`，ID 17304502578，16,593,540 bytes，2026-12-26 UTC 到期。
-- [ ] 目标手机的竖屏 / 横屏 / 软键盘验收尚未进行。
+- [ ] 新增 reasoning 数据链路的 Server / Client / Server App 三类 CI 正在等待本次提交验证。
+- [ ] 目标手机的竖屏 / 横屏 / 软键盘及思考卡恢复验收尚未进行。
 
 ## 尚未实现
 
-- [ ] 真实思考过程折叠：当前服务端只传输正文 delta，尚未输出独立 reasoning_content。
 - [ ] LaTeX 数学公式渲染、真实 Token / 耗时统计、模型选择。
 - [ ] 附件上传和单条消息编辑 / 删除 / 重新生成；当前接口尚不支持这些操作。
 - [ ] 本地搜索引擎与本地执行的 web_search / web_fetch。
@@ -155,7 +157,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 ## 当前唯一接续点
 
-**S-011 — DSH 风格响应式聊天工作区与会话侧栏及 DSH Mobile UI 第一批移植。** 代码与 CI 通过；目标手机视觉 / 键盘验收未完成。下一项是补充真实 reasoning_content 数据链路。
+**S-011 — DSH 风格响应式聊天工作区与会话侧栏及 DSH Mobile UI 第一批移植。** 代码与 CI 通过；目标手机视觉 / 键盘验收未完成。真实 reasoning_content 数据链路已提交，当前等待 Server / Client / Server App CI 验证；通过后进入目标手机联合验收。
 
 ## 维护规则
 
