@@ -40,7 +40,7 @@ chaquopy {
         version = "3.13"
         pip {
             // Keep the embedded app aligned with the Termux server dependency contract.
-            options("--no-binary=pydantic")
+            options("--only-binary=:all:", "--find-links=wheels")
             install("-r", "../../server/requirements.txt")
         }
     }
