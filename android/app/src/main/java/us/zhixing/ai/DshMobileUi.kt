@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
 import us.zhixing.ai.ui.theme.SimpleChatBubbleOut
 import us.zhixing.ai.ui.theme.SimpleChatContainerShape
+import us.zhixing.ai.ui.theme.SimpleChatMenuShape
 import us.zhixing.ai.ui.theme.SimpleChatPillShape
 import us.zhixing.ai.ui.theme.SimpleChatPalette
 import us.zhixing.ai.ui.theme.SimpleChatSpace
