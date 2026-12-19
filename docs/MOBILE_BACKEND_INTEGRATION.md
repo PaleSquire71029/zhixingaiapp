@@ -25,7 +25,8 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 | POST | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
 | GET | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现 |
 | POST | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现：仅写用户消息 |
-| POST | /api/v1/conversations/{id}/chat/stream | Bearer 设备令牌 | 已实现：DeepSeek SSE 普通文本聊天 |\n| POST | /api/v1/conversations/{id}/agent/stream | Bearer 设备令牌 | 已实现：S-010 首版只读联网 Agent SSE |
+| POST | /api/v1/conversations/{id}/chat/stream | Bearer 设备令牌 | 已实现：DeepSeek SSE 普通文本聊天 |
+| POST | /api/v1/conversations/{id}/agent/stream | Bearer 设备令牌 | 已实现：S-010 首版只读联网 Agent SSE |
 | DELETE | /api/v1/conversations/{id} | Bearer 设备令牌 | 已实现 |
 
 ## 3. 配对协议
