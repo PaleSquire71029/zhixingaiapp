@@ -31,12 +31,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -85,6 +87,9 @@ private fun ServerConsole() {
     var portText by remember { mutableStateOf(ServerPreferences.readPort(context).toString()) }
     var keepAwake by remember { mutableStateOf(ServerPreferences.keepCpuAwake(context)) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var apiKeyDraft by remember { mutableStateOf("") }
+    var keyConfigured by remember { mutableStateOf(DeepSeekSecretStore.isConfigured(context)) }
+    var confirmClearKey by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val startServer: (Int) -> Unit = { port ->
@@ -192,6 +197,72 @@ private fun ServerConsole() {
                             modifier = Modifier.weight(1f)
                         ) { Text("停止服务") }
                     }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("DeepSeek 模型配置", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (keyConfigured) "API Key 已加密保存" else "尚未配置 API Key",
+                        color = if (keyConfigured) Color(0xFF19856B) else Color(0xFFB7791F),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        "默认模型：deepseek-flash。Key 使用 Android Keystore + AES-GCM 加密，仅在服务启动时交给本机 Python 进程内存使用，不会发送给聊天客户端。",
+                        color = Color(0xFF647781),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = apiKeyDraft,
+                        onValueChange = { apiKeyDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (keyConfigured) "输入新 Key 以替换" else "DeepSeek API Key") },
+                        placeholder = { Text("粘贴 API Key") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        enabled = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    DeepSeekSecretStore.save(context, apiKeyDraft)
+                                }.onSuccess {
+                                    keyConfigured = true
+                                    apiKeyDraft = ""
+                                    feedback = "API Key 已加密保存。启动服务后生效。"
+                                }.onFailure { error ->
+                                    feedback = "保存失败：${error.message ?: "无法保存密钥"}"
+                                }
+                            },
+                            enabled = apiKeyDraft.isNotBlank() &&
+                                (state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("安全保存") }
+                        OutlinedButton(
+                            onClick = { confirmClearKey = true },
+                            enabled = keyConfigured &&
+                                (state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("清除密钥") }
+                    }
+                    Text(
+                        if (state.phase == ServerPhase.RUNNING) {
+                            "服务正在运行。请先停止服务，再修改或清除 Key；保存后重新启动服务即可生效。"
+                        } else {
+                            "修改 / 清除 Key 前请确保服务已停止。Key 不写入 SQLite、Git 或服务端日志。"
+                        },
+                        color = Color(0xFF71838B),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
@@ -345,6 +416,30 @@ private fun ServerConsole() {
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+
+    if (confirmClearKey) {
+        AlertDialog(
+            onDismissRequest = { confirmClearKey = false },
+            title = { Text("清除 DeepSeek API Key？") },
+            text = { Text("清除后，普通 AI 聊天将无法生成回复，直到重新配置 Key。") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        DeepSeekSecretStore.clear(context)
+                        keyConfigured = false
+                        apiKeyDraft = ""
+                        confirmClearKey = false
+                        feedback = "API Key 已从本机密钥存储中清除。"
+                    }
+                ) { Text("清除") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmClearKey = false }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 
     LaunchedEffect(state.phase, state.message) {
