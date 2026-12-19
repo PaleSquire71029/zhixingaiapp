@@ -32,7 +32,7 @@ S-006 Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/run
 
 S-007 的 Android 代码和自动化验证已完成，不再人为拆成更多研发编号。现在需要在目标 Android 手机上做一次真实端到端验收：
 
-1. 按 `docs/ANDROID_TERMUX_SERVER_QUICKSTART.md` 在手机 Termux 安装并启动服务，默认监听 `127.0.0.1:8765)。
+1. 按 `docs/ANDROID_TERMUX_SERVER_QUICKSTART.md` 在手机 Termux 安装并启动服务，默认监听 `127.0.0.1:8765`。
 2. 从 Android CI Run #50452090812 下载 `zhixing-ai-debug-apk` Artifact 并安装。
 3. 在 App 输入 `http://127.0.0.1:8765`，测试连接并输入 Termux 输出的一次性 6 位配对码。
 4. 新建会话，打开会话并发送文本；返回列表后重新打开，确认消息仍存在；再删除会话。
