@@ -13,7 +13,7 @@
 - 复用仓库 `server/app` 的 FastAPI / SQLite 实现，不另写一套重复 API。
 - 使用 Chaquopy 将 Python 3.13、FastAPI、Pydantic 1.10.26、Uvicorn 打包进 APK，不再要求 Termux / pip / Rust。
 - 服务器默认只绑定 `127.0.0.1`，不提供公网监听、端口映射或自动开放局域网开关。
-- SQLite 放在服务端 App 自身私有文件目录，卸载服务端 App 会删除该目录；升级 App 保留数据。
+- SQLite 放在服务端 App 自身私有文件目录，卸载服务端 App 会删除该目录；升级 App 保留数据。该目录与 Termux 私有目录隔离，首次迁移不会自动带入 Termux 里的旧 SQLite；首次切换时聊天客户端需重新配对，旧 Termux 数据暂时保留在 Termux 内，不要提前卸载 Termux。
 - 服务端 App 不持有 DeepSeek Key；当前只承载现有本地 API / 配对 / 消息历史。
 - Termux 方案保留为开发与故障排查备用路径。
 
@@ -74,4 +74,4 @@
 
 ## 当前状态
 
-规划已定；实现与 CI 验证进行中。目标手机验收未完成。
+设计已定，独立工程、Compose 控制台、Chaquopy Python bridge、前台服务和 Python 生命周期测试已经提交。Android APK 编译 / Artifact 上传仍在 CI 验证；目标手机安装与后台验收未完成。
