@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import okhttp3.Call
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.ConnectException
@@ -445,6 +448,10 @@ private fun ConversationDetailScreen(
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var unauthorized by remember { mutableStateOf(false) }
+    var streamCall by remember { mutableStateOf<Call?>(null) }
+    var streamingContent by remember { mutableStateOf("") }
+    var stopRequested by remember { mutableStateOf(false) }
+    var userMessageAccepted by remember { mutableStateOf(false) }
 
     suspend fun reloadMessages() {
         loading = true
@@ -462,8 +469,12 @@ private fun ConversationDetailScreen(
     }
 
     LaunchedEffect(conversation.id, baseUrl, token) { reloadMessages() }
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    DisposableEffect(conversation.id) {
+        onDispose { streamCall?.cancel() }
+    }
+    LaunchedEffect(messages.size, streamingContent.length, sending) {
+        val target = messages.size + if (sending) 1 else 0
+        if (target > 0) listState.animateScrollToItem(target - 1)
     }
 
     Column(
@@ -502,7 +513,7 @@ private fun ConversationDetailScreen(
         } else if (!loading && messages.isEmpty() && error == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    "还没有保存的消息。此版本只保存你的输入，不会生成 AI 回复。",
+                    "还没有消息，输入内容即可开始与知行 AI 对话。",
                     color = Color(0xFFB8CBE2)
                 )
             }
@@ -535,6 +546,35 @@ private fun ConversationDetailScreen(
                         }
                     }
                 }
+                if (sending) {
+                    item(key = "streaming-assistant") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            Surface(
+                                modifier = Modifier.widthIn(max = 320.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                color = Color(0xCC24354D)
+                            ) {
+                                Column(
+                                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        "知行 AI · 正在生成",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFB8DDEC)
+                                    )
+                                    Text(
+                                        streamingContent.ifBlank { "正在连接 DeepSeek……" },
+                                        color = Color(0xFFF2F7FF)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -562,38 +602,94 @@ private fun ConversationDetailScreen(
                 value = draft,
                 onValueChange = { draft = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("输入要保存的消息") },
+                placeholder = { Text("向知行 AI 发送消息") },
                 enabled = !sending,
                 maxLines = 4
             )
-            Button(
-                enabled = !sending && draft.isNotBlank(),
-                onClick = {
-                    val content = draft
-                    scope.launch {
-                        sending = true
+            if (sending) {
+                Button(
+                    enabled = !stopRequested,
+                    onClick = {
+                        stopRequested = true
+                        streamCall?.cancel()
+                    }
+                ) {
+                    Text(if (stopRequested) "停止中" else "停止")
+                }
+            } else {
+                Button(
+                    enabled = draft.isNotBlank(),
+                    onClick = {
+                        val content = draft.trim()
                         error = null
                         unauthorized = false
-                        try {
-                            val created = withContext(Dispatchers.IO) {
-                                ServerApi.sendUserMessage(baseUrl, token, conversation.id, content)
+                        streamingContent = ""
+                        sending = true
+                        stopRequested = false
+                        userMessageAccepted = false
+
+                        streamCall = ServerApi.streamChat(
+                            baseUrl,
+                            token,
+                            conversation.id,
+                            content,
+                            object : ChatStreamListener {
+                                override fun onUserMessage(message: ChatMessage) {
+                                    scope.launch {
+                                        userMessageAccepted = true
+                                        draft = ""
+                                        if (messages.none { it.id == message.id }) {
+                                            messages = messages + message
+                                        }
+                                    }
+                                }
+
+                                override fun onDelta(content: String) {
+                                    scope.launch {
+                                        streamingContent += content
+                                    }
+                                }
+
+                                override fun onCompleted(message: ChatMessage?) {
+                                    scope.launch {
+                                        sending = false
+                                        streamCall = null
+                                        streamingContent = ""
+                                        reloadMessages()
+                                    }
+                                }
+
+                                override fun onFailure(errorCause: Throwable) {
+                                    scope.launch {
+                                        sending = false
+                                        streamCall = null
+                                        streamingContent = ""
+                                        if (stopRequested) {
+                                            error = null
+                                            delay(250)
+                                            runCatching {
+                                                messages = withContext(Dispatchers.IO) {
+                                                    ServerApi.getMessages(
+                                                        baseUrl,
+                                                        token,
+                                                        conversation.id
+                                                    )
+                                                }
+                                            }.onFailure { refreshError ->
+                                                error = friendlyError(refreshError)
+                                            }
+                                        } else {
+                                            error = friendlyError(errorCause)
+                                            unauthorized = errorCause is ApiException &&
+                                                errorCause.statusCode == 401
+                                            if (userMessageAccepted) reloadMessages()
+                                        }
+                                    }
+                                }
                             }
-                            draft = ""
-                            messages = messages + created
-                            val refreshed = withContext(Dispatchers.IO) {
-                                ServerApi.getMessages(baseUrl, token, conversation.id)
-                            }
-                            messages = refreshed
-                        } catch (exception: Exception) {
-                            error = friendlyError(exception)
-                            unauthorized = exception is ApiException && exception.statusCode == 401
-                        } finally {
-                            sending = false
-                        }
+                        )
                     }
-                }
-            ) {
-                Text(if (sending) "发送中" else "发送")
+                ) { Text("发送") }
             }
         }
     }
@@ -606,6 +702,8 @@ private fun friendlyError(exception: Throwable): String {
             404 -> "会话不存在或已被删除，请返回列表刷新。"
             413 -> "消息太长，请缩短后重试。"
             422 -> exception.message.ifBlank { "请求内容不符合要求。" }
+            503 -> exception.message.ifBlank { "模型服务尚未配置或暂不可用。" }
+            502, 504 -> exception.message.ifBlank { "模型服务请求失败，请稍后重试。" }
             else -> exception.message.ifBlank { "服务端请求失败（HTTP ${exception.statusCode}）。" }
         }
         is SocketTimeoutException -> "连接超时，请确认 Termux 服务正在运行后重试。"
