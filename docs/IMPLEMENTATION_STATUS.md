@@ -111,40 +111,38 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 当前搜索和网页读取是在 DeepSeek 服务端执行，不是用户手机本地执行。它保留作现有版本可用路径 / 回退，后续本地搜索功能通过验收后再切换。现有实现不执行 Shell、任意代码、文件写入或第三方副作用操作。完整历史实现记录见 `docs/DEVELOPMENT_LOG.md`。
 
-## S-011 — 本地工具与 DSH 风格 UI 方案验证（规划已修订，未实现）
+## S-011 — DSH 风格响应式聊天工作区与会话侧栏（实现中，CI 待确认）
 
-用户进一步明确：聊天界面应参考 DSH，而非普通 IM；服务端管理台应参考旧版知行 AI 后端界面；Agent 工具不能局限于联网搜索。
+用户要求聊天界面增加侧边栏并优先保证手机窄屏体验。本步只改 Android 客户端：
 
-- [ ] RustXNG Android NDK ARM64 构建、进程运行和 loopback JSON API 真实搜索验证。
-- [ ] RustXNG AGPL-3.0-or-later 许可义务、NOTICE / 源码提供方式审核。
-- [ ] 统一 Tool Registry、DeepSeek Tool Calls 适配、R0-R4 权限、调用预算、审计与取消设计。
-- [ ] 首批工具定义：web_search / web_fetch、基础计算、日期时间、单位换算、用户选择文件读取、结构化数据分析。
-- [ ] DSH 风格 Compose 聊天页交互方案冻结：用户浅蓝靠右、助手白底正文、可折叠思考、工具活动步骤、模型 / 思考 / 搜索 / 工具输入栏。
-- [ ] 旧版 ai-admin.html 与新 Android 管理台页面映射冻结：总览、模型/API、工具、提示词 / Agent、调用记录、安全与备份。
-- [ ] 确定 Markdown / LaTeX 组件与当前 Kotlin / Compose / AGP 基线兼容策略。
+- [x] 白色 Material 3 主题与聊天视觉基线。
+- [x] 宽屏 / 平板固定左侧会话栏（292dp）。
+- [x] 手机使用抽屉侧栏，顶栏菜单呼出，选择 / 新建后自动关闭。
+- [x] 侧栏支持新建、标题搜索、切换、删除、刷新和连接设置。
+- [x] 用户消息浅蓝靠右，助手回答直接显示在白色阅读区。
+- [x] Composer 适配 IME 和系统导航栏；普通 / Agent 模式继续调用既有接口。
+- [ ] Android Client CI：:app:testDebugUnitTest 与 :app:assembleDebug（Run #50472030329，运行中）。
+- [ ] 目标手机竖屏 / 横屏、抽屉手势、键盘与输入区遮挡验收。
 
-说明：
-- DSH sidebar-chat 为 MIT，但依赖 DSH 内部 UI primitives 和 Node / Cordis 宿主；仅作为交互参考，不直接导入 Android。
-- lovechat 不再作为首选 UI 项目。
-- 本节是技术门槛与设计冻结，不表示本地搜索、工具或 UI 已完成。
-- S-010 provider-managed 搜索继续作为既有可用路径；本地实现未通过前不得静默切换或删除。
+代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
+未修改服务端 API、Agent 工具逻辑或 S-010 provider-managed 搜索。此步不是完整 DSH 聊天体验；折叠思考、工具步骤卡、Markdown / LaTeX、模型选择和真实 Token / 耗时统计仍未实现。
 
 ## 尚未实现
 
+- [ ] 完整 DSH 消息渲染：Markdown / LaTeX、代码 / 表格、回答复制和 Token / 耗时统计。
+- [ ] 思考过程折叠与详细 Agent 工具步骤展示。
 - [ ] 本地搜索引擎与本地执行的 web_search / web_fetch。
 - [ ] 通用服务端 Tool Registry、AgentRun / AgentStep / ToolInvocation 持久化、权限审批和审计。
 - [ ] 基础计算、日期时间、单位换算等非搜索工具。
 - [ ] 用户主动选择文件后的文件读取 / 搜索，以及 CSV / JSON / XLSX 数据分析。
-- [ ] DSH 风格白色主题聊天 UI 与工具活动展示。
 - [ ] 参考旧版知行 AI 管理台重做 Android 服务端控制台。
 - [ ] 本地笔记、提醒、天气 / 汇率适配器。
-- [ ] DeepSeek ASR / TTS 语音通话。
-- [ ] Pad 双栏 / 三栏布局。
+- [ ] DeepSeek ASR / TTS 语音通话、Pad 双栏 / 三栏布局。
 - [ ] Windows 7 64 位完整服务端部署体验。
 
 ## 当前唯一接续点
 
-**S-011 — 本地工具与 DSH 风格 UI 方案验证。** 首先验证 RustXNG Android ARM64 和许可门槛，冻结 Tool Registry / 首批工具协议、DSH 风格 Compose 聊天交互和 Android 服务端管理台结构。详细范围见 docs/NEXT_SESSION_HANDOFF.md、docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md、docs/LOCAL_AGENT_TOOLS_PLAN.md、docs/SERVER_ANDROID_APP_DESIGN.md。
+**S-011 — DSH 风格响应式聊天工作区与会话侧栏。** 当前代码已推送，Android CI 正在验证，目标手机验收待完成。验收单和操作要求见 docs/NEXT_SESSION_HANDOFF.md。
 
 ## 维护规则
 
