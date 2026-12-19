@@ -167,3 +167,17 @@
 - 修复：将导入改为 Android SDK 正确的 `android.os.PowerManager`。
 - 验证：修复后的最新 Android Server App CI run #50458407949 正在执行 Gradle 构建；尚未宣称通过。运行链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949
 - 下一步：仅以最新 run 的 Gradle 构建、单元测试和 APK Artifact 上传结果为准。
+
+
+### S-008 CI 验收 — 独立服务端 APK 构建与上传通过
+
+- 日期：2026-12-19
+- 验证运行：Android Server App CI run #50458407949，最终结论 success。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949
+- Python 依赖：FastAPI / Pydantic 1.10.26 / Uvicorn 安装成功；Pydantic 纯 Python wheel 构建成功（py3-none-any），没有在 Android 目标包内执行 Rust / Cython 编译。
+- Python 桥接：语法检查通过；Uvicorn lifecycle integration test 1 passed in 0.45s，实际验证服务启动、健康检查、SQLite 文件生成和优雅停止。
+- Android 构建：Gradle 8.9，:app:testDebugUnitTest :app:assembleDebug 成功；构建日志显示 :app:testDebugUnitTest NO-SOURCE（当前服务端 App 尚无 Kotlin JVM 测试），Android APK 编译成功，48 actionable tasks。
+- Artifact：zhixing-ai-server-debug-apk，29,404,987 bytes，Artifact ID 17297611615，2026-12-19 上传，2026-12-26 到期。下载入口：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949
+- 结果：S-008 的代码、Python bridge 自动化测试、Android 构建和 APK 上传已通过 CI。
+- 真机验收：尚未进行。用户需侧载 APK 并验证后台运行、通知栏停止、锁屏与原聊天客户端联动；不能将 CI 成功视为手机已验证。
+- 数据迁移提醒：新服务端 APK 采用独立私有 SQLite 目录，不自动继承 Termux 旧数据库。首次切换后需要在聊天 App 重新配对；旧 Termux 数据尚保留在 Termux 私有目录。用户完成图形版验收前不要卸载 Termux。
+- 下一步：用户安装该服务端 APK，完成一次有限真机验收。服务启动后将原聊天客户端重新配对到 http://127.0.0.1:8765，再切换到后台验证服务继续可用，最后使用通知栏操作停止服务器。
