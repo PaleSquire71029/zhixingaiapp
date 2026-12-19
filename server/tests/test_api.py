@@ -295,6 +295,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
     assert payload["model"] == "deepseek-flash"
     assert payload["stream"] is True
     assert payload["thinking"] == {"type": "disabled"}
+    assert payload["safety_check"] == {"level": "high"}
     assert payload["messages"][-1] == {"role": "user", "content": "你好"}
 
 
