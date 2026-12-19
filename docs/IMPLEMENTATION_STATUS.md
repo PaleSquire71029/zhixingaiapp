@@ -104,7 +104,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 |---|---|---|
 | Server Tests | **26 passed, 1 warning** | [Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836) |
 | Android Client | **success**，单元测试 / APK build / upload | [Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact `17300177903` |
-| Android Server App | **success**，bridge / Python lifecycle / APK build / upload | [Run #50464975782](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782)，Artifact `17299913832` |
+| Android Server App | **success**，bridge / Python lifecycle / APK build / upload | [Run #50465966739](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50465966739)，Artifact `17301041185` |
 
 新版 0.3.0：client `us.zhixing.ai.next`；server `us.zhixing.ai.server.next`。下载入口使用上面两个 Actions run，Artifact 保留到 2026-12-26。
 
