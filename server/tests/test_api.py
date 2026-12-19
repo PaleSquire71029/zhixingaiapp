@@ -574,7 +574,7 @@ def test_agent_stream_uses_read_only_web_tools_and_persists_citations(tmp_path):
         ).json()["items"]
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert "已检索并整理。" in history[-1]["content"]
-        assert f"[参考来源]({source_url})" in history[-1]["content"]
+        assert f"[参考来源](<{source_url}>)" in history[-1]["content"]
         assert secret.encode("utf-8") not in (
             tmp_path / "zhixingai.sqlite3"
         ).read_bytes()
