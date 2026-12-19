@@ -286,6 +286,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert history[0]["content"] == "你好"
         assert history[1]["content"] == "你好，世界！"
+        assert b"mock-deepseek-secret" not in (tmp_path / "zhixingai.sqlite3").read_bytes()
 
     request = provider_requests[0]
     assert request.url.path == "/chat/completions"
