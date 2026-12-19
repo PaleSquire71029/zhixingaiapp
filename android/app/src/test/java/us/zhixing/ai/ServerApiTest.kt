@@ -294,7 +294,15 @@ class ServerApiTest {
         val failure = AtomicReference<Throwable?>()
         val completed = CountDownLatch(1)
         val request = withServer(
-            handler = { MockResponse(200, "data: [DONE]\n\n") }
+            handler = {
+                MockResponse(
+                    200,
+                    "data: " + JSONObject()
+                        .put("type", "completed")
+                        .put("message", JSONObject.NULL)
+                        .toString() + "\n\n"
+                )
+            }
         ) { baseUrl ->
             ServerApi.streamChat(
                 baseUrl,

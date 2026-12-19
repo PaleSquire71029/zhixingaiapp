@@ -39,7 +39,7 @@
 - 不把当前 Agent 模式描述成本地搜索；S-010 仍为 DeepSeek 云端托管搜索。
 - 第一批已新增 DSH Mobile 的 Markdown / 代码 / 表格渲染、Assistant 复制、Agent 活动卡与圆角 Composer。
 - 首次 CI #50474752939 失败，原因是 Composer 漏导入 `heightIn`；修复提交 `32c8248` 后，CI #50475215528 success，Artifact ID 17304502578（16,593,540 bytes）。目标手机验收仍未进行。
-- 普通聊天现已提交 reasoning_content：`thinking` 请求开关、`reasoning_delta` SSE、SQLite reasoning_content 列迁移与 Android 折叠展示。首轮 Server CI 有两项测试契约问题，已修复并等待新提交 CI。
+- 普通聊天现已提交 reasoning_content：`thinking` 请求开关、`reasoning_delta` SSE、SQLite reasoning_content 列迁移与 Android 折叠展示。首轮 Server CI 的两项测试契约问题已修复，Server Tests #50476033092 28 passed。Android Client 的禁用思考测试曾误用 [DONE] 结束帧（监听器需 completed 事件才回调完成），测试 mock 已修正；Android Client / Android Server App 最终 CI 尚待完成。
 - Agent 仍使用独立 Anthropic Messages / Web Tools API，思考保持关闭；活动卡只展示真实 stage，不显示虚假思考内容。
 - 模型选择、附件、LaTeX、Token / 耗时仍无后端契约，不应显示假控件。
 - Agent 活动卡仅展示现有 Agent SSE 的进度字符串，不是 DSH 原生工具 trace。

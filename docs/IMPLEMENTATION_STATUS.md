@@ -139,7 +139,9 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 原配对认证、服务端 SQLite 历史、普通 / Agent SSE 路由和服务端密钥边界保持不变；Agent 路由仍独立运行，不伪造思考轨迹。
 - [x] 修复缺少 Compose `heightIn` 导入后，Android Client CI #50475215528 success：单元测试、Debug APK 构建与 Artifact 上传成功。
 - [x] APK Artifact `zhixing-ai-debug-apk`，ID 17304502578，16,593,540 bytes，2026-12-26 UTC 到期。
-- [ ] 新增 reasoning 数据链路首轮 Server Tests #50475849385 发现两项测试契约问题（用户消息响应未含空 reasoning_content；旧库迁移测试使用会导致字符串排序倒序的占位时间）；修复已提交，等待新一轮三类 CI。Android Client / Server App 当前提交的构建仍在执行 / 上传中。
+- [x] Server Tests 修复后 Run #50476033092 success（28 passed，1 warning）。
+- [ ] Android Client Run #50475849418 因测试 mock 使用 [DONE]（当前监听器只对 completed 事件触发完成回调）导致新增禁用思考测试超时；已修正 mock 事件并提交，等待重新验证。
+- [ ] Android Server App Run #50476033046 正在执行 Python bridge / Gradle 构建，Artifact 尚待上传。
 - [ ] 目标手机的竖屏 / 横屏 / 软键盘及思考卡恢复验收尚未进行。
 
 ## 尚未实现

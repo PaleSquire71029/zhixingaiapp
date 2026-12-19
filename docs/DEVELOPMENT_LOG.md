@@ -417,3 +417,15 @@
 - 服务端失败 2：旧 SQLite fixture 使用 created_at='now'，而新插入消息用 ISO 时间；字符串排序会将 'now' 排到新时间之后，测试错误取到旧消息。修复 fixture，改用固定早期 ISO timestamp，使测试准确验证新消息可读取。
 - 真机验收：未进行。
 - 下一步：重新跑 Server Tests、Android Client、Android Server App；若有新错误，按日志继续修复，三类通过后才交付 0.4.0 双 APK。
+
+
+### S-011 reasoning CI 第二轮测试修复
+
+- 日期：2026-12-19
+- 修复提交：d85bd51cecf6f97114171aeb64f14e04a39edfef。
+- 服务端修复：create_user_message 返回结构增加 reasoning_content 空串，与历史查询 schema 一致；迁移测试的旧消息 created_at 改用固定早期 ISO 时间，避免文本排序错误。
+- 验证：Server Tests Run #50476033092 success，28 passed, 1 warning。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50476033092
+- Android Client Run #50475849418：Kotlin 编译 / APK assemble 通过，但 streamChatCanDisableThinking 测试超时。原因是 mock 发送 [DONE] 结束帧；当前监听器仅以 completed 事件触发完成回调。测试 fixture 已改为发送 completed event，不改变生产 SSE 逻辑。
+- Android Server App Run #50476033046：Python dependencies / syntax / bridge lifecycle 步骤正在执行；需继续核对 Gradle 与 Artifact 上传。
+- 真机验收：未进行。
+- 下一步：将客户端测试 fixture 修复与此记录一同提交，重跑 Android Client；等待 Server App CI 成功后检查两个 0.4.0 APK Artifact。
