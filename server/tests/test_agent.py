@@ -32,6 +32,14 @@ def test_agent_tools_are_read_only_deepseek_hosted_tools():
 def test_citations_reject_non_http_urls_and_deduplicate():
     assert normalize_citation({"url": "file:///etc/passwd"}) is None
     assert normalize_citation({"url": "https://user:pass@example.com"}) is None
+    assert normalize_citation({"url": "https://example.com/a b"}) is None
+    hostile = normalize_citation({
+        "url": "https://example.com/safe",
+        "title": "title]\\n[spoof](https://evil.example)",
+    })
+    assert hostile is not None
+    assert "\\\\]" in hostile["title"]
+    assert "\\\\n" not in hostile["title"]
     citations = [
         {"url": "https://example.com/a", "title": "来源 A"},
         {"url": "https://example.com/a", "title": "重复"},
