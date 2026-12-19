@@ -89,3 +89,23 @@
 - 真机验收：未进行；未在目标手机启动 Termux，也未将客户端连接到本接口。
 - 遗留问题：Android 客户端尚未接入会话和消息接口；当前没有 assistant 消息生成，不能称为完整 AI 聊天。
 - 下一步：S-007 — Android 客户端本地会话与消息闭环（范围和验收标准见 `docs/NEXT_SESSION_HANDOFF.md`）。
+
+
+### S-007 — Android 客户端本地会话与消息闭环
+
+- 日期：2026-12-19
+- 目标：让已配对 Android 客户端能从服务端读取和管理本地会话，保存用户消息，并在应用重启后重新加载历史；本步骤不接入模型回复。
+- 修改文件：`.github/workflows/android.yml`、`android/app/build.gradle.kts`、`android/app/src/main/java/us/zhixing/ai/ConnectionStore.kt`、`MainActivity.kt`、`ServerApi.kt`、`android/app/src/test/java/us/zhixing/ai/ServerApiTest.kt`、`docs/MOBILE_BACKEND_INTEGRATION.md`。
+- 实现：
+  - 扩展 ServerApi：会话列表 / 创建 / 删除、消息历史读取、用户消息写入；所有受保护请求统一携带 Bearer token；HTTP 错误用带状态码的 ApiException 表达。
+  - 新增 ConnectionStore 保存服务地址；设备令牌仍通过 Android Keystore + AES-GCM 加密保存。应用重启后自动进入会话列表并从服务端恢复内容。
+  - Compose 界面支持会话新建、打开、删除、刷新；消息历史、文本发送与发送中防重复提交；空状态、401 重新配对、404、超时和服务连接失败提示。
+  - 明确当前只写入 role=user，不调用 DeepSeek，不生成 assistant 回复。
+  - 新增 4 个 JVM API Mock 测试，覆盖 Bearer 认证、列表解析、消息请求体 / 响应解析、401 错误、DELETE 204；Android CI 现会先运行单元测试再构建 APK。
+- 验证：Android CI run #50452090812 **success**；`:app:testDebugUnitTest`、`:app:assembleDebug` 和 Artifact 上传全部成功。APK Artifact：`zhixing-ai-debug-apk`，9,119,841 bytes，保留 7 天。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50452090812
+- 测试过程记录：最初的测试 Mock 使用 Android Kotlin JVM 编译环境不可见的 `com.sun.net.httpserver`，run #50451800279 因测试源码无法编译失败；后改为标准 `ServerSocket` Mock，并显式加入 JVM JSON 实现，最终 run #50452090812 通过。早期失败是测试工具实现问题，不是 APK 主源码编译失败。
+- 其他警告：本次 GitHub Actions runner 提示部分 Action 的 Node.js 20 运行时 / setup-java v4 后续需要升级；不影响本次构建与测试成功。服务端最近一次测试基线仍为 run #50447455363：**11 passed, 1 warning**；S-007 没有改动服务端代码。
+- 真机验收：**未进行**。尚未在目标手机安装本次 APK、启动 Termux、完成配对和会话 / 消息端到端测试；CI 成功不能替代设备验收。
+- 结果：S-007 代码与 CI 验证完成；设备验收仍待用户执行。
+- 遗留问题：需要在同一台 Android 手机上验证 Termux 服务、配对、会话 CRUD、消息持久化、App 重启恢复，以及服务离线 / 无效令牌提示。
+- 下一步：S-007 真机验收（用户侧一次性验收，不新增研发编号）；通过后再进入 P2 普通 AI 聊天。
