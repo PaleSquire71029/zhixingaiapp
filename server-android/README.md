@@ -1,6 +1,6 @@
 # 知行 AI 服务端（Android App）
 
-这是独立的 Android 图形化服务端 APK。正常使用时不需要安装 Termux、Git 或在终端执行 Python 命令。
+这是独立的 Android 图形化服务端 APK。0.2.0 起使用独立包名“知行 AI 服务端（新版）”，可与已安装的旧版并存，避免不同 CI Debug 签名导致覆盖安装失败。正常使用时不需要安装 Termux、Git 或在终端执行 Python 命令。
 
 ## 安装
 
@@ -12,13 +12,17 @@
 - Debug Artifact 保留 7 天。
 - 当前含 Termux SQLite 导入功能的已验证版本：CI run #50458811790，Artifact 29,406,315 bytes，2026-12-26 到期。下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790
 
-安装后打开“知行 AI 服务端”，允许通知，然后点击“启动服务”。成功后控制台会显示：
+安装后保留旧版，不必卸载。打开“知行 AI 服务端（新版）”，允许通知，先导入 Termux 数据库，然后点击“启动服务”。旧版服务端先停止，避免占用同一端口。成功后控制台会显示：
 
 - 服务地址：默认 `http://127.0.0.1:8765`
 - 一次性 6 位设备配对码（5 分钟有效、只能使用一次）
 - 服务运行状态
 
 打开原“知行 AI”聊天客户端，填写相同地址并输入配对码。客户端无需修改 API 路径或重新设计配对协议。
+
+## 版本与升级
+
+新版包名为 `us.zhixing.ai.server.next`，与旧版 `us.zhixing.ai.server` 并存。安装新版不会覆盖旧版；确认新版启动、导入和旧数据可用后，再决定是否移除旧版。CI 使用独立缓存持久化新版 Debug 签名，后续相同包名构建可以原位更新；旧版与新版之间不做覆盖更新。
 
 ## 后台运行
 
@@ -39,7 +43,7 @@ cp ~/.zhixingai-server/zhixingai.sqlite3 ~/storage/shared/Download/zhixingai.sql
 
 首次执行 termux-setup-storage 时按系统提示授权共享存储。打开“知行 AI 服务端”，确认服务处于停止状态，点击“选择 Termux 数据库并导入”，从 Download / 下载目录选择 zhixingai.sqlite3。App 会校验 users、paired_devices、conversations、messages 数据表和 SQLite 完整性；验证通过后导入，原数据库若存在会先留一份备份。
 
-导入后启动图形服务端，原聊天客户端可继续使用原配对令牌和历史，不需要重新配对。不要在 Termux 服务运行时复制数据库；在确认图形版工作正常前，不要卸载 Termux。
+导入后启动新版图形服务端，原版聊天客户端可继续使用原配对令牌和历史，不需要重新配对。新版聊天客户端使用独立应用数据，首次需要用新版服务端生成的配对码配对；原版聊天客户端应保留作为旧历史入口。不要在 Termux 服务运行时复制数据库；确认两版工作正常前，不要卸载 Termux 或旧 App。
 
 ## 数据与安全
 
