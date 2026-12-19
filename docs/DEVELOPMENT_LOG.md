@@ -203,3 +203,15 @@
 - Termux 导出方法：停止服务后运行 termux-setup-storage，并将 ~/.zhixingai-server/zhixingai.sqlite3 复制至 ~/storage/shared/Download/zhixingai.sqlite3。图形版停止状态下选择文件导入，原聊天客户端可复用已保存的设备令牌。
 - 验证：包含导入 UI 的最新 Android Server App CI run #50458811790 排队中；此前基础服务端 APK run #50458407949 已 success，但不包含这次数据库导入功能。只有最新 run 构建和 Artifact 上传成功后才能交付该版本。
 - 真机验收：尚未进行；用户应保留 Termux 原数据，先在新 App 导入数据库，再验证原客户端历史可访问与后台运行。
+
+### S-008 最终 CI 验收 — 含 Termux 数据导入的图形服务端 APK
+
+- 日期：2026-12-19
+- 最终验证运行：Android Server App CI run #50458811790，结论 success：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790
+- Python 依赖与 wheel：Pydantic 1.10.26 纯 Python wheel 生成并由 Chaquopy 安装；Python syntax check 通过。
+- Python bridge 生命周期：1 passed in 0.41s，实际执行 Uvicorn start、GET /healthz、SQLite 文件创建与优雅 stop。
+- Android 构建：Gradle 8.9，BUILD SUCCESSFUL；48 actionable tasks。:app:testDebugUnitTest 为 NO-SOURCE（无 Kotlin 测试源），不能表述为 Kotlin 单元测试通过。
+- Artifact：zhixing-ai-server-debug-apk，29,406,315 bytes，Artifact ID 17298505674；2026-12-19 上传，2026-12-26 到期。
+- 本次最终 APK 包含 Termux SQLite 导入 UI：SAF 选择文件、检查四张必需表和 PRAGMA integrity_check、先备份再替换，并在 Dispatchers.IO 执行。
+- 真机验收：尚未进行。用户下一步从 Termux 停服并导出数据库，在图形服务端停止状态导入；启动后使用原聊天客户端确认原设备令牌 / 历史仍可用，再切后台验证前台服务和通知栏停止。
+- 注意：不要在确认图形服务端与聊天客户端验收完成前卸载 Termux；Termux 文件和 Downloads 导出文件均作为备份保留。
