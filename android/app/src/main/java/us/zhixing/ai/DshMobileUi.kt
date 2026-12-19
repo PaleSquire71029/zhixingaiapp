@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -81,12 +82,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /*
- * DSH Mobile UI port (MIT): adapted from adgry/dsh-mobile at
- * 5a24137267d4d7b6d426f24f152baa2ef6ccf5b5.
+ * Hybrid chat UI adapters:
+ * - The conversation drawer retains the DSH Mobile MIT implementation
+ *   (adgry/dsh-mobile, 5a24137267d4d7b6d426f24f152baa2ef6ccf5b5).
+ * - The welcome state, message bubble geometry, typography and composer follow
+ *   Pokanshuu/Simple-Chat v1.1.3 (MIT), ce0e5f830794d1708ad38a6c5bb13d748ffa8ce5.
  *
- * The view layer is kept separate from the existing ServerApi / Keystore / SQLite
- * architecture. Unsupported DSH actions (pin, rename, attachments, message mutation)
- * are intentionally not shown until the backend has matching endpoints.
+ * All components map to Zhixing's server-owned DTOs. Pairing, ServerApi,
+ * Keystore tokens, SSE and SQLite history remain in the existing architecture.
  */
 
 @Composable
@@ -319,6 +322,7 @@ internal fun DshMobileComposer(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .shadow(elevation = 4.dp, shape = SimpleChatContainerShape, clip = false)
                     .background(scheme.surface, SimpleChatContainerShape)
                     .border(1.dp, scheme.outline, SimpleChatContainerShape)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
