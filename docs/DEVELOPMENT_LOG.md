@@ -492,3 +492,18 @@
 - Artifact：`zhixing-ai-debug-apk`，ID `17309528415`，16,708,558 bytes；到期 `2026-12-26T12:45:54Z`。下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifacts/17309528415
 - 版本：客户端 0.5.1 / versionCode 6；服务端仍是 0.4.0。无需升级服务端、重新配对或清库。
 - 真机验收：尚未完成；用户应安装 0.5.1 后提供新首页截图，重点确认紧凑 Composer、DSH 自定义控件观感、抽屉、键盘避让和聊天页。
+
+
+### S-011 视觉反馈修正 0.5.2 — 复用 DSH 原版 Composer / 顶栏模式选择
+
+- 日期：2026-12-19
+- 用户反馈：0.5.1 真机截图仍有很多组件与 DSH 原版不同，尤其底部模式胶囊 + 输入框上下两层结构。
+- 上游对照：DSH 原版 ChatScreen 将服务 / 模型选择放在顶栏标题区域，Composer 只有紧凑输入框和圆形发送 / 停止按钮；欢迎页没有重复的新建对话按钮；设置页使用 DSH Section、SmallIconButton、TextButton。
+- 修改：
+  - DshComposer 移除普通 / Agent / 深度思考的独立按钮行，改为单行 DSH Composer；输入区域使用 surfaceContainerHigh / 22dp 圆角 / 细边框 / BasicTextField，右侧 44dp 圆形发送 / 停止按钮；支持键盘 Send action。
+  - 将模式选择迁移到顶栏副标题下拉菜单；普通聊天与联网 Agent 选择，以及深度思考开关仍保留。
+  - 欢迎页移除上游 DSH 不存在的重复“新建对话”操作，回到上游欢迎布局。
+  - 设置页返回按钮改用 DSH SmallIconButton；连接测试改用轻量 TextButton；Section 容器使用 surfaceContainerLow 背景，不再叠加额外描边。
+- 客户端版本：0.5.2 / versionCode 7；服务端 API 未变化，0.4.0 图形服务端兼容。
+- CI：Android Client Run #50494476555 正在执行；单元测试 / APK 构建 / Artifact 上传尚未出最终结果。不能宣称本版本已通过或提供 APK。
+- 设备验收：0.5.2 尚未安装到目标手机；需等 CI 通过后由用户截图验收。
