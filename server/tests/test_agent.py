@@ -17,8 +17,8 @@ def test_agent_messages_are_bounded_and_roles_come_from_server_history():
         {"role": "tool", "content": "ignored"},
     ]
     messages = build_agent_messages(history, "latest")
-    assert len(messages) == 41
-    assert messages[0] == {"role": "user", "content": "message-5"}
+    assert len(messages) == 40
+    assert messages[0] == {"role": "user", "content": "message-6"}
     assert messages[-1] == {"role": "user", "content": "latest"}
 
 
