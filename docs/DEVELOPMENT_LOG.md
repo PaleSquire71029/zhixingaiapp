@@ -181,3 +181,15 @@
 - 真机验收：尚未进行。用户需侧载 APK 并验证后台运行、通知栏停止、锁屏与原聊天客户端联动；不能将 CI 成功视为手机已验证。
 - 数据迁移提醒：新服务端 APK 采用独立私有 SQLite 目录，不自动继承 Termux 旧数据库。首次切换后需要在聊天 App 重新配对；旧 Termux 数据尚保留在 Termux 私有目录。用户完成图形版验收前不要卸载 Termux。
 - 下一步：用户安装该服务端 APK，完成一次有限真机验收。服务启动后将原聊天客户端重新配对到 http://127.0.0.1:8765，再切换到后台验证服务继续可用，最后使用通知栏操作停止服务器。
+
+
+### S-008 数据连续性补强 — Termux SQLite 导入
+
+- 日期：2026-12-19
+- 背景：图形化服务端 App 使用独立 Android 私有目录，Termux 无法直接跨应用读取；若直接在新服务器配对，聊天客户端的单一 TokenStore 会替换旧 Termux 令牌，旧历史虽还在 Termux 数据文件中，但无法由当前客户端继续查看。
+- 实现：在图形控制台加入“选择 Termux 数据库并导入”；使用 Android Storage Access Framework 选择 SQLite 文件，复制到 staging 文件后检查必需的 users / paired_devices / conversations / messages 表和 PRAGMA integrity_check；若新服务端数据库已存在，先重命名保留备份，再替换。失败时删除 staging，并尝试恢复旧数据库。
+- 用户迁移路径：停止 Termux 服务，运行 termux-setup-storage，将 ~/.zhixingai-server/zhixingai.sqlite3 复制到共享 Download；图形版停止状态导入后启动。由于数据库中设备 token digest、用户、会话和消息都被保留，聊天客户端原来保存的 bearer token 仍可继续使用，无需重新配对。
+- 安全边界：只能在 Termux 停止后复制数据库，避免拷贝写入中的 SQLite 文件；导入验证前保留 Termux 原文件和 Downloads 备份；不要卸载 Termux。
+- 修改文件：server-android/app/src/main/java/us/zhixing/ai/server/MainActivity.kt、server-android/README.md、docs/SERVER_ANDROID_APP_DESIGN.md、docs/ANDROID_TERMUX_SERVER_QUICKSTART.md。
+- 验证：Android Kotlin 编译与 APK CI 待本次导入 UI 更新后重跑；设备验收未进行。
+- 下一步：确认最新 Android Server App CI 通过后，再让用户安装并执行迁移 / 后台验证。
