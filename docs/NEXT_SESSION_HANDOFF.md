@@ -37,7 +37,8 @@
 
 - 不修改 server/、server-android/ 或 ServerApi API 契约。
 - 不把当前 Agent 模式描述成本地搜索；S-010 仍为 DeepSeek 云端托管搜索。
-- 第一批已新增 DSH Mobile 的 Markdown / 代码 / 表格渲染、Assistant 复制、Agent 活动卡与圆角 Composer；本次 CI 结果待补记。
+- 第一批已新增 DSH Mobile 的 Markdown / 代码 / 表格渲染、Assistant 复制、Agent 活动卡与圆角 Composer。
+- 首次 CI #50474752939 失败，错误为 Composer 漏导入 `heightIn`；已补修提交，必须等后续 CI 通过才可提供 APK。
 - 服务端尚未输出 reasoning_content，不得伪造思考过程；模型选择、附件、LaTeX、Token / 耗时也不应显示假控件。
 - Agent 活动卡仅展示现有 Agent SSE 的进度字符串，不是 DSH 原生工具 trace。
 - 本步不处理服务端管理台改版或本地 Tool Registry。

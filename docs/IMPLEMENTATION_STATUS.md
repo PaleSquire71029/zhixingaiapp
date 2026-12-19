@@ -135,7 +135,8 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Assistant 品牌标识与复制动作、用户消息气泡和 DSH 风格圆角 Composer 已接入。
 - [x] Agent SSE 状态事件以可折叠活动卡展示。
 - [x] 原配对认证、服务端 SQLite 历史、普通 / Agent SSE 路由和服务端密钥边界保持不变。
-- [ ] Android CI 尚待本次提交验证；目标手机的竖屏 / 横屏 / 软键盘验收尚未进行。
+- [ ] 首轮 DSH UI CI #50474752939 编译失败：DshChatComponents.kt 漏导入 Compose `heightIn`；已在本次修复提交中补上，新的 Android CI 待验证。
+- [ ] 目标手机的竖屏 / 横屏 / 软键盘验收尚未进行。
 
 ## 尚未实现
 

@@ -370,3 +370,14 @@
 - 验证：新增 Markdown parser 单元测试；本次 Android CI 尚待运行，未宣称构建通过。
 - 真机验收：未进行。
 - 下一步：运行 Android CI；如果编译 / 测试失败先修复，再记录 APK Artifact。CI 通过后让用户安装检查真实布局。
+
+
+### S-011 DSH UI 首轮 CI 失败与编译修复
+
+- 日期：2026-12-19
+- 复核：最终提交 c631f2f 的 Android CI Run #50474752939 失败；Gradle 重试三次后，唯一报告的 Kotlin 编译错误为 DshChatComponents.kt 第 374 行 unresolved reference heightIn。
+- 原因：组件使用 Modifier.heightIn，但忘记导入 androidx.compose.foundation.layout.heightIn。
+- 修复：本次补加准确的 Compose layout import；不改变 UI 或网络逻辑。
+- 验证：修复后的 Android CI 尚未运行 / 完成；未生成 APK。不得把前述失败 run 标记为通过。
+- 真机验收：未进行。
+- 下一步：以修复提交跑完整 :app:testDebugUnitTest 和 :app:assembleDebug；根据后续编译结果继续修复。

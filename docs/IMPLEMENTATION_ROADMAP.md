@@ -59,7 +59,7 @@
 - 现有设备配对、Bearer token、SQLite 会话历史、普通聊天 SSE 和 Agent SSE 均保留。
 - Agent 活动卡展示当前 Agent SSE 阶段，不等同于 DSH 工具原始 trace。
 - 服务端未输出 reasoning_content，因此未实现真实思考轨迹；模型选择、附件、LaTeX、Token / 时间统计暂不显示。
-- 本次 Android CI 和真机验收结果待补记。第三方授权见 docs/THIRD_PARTY_NOTICES.md，接口 / 组件边界见 docs/DSH_MOBILE_UI_INTEGRATION.md。
+- 首次 Android CI #50474752939 失败，唯一已观察到的编译错误为缺少 `heightIn` 导入；已补修，等待新提交 CI。未生成 APK；真机验收未进行。第三方授权见 docs/THIRD_PARTY_NOTICES.md，接口 / 组件边界见 docs/DSH_MOBILE_UI_INTEGRATION.md。
 
 ### S-011 完成定义
 
