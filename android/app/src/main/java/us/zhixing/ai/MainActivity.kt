@@ -218,7 +218,7 @@ private fun PairingScreen(
                 }
             }
             Text(
-                text = "当前为本地开发测试版本。默认连接同一台手机上的 Termux 服务端。",
+                text = "当前为本地开发测试版本。可连接同一台手机上的“知行 AI 服务端”图形 App，也可使用备用 Termux 服务端。",
                 color = Color(0xFF91A8C4),
                 style = MaterialTheme.typography.bodySmall
             )
