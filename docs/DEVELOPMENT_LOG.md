@@ -516,3 +516,13 @@
 - 根因：Composer API 收敛为 DSH 单行输入器后，没有同步更新源码中保留的旧页面调用点；旧页面不再是实际入口，但仍参与编译。
 - 修复提交：`cd605a4881536a0f7e4f1e217d6570b4688d3cd7`，更新旧页面调用参数，与新组件签名一致；不改变主页面逻辑。
 - 后续 Android CI 由修复提交触发；完成前 0.5.2 仍不可发布。
+
+
+### 0.5.2 最终 CI 成功与 APK Artifact
+
+- Android Client Run #50494760698 **success**；`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传和 cleanup 均通过。
+- Artifact：`zhixing-ai-debug-apk`，ID `17312293348`，16,709,661 bytes，到期 2026-12-26T13:46:43Z。
+- 下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50494760698/artifacts/17312293348
+- 首轮 CI #50494476555 的旧 Composer 调用参数问题已由提交 `cd605a4881536a0f7e4f1e217d6570b4688d3cd7` 修复；第二轮完整通过。
+- 客户端版本 0.5.2 / versionCode 7；服务端保持 0.4.0。
+- 真机验收仍待用户安装后反馈；0.5.2 不代表视觉验收已关闭。
