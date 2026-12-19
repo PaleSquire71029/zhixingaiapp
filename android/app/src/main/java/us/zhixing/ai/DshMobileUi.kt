@@ -1,6 +1,7 @@
 package us.zhixing.ai
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,6 +58,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,10 +71,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
@@ -398,41 +405,39 @@ internal fun DshMobileComposer(
                                 modifier = Modifier.size(14.dp),
                             )
                         }
-                        DropdownMenu(
-                            expanded = modeMenuExpanded,
-                            onDismissRequest = { modeMenuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("普通对话") },
-                                onClick = { onSelectNormal(); modeMenuExpanded = false },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("联网 Agent") },
-                                onClick = { onSelectAgent(); modeMenuExpanded = false },
-                            )
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            Icons.Outlined.Psychology,
-                                            contentDescription = null,
-                                            tint = if (thinkingEnabled) scheme.primary else scheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(Modifier.width(9.dp))
-                                        Text("深度思考")
-                                        Spacer(Modifier.width(16.dp))
-                                        Text(
-                                            if (thinkingEnabled) "开启" else "关闭",
-                                            color = scheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    }
-                                },
-                                enabled = !useAgent && !sending,
-                                onClick = { onToggleThinking(); modeMenuExpanded = false },
-                            )
+                        if (modeMenuExpanded) {
+                            Popup(
+                                alignment = Alignment.BottomStart,
+                                offset = IntOffset(0, with(LocalDensity.current) { (-8).dp.roundToPx() }),
+                                onDismissRequest = { modeMenuExpanded = false },
+                                properties = PopupProperties(focusable = true),
+                            ) {
+                                SimpleChatPopupCard(modifier = Modifier.width(176.dp)) {
+                                    SimpleChatPopupItem(
+                                        label = "普通对话",
+                                        height = 52.dp,
+                                        onClick = { onSelectNormal(); modeMenuExpanded = false },
+                                    )
+                                    SimpleChatPopupItem(
+                                        label = "联网 Agent",
+                                        height = 52.dp,
+                                        onClick = { onSelectAgent(); modeMenuExpanded = false },
+                                    )
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        color = SimpleChatPalette.Divider,
+                                        thickness = 1.dp,
+                                    )
+                                    SimpleChatPopupItem(
+                                        label = "深度思考",
+                                        icon = Icons.Outlined.Psychology,
+                                        trailingLabel = if (thinkingEnabled) "开启" else "关闭",
+                                        enabled = !useAgent && !sending,
+                                        height = 52.dp,
+                                        onClick = { onToggleThinking(); modeMenuExpanded = false },
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -469,6 +474,77 @@ internal fun DshMobileComposer(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * SimpleChat-style floating menu card shared by the top-bar overflow and composer mode menu.
+ * Avoids Material3 DropdownMenu's default tonal grey panel and oversized item layout.
+ */
+@Composable
+internal fun SimpleChatPopupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = SimpleChatMenuShape,
+        color = SimpleChatPalette.SettingsBackground,
+        border = BorderStroke(1.dp, SimpleChatPalette.Outline),
+        shadowElevation = 8.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 6.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun SimpleChatPopupItem(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    labelColor: Color = MaterialTheme.colorScheme.onSurface,
+    trailingLabel: String? = null,
+    height: androidx.compose.ui.unit.Dp = 52.dp,
+) {
+    val shownColor = if (enabled) labelColor else labelColor.copy(alpha = 0.38f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = shownColor,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            text = label,
+            color = shownColor,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailingLabel != null) {
+            Text(
+                text = trailingLabel,
+                color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
         }
     }
 }

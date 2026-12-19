@@ -72,6 +72,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -90,7 +92,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -462,42 +466,55 @@ internal fun DshWorkspaceScreen(
                                 iconSize = 24.dp,
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
-                            DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("导出为 Markdown") },
-                                    leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-                                    enabled = messages.isNotEmpty() && !sending,
-                                    onClick = {
-                                        showOverflow = false
-                                        val markdown = buildString {
-                                            messages.forEach { message ->
-                                                append(if (message.role == "user") "## 你\\n\\n" else "## 知行 AI\\n\\n")
-                                                if (message.reasoning.isNotBlank()) {
-                                                    append("<details><summary>思考过程</summary>\\n\\n")
-                                                    append(message.reasoning)
-                                                    append("\\n\\n</details>\\n\\n")
+                            if (showOverflow) {
+                                Popup(
+                                    alignment = Alignment.TopEnd,
+                                    offset = IntOffset(0, with(LocalDensity.current) { 52.dp.roundToPx() }),
+                                    onDismissRequest = { showOverflow = false },
+                                    properties = PopupProperties(focusable = true),
+                                ) {
+                                    SimpleChatPopupCard(modifier = Modifier.width(216.dp)) {
+                                        SimpleChatPopupItem(
+                                            label = "导出为 Markdown",
+                                            icon = Icons.Outlined.ContentCopy,
+                                            enabled = messages.isNotEmpty() && !sending,
+                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            height = 56.dp,
+                                            onClick = {
+                                                showOverflow = false
+                                                val markdown = buildString {
+                                                    messages.forEach { message ->
+                                                        append(if (message.role == "user") "## 你\\n\\n" else "## 知行 AI\\n\\n")
+                                                        if (message.reasoning.isNotBlank()) {
+                                                            append("<details><summary>思考过程</summary>\\n\\n")
+                                                            append(message.reasoning)
+                                                            append("\\n\\n</details>\\n\\n")
+                                                        }
+                                                        append(message.content)
+                                                        append("\\n\\n")
+                                                    }
                                                 }
-                                                append(message.content)
-                                                append("\\n\\n")
-                                            }
-                                        }
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/markdown"
-                                            putExtra(Intent.EXTRA_TEXT, markdown)
-                                            putExtra(Intent.EXTRA_SUBJECT, selectedConversation?.title ?: "知行 AI 对话")
-                                        }
-                                        context.startActivity(Intent.createChooser(intent, "导出对话"))
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("删除当前对话", color = MaterialTheme.colorScheme.error) },
-                                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                                    enabled = selectedConversation != null && !sending,
-                                    onClick = {
-                                        showOverflow = false
-                                        selectedConversation?.let { pendingDelete = it }
-                                    },
-                                )
+                                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/markdown"
+                                                    putExtra(Intent.EXTRA_TEXT, markdown)
+                                                    putExtra(Intent.EXTRA_SUBJECT, selectedConversation?.title ?: "知行 AI 对话")
+                                                }
+                                                context.startActivity(Intent.createChooser(intent, "导出对话"))
+                                            },
+                                        )
+                                        SimpleChatPopupItem(
+                                            label = "删除当前对话",
+                                            icon = Icons.Outlined.Delete,
+                                            enabled = selectedConversation != null && !sending,
+                                            labelColor = MaterialTheme.colorScheme.error,
+                                            height = 56.dp,
+                                            onClick = {
+                                                showOverflow = false
+                                                selectedConversation?.let { pendingDelete = it }
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                         DshSmallIconButton(
@@ -512,7 +529,11 @@ internal fun DshWorkspaceScreen(
                     }
                 },
                 bottomBar = {
-                    Column(Modifier.navigationBarsPadding()) {
+                    Column(
+                        Modifier
+                            .navigationBarsPadding()
+                            .imePadding(),
+                    ) {
                         DshMobileComposer(
                             draft = draft,
                             onDraftChange = { draft = it },
