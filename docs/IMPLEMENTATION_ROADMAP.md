@@ -29,12 +29,14 @@ S-007 CI 记录：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/5
 S-006 Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
 S-007 Termux Python 3.13 pure-Python dependency verification：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194
 
-## 当前唯一接续点：S-008 独立图形化 Android 服务端 App
+## 当前唯一接续点：S-008 图形化服务端 App 真机后台验收
 
 S-007 的 Android 客户端和服务端 API 已完成 CI 与目标手机核心闭环验收。用户确认 Termux 启动、客户端连接、设备配对、会话 / 消息使用以及 App 完全退出后重新打开均正常。Termux 必须保持前台才能满足持续运行需求，因此开始 S-008。
 
 S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设计](SERVER_ANDROID_APP_DESIGN.md)。目标是新增独立 APK，将当前仓库 `server/app` 通过 Chaquopy 嵌入 Android App，使用前台服务托管 Uvicorn；提供控制台、启动 / 停止、运行状态、配对码、常驻通知，并明确电池 / 厂商后台限制。服务默认仅绑定 `127.0.0.1:8765`，不暴露公网。Uvicorn bridge 生命周期测试已通过前置 CI；最终 Gradle APK 构建 / Artifact 上传仍待验证。图形版使用独立 SQLite，不会自动迁移 Termux 私有目录中的历史和令牌；首次切换需要在聊天客户端重新配对，旧 Termux 数据保留在 Termux 内，验收前不要卸载 Termux。
 
+
+S-008 CI：Android Server App CI run #50458407949 success。Python bridge lifecycle test 1 passed；Gradle `:app:assembleDebug` successful；Artifact `zhixing-ai-server-debug-apk`，29,404,987 bytes，2026-12-26 到期。
 
 ## 后续范围（暂不编号）
 
