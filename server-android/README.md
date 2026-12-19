@@ -27,10 +27,23 @@ Android 13 及以上需要允许通知，以便看到常驻状态通知。首次
 
 “锁屏时保持 CPU 唤醒”默认关闭。若需要屏幕关闭时仍尽可能保持本机 API 响应，可以手动打开；它会增加电池消耗。系统强制停止、设备重启、内存回收或手机厂商后台管控仍可能中断服务。当前版本不在设备重启后自动启动服务器，也不承诺 7×24 小时永不掉线。建议允许应用后台活动。
 
+## 从 Termux 迁移旧会话（建议首次切换时操作）
+
+图形版和 Termux 使用不同 Android 应用私有目录。为了保留已有配对关系和聊天历史，先在 Termux 服务正在运行的终端按 Ctrl+C 停止服务，然后执行：
+
+```bash
+termux-setup-storage
+cp ~/.zhixingai-server/zhixingai.sqlite3 ~/storage/shared/Download/zhixingai.sqlite3
+```
+
+首次执行 termux-setup-storage 时按系统提示授权共享存储。打开“知行 AI 服务端”，确认服务处于停止状态，点击“选择 Termux 数据库并导入”，从 Download / 下载目录选择 zhixingai.sqlite3。App 会校验 users、paired_devices、conversations、messages 数据表和 SQLite 完整性；验证通过后导入，原数据库若存在会先留一份备份。
+
+导入后启动图形服务端，原聊天客户端可继续使用原配对令牌和历史，不需要重新配对。不要在 Termux 服务运行时复制数据库；在确认图形版工作正常前，不要卸载 Termux。
+
 ## 数据与安全
 
 - SQLite 数据库位于服务端 App 私有目录：`files/zhixing-ai-server/zhixingai.sqlite3`。
-- App 正常升级会保留数据；卸载 App 会删除这份私有数据。
+- App 正常升级会保留数据；卸载 App 会删除这份私有数据。导入前选定的 Termux SQLite 文件仍留在 Downloads，可作为额外备份。
 - 默认只监听 `127.0.0.1`，不开放 LAN / 公网监听，不需要路由器端口映射。
 - 当前仍为本机 HTTP 开发服务，不要通过不可信网络暴露或存放生产敏感数据。
 - 服务端 App 不包含 DeepSeek API Key；该 Key 不进入 APK。
