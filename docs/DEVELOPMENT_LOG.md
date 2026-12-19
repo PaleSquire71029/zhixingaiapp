@@ -142,3 +142,19 @@
 - 结果：将 S-007 核心闭环真机验收记为通过，包括 App 重启后配对状态 / 历史恢复。Termux 仍需保持前台才能满足用户期望的后台服务器使用体验，因此本轮转入独立图形化服务端 App 方案。
 - 未覆盖：服务离线 / 无效令牌 UI 和长时间后台 / 锁屏电池行为未作为本轮核心验收项。
 - 下一步：S-008 — 独立图形化 Android 服务端 App，设计与边界见 `docs/SERVER_ANDROID_APP_DESIGN.md`。
+
+
+### S-008 — 图形化 Android 服务端 App（第一轮实现与构建验证中）
+
+- 日期：2026-12-19
+- 目标：解决 Termux 必须保持前台的问题，新增独立图形化 Android 服务端 App，复用现有 FastAPI / SQLite API，并通过 Android 前台服务在控制台退到后台后继续运行。
+- 设计范围：docs/SERVER_ANDROID_APP_DESIGN.md。本步骤是一个有限完整交付，不继续拆成连续微步骤。
+- 已提交工程：server-android/ 独立 Gradle / Compose 项目，applicationId us.zhixing.ai.server；Chaquopy 17.2 + Python 3.13；Python source set 直接引用 server/；控制台含启动 / 停止、端口、运行状态、配对码和复制操作。
+- 后台能力：Android Foreground Service，通知提供打开控制台和停止服务；Android 14+ 声明 specialUse 类型与用途说明；可选 PARTIAL_WAKE_LOCK 默认关闭并说明耗电；默认绑定 127.0.0.1。
+- Python 桥接：server-android/app/src/main/python/server_host.py 在后台线程启动 Uvicorn，监听成功后才返回配对码；停止流程等待 Uvicorn 优雅退出。桥接集成测试已写入 server-android/tests/test_server_host.py，覆盖启动、/healthz、SQLite 文件创建和停止。
+- 依赖处理：由于 Pydantic 2 的原生 Rust 扩展不适合 Android，本服务端 App 复用 Pydantic 1.10.26。Chaquopy 交叉平台 pip 不允许同一命令使用 --no-binary 与平台限制，因此 CI 改为先生成 Pydantic 纯 Python wheel，再让 Chaquopy 仅从本地 wheel 查找；前一轮失败是构建参数限制，已修正。
+- 已完成的自动化前置项：共享依赖安装、Python bridge 语法检查、Uvicorn 生命周期集成测试均已在最新运行 #50458148755 对应步骤通过；Android APK 编译 / Artifact 上传尚在该 run 中执行。
+- CI：Android Server App CI run #50457743450 等早期运行因 Chaquopy --no-binary 平台参数冲突失败；当前修正后的最新 run #50458148755 尚未完成。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458148755
+- 数据迁移边界：图形化服务端 App 使用独立 Android 私有目录，不会自动读取 Termux 私有目录中的 SQLite 数据。首次使用图形版时需在现有聊天 App 内重新配对；旧 Termux 数据保留在 Termux 内，暂不自动迁移。用户完成新服务端验收前不应卸载 Termux。
+- 真机验收：未进行；CI APK 尚未完成上传。服务在目标手机切换后台、锁屏、通知栏停止等行为需要后续由用户验证。Android 前台服务不能防止系统强制停止、重启或厂商电池策略终止。
+- 下一步：完成 Android Server App CI 与 APK 上传；然后安排一次有限真机验收，确认启动、切后台后现有聊天客户端可连、通知栏停止、锁屏可选唤醒行为。不扩展 DeepSeek / Agent / 语音 / Windows。
