@@ -57,9 +57,10 @@ Termux 服务端模拟旧 Worker 的代理、设备身份、测试会话和历�
 - GET /api/v1/conversations：获取当前设备用户的会话。
 - POST /api/v1/conversations：创建会话。
 - GET /api/v1/conversations/{id}/messages：读取会话消息。
+- POST /api/v1/conversations/{id}/messages：经设备认证后保存用户消息，role 固定为 user，32 KiB UTF-8 上限。
 - DELETE /api/v1/conversations/{id}：删除会话。
 
-目前消息表已建，但聊天消息写入、DeepSeek 聊天、SSE、Agent 和语音 API 尚未实现。不得把当前骨架误认为已完成聊天系统。
+用户消息写入接口已通过 11 项自动化测试。DeepSeek 回复生成、SSE、Agent 和语音 API 尚未实现；不得把本地消息存储误认为已完成 AI 聊天。
 
 ## 5. 身份与安全
 
