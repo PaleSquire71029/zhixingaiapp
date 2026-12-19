@@ -24,6 +24,15 @@ def test_health_is_public(tmp_path):
         assert response.json()["status"] == "ok"
 
 
+
+def test_pairing_rejects_non_six_digit_numeric_code(tmp_path):
+    with make_client(tmp_path) as client:
+        response = client.post(
+            "/api/v1/mobile/pair",
+            json={"code": "ABC123", "device_name": "test-device"},
+        )
+        assert response.status_code == 422
+
 def test_pairing_code_is_single_use(tmp_path):
     with make_client(tmp_path) as client:
         token = pair(client)
