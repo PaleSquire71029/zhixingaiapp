@@ -119,7 +119,7 @@
 - 修复：将 FastAPI 范围收紧为 `>=0.115,<0.126`，固定 Pydantic `1.10.26`；将请求模型配置改为 Pydantic 1 的 `class Config` 和 `regex` 字段；Termux 启动脚本采用 `SKIP_CYTHON=1` 与 `--no-binary=pydantic`，不再构建 Pydantic 的原生扩展；Server Tests CI 改为 Python 3.13，并使用同一纯 Python 安装命令；新增非数字配对码格式测试。
 - 修改文件：`server/requirements.txt`、`server/app/main.py`、`server/scripts/start-termux.sh`、`server/tests/test_api.py`、`.github/workflows/server-tests.yml`、`server/README.md`、`docs/ANDROID_TERMUX_SERVER_QUICKSTART.md`。
 - 技术依据：Pydantic 1 官方安装文档明确支持通过 `SKIP_CYTHON=1 pip install --no-binary pydantic` 安装纯 Python 实现；FastAPI 0.126.0 起移除了对 Pydantic v1 的支持，因此必须限制 FastAPI 版本范围。
-- 验证：已提交代码和 CI 工作流调整；**Python 3.13 纯 Python 安装 / API 测试结果待本次 CI 完成后补录**。
+- 验证：Server Tests run #50456189194 **success**；GitHub Actions Python 3.13.18 环境使用 `SKIP_CYTHON=1` + `--no-binary=pydantic` 成功构建 `pydantic-1.10.26-py3-none-any.whl`，整个安装过程中未编译 Rust / Cython 原生扩展；API 测试 **12 passed, 1 warning in 0.58s**。运行链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50456189194
 - 真机验收：尚未重新执行；用户之前的失败发生在服务端依赖安装阶段，修复后需重新拉取仓库并启动。
 - 范围控制：这是 S-007 真机验收的直接阻塞修复，不新增研发编号、不扩展聊天 / Agent / UI 范围。
-- 下一步：等待 Server Tests 通过；随后用户执行 `cd ~/zhixingaiapp && git pull && cd server && bash scripts/start-termux.sh`，确认打印配对码。
+- 下一步：CI 已通过；随后用户执行 `cd ~/zhixingaiapp && git pull && cd server && bash scripts/start-termux.sh`，确认打印配对码。
