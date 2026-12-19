@@ -5,6 +5,14 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.util.concurrent.TimeUnit
 
 data class PairingResult(
     val deviceId: String,
@@ -25,12 +33,120 @@ data class ChatMessage(
     val createdAt: String
 )
 
+interface ChatStreamListener {
+    fun onUserMessage(message: ChatMessage)
+    fun onDelta(content: String)
+    fun onCompleted(message: ChatMessage?)
+    fun onFailure(error: Throwable)
+}
+
 class ApiException(
     val statusCode: Int,
     override val message: String
 ) : IOException(message)
 
 object ServerApi {
+    private val streamClient = OkHttpClient.Builder()
+        .connectTimeout(7, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    fun streamChat(
+        baseUrl: String,
+        token: String,
+        conversationId: String,
+        content: String,
+        listener: ChatStreamListener
+    ): Call {
+        require(content.isNotBlank()) { "消息内容不能为空" }
+        val normalizedUrl = baseUrl.trim().trimEnd('/')
+        require(normalizedUrl.startsWith("http://") || normalizedUrl.startsWith("https://")) {
+            "服务地址必须以 http:// 或 https:// 开头"
+        }
+        val payload = JSONObject().put("content", content)
+        val request = Request.Builder()
+            .url("$normalizedUrl/api/v1/conversations/$conversationId/chat/stream")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "text/event-stream")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        val call = streamClient.newCall(request)
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, error: IOException) {
+                listener.onFailure(error)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.use {
+                    if (!response.isSuccessful) {
+                        val raw = response.body?.string().orEmpty()
+                        val detail = runCatching {
+                            JSONObject(raw).optString("detail").takeIf(String::isNotBlank)
+                        }.getOrNull()
+                        listener.onFailure(
+                            ApiException(response.code, detail ?: "HTTP ${response.code}")
+                        )
+                        return
+                    }
+
+                    val source = response.body?.source()
+                    if (source == null) {
+                        listener.onFailure(IOException("服务端未返回流式内容"))
+                        return
+                    }
+
+                    var completed = false
+                    try {
+                        while (!source.exhausted()) {
+                            val line = source.readUtf8Line() ?: break
+                            if (!line.startsWith("data:")) continue
+                            val data = line.substringAfter("data:").trim()
+                            if (data.isEmpty()) continue
+                            if (data == "[DONE]") {
+                                completed = true
+                                break
+                            }
+
+                            val event = JSONObject(data)
+                            when (event.optString("type")) {
+                                "user_message" -> {
+                                    val message = event.optJSONObject("message")
+                                    if (message != null) listener.onUserMessage(message.toChatMessage())
+                                }
+                                "delta" -> {
+                                    val delta = event.optString("content")
+                                    if (delta.isNotEmpty()) listener.onDelta(delta)
+                                }
+                                "completed" -> {
+                                    val message = event.optJSONObject("message")
+                                        ?.takeUnless { it == JSONObject.NULL }
+                                        ?.toChatMessage()
+                                    listener.onCompleted(message)
+                                    completed = true
+                                    return
+                                }
+                                "error" -> {
+                                    listener.onFailure(
+                                        IOException(event.optString("detail", "AI 回复失败"))
+                                    )
+                                    completed = true
+                                    return
+                                }
+                            }
+                        }
+                        if (!completed) {
+                            listener.onFailure(IOException("流式连接意外结束，请刷新历史后重试。"))
+                        }
+                    } catch (error: Exception) {
+                        listener.onFailure(error)
+                    }
+                }
+            }
+        })
+        return call
+    }
+
     fun checkHealth(baseUrl: String): String {
         val body = request(baseUrl, "/healthz", "GET")
         val json = JSONObject(body)
