@@ -472,3 +472,13 @@
 - 版本：客户端 0.5.1 / versionCode 6。
 - CI：Android Client Run #50488598955 仍在执行，测试 / assemble 阶段尚未返回最终结论；Artifact 未上传，不可宣称通过或给出下载链接。
 - 设备验收：0.5.0 截图仅证明原版本视觉未达预期；0.5.1 尚未安装到目标手机。后续必须先取得 CI 成功 / APK，再由用户提供新截图验收。
+
+
+### 0.5.1 首轮 CI 编译错误与修复
+
+- 日期：2026-12-19
+- CI：Android Client Run #50488598955 失败；Gradle 测试 / assemble 在三次重试中都命中同一个 Kotlin 编译错误，因此 Artifact 上传被跳过。
+- 错误：`DshChatComponents.kt:474:26 Unresolved reference 'clip'`。
+- 根因：新的圆形发送 / 停止控件调用了 `Modifier.clip(CircleShape)`，但文件缺少 `androidx.compose.ui.draw.clip` import。
+- 修复提交：`7864a74f2555f2c631632014570d37a840e41192`，只补齐 Compose import，不改 UI 或业务逻辑。
+- 下一次 CI：由修复提交触发，当前等待结果；未宣称 0.5.1 构建通过，未生成可下载 APK。
