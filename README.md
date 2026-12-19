@@ -93,3 +93,14 @@ S-010 CI：
 用户对 0.5.0 真机截图的反馈是界面仍像默认 Android 原生控件。复核后确认：上游 DSH Mobile 本身也是 Kotlin / Compose 原生应用，但它使用独立固定色板、排版、紧凑 Composer、小图标按钮、定制抽屉和消息布局；0.5.0 主要复用了结构而未忠实适配这些组件。
 
 0.5.1 正在改为移植这些上游界面实现与主题，并保留知行自己的 ServerApi / 配对 / SQLite / SSE。代码已提交，Android CI Run #50488598955 仍在执行；**新 APK 尚未生成，暂勿安装或分发 0.5.1**。0.5.0 Artifact 仍是上个可构建版本，但其 UI 不是本次目标效果。
+
+
+## 当前客户端：0.5.1（DSH 视觉修正版）
+
+用户指出 0.5.0 截图仍呈现默认 Material 控件外观。复核上游后确认 DSH Mobile 本身也是 Kotlin / Compose 原生应用，但采用自己的固定色板、排版、紧凑 Composer、小图标按钮、会话抽屉和消息组件。0.5.1 已按这些上游组件修正，不再用默认 FilterChip 和大块输入卡重新拼装。
+
+Android Client CI Run #50488932635 **success**：单元测试、Debug APK 构建和 Artifact 上传成功。APK Artifact：`zhixing-ai-debug-apk`，ID `17309528415`，16,708,558 bytes，保留至 2026-12-26T12:45:54Z。
+
+[下载 0.5.1 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifacts/17309528415)。
+
+本次只改客户端。现有 0.4.0 图形化服务端继续兼容，已有配对和 SQLite 历史保持不变；只需升级客户端。真机视觉验收仍待用户提供新截图。
