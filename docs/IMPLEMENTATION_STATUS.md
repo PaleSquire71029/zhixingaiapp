@@ -75,51 +75,57 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。图形版使用独立私有 SQLite，但现在提供手动导入 Termux 数据库的功能；停止 Termux 后导出数据库、在图形版停止状态导入，可保留原设备令牌摘要和聊天历史，不需要重新配对。含导入功能的最终 APK 已通过 CI；用户已确认图形化服务端可用。用户未逐项描述极端后台情形的测试结果，仍按 Android 系统和厂商可能中断服务的边界处理。
 
-## S-009 — P2 普通 AI 聊天（代码已实现，CI 已通过，真实 Key 真机验收待完成）
+## S-009 — P2 普通 AI 聊天（已完成并由用户确认可用）
 
-已提交：
-- [x] 服务端使用 DeepSeek OpenAI-compatible Chat Completions；默认模型 deepseek-flash，固定官方 endpoint，stream=true。
-- [x] FastAPI SSE endpoint：设备 Bearer 认证、会话 owner 校验、content 字段白名单、32 KiB 上限、空白拒绝、未配置 Key 返回 503。
-- [x] 服务端读取最近 40 条会话历史；用户消息与 assistant 完成 / 中断的部分回答都写入原 SQLite messages 表。
-- [x] 安全错误映射：隐藏上游错误原文 / API Key；Key 不存 SQLite / Git / API response / 日志。
-- [x] 图形化服务端控制台提供 API Key 密码输入、保存、清除、已配置状态；使用 AndroidKeyStore AES-GCM 加密保存，服务运行中禁用修改。
-- [x] 服务前台启动时解密 Key 并仅通过 Python bridge 参数传递到服务端进程内存；Termux 备用路径支持 DEEPSEEK_API_KEY 环境变量。
-- [x] Android 聊天客户端通过 OkHttp SSE 流实时显示 delta，发送后避免重复提交，并提供停止按钮；停止 / 完成 / 异常后刷新服务端历史。
-- [x] Android 单元测试覆盖 SSE 事件解析、请求只传 content、Bearer 认证和正常完成回调。
-- [x] 新版聊天客户端 / 服务端 APK 使用独立包名，与旧版并存；CI 缓存对应 Debug signing key，避免后续相同包名版本因构建签名变化不能升级。
-- [x] 新版服务器说明 Termux 数据库导入；旧版 App 保留，不要求卸载。
+- [x] 服务端 DeepSeek OpenAI-compatible Chat Completions SSE：设备认证、会话隔离、输入上限、错误脱敏。
+- [x] user / assistant 消息写入 SQLite；断流 / 停止后保留已生成的部分回答。
+- [x] 图形服务端以 AndroidKeyStore AES-GCM 保存 DeepSeek Key，服务启动时只传入服务端进程内存。
+- [x] Android 客户端流式展示、停止生成、完成后恢复历史。
+- [x] Server Tests、Android Client、Android Server App 三类 CI 均通过。
+- [x] 用户于 2026-12-19 确认普通聊天“可以用了”，S-009 验收关闭。
+- 注：用户没有逐项报告锁屏、强停、长时间后台等专项矩阵，不据此宣称全部后台边界通过。
 
-CI：
-| 项目 | 结果 | 记录 |
+历史 CI：Server Tests #50460448214（19 passed）；Android Client #50460853066；Android Server App #50460877658。设计记录见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。
+
+## S-010 — P3 首版只读联网 Agent（代码与 CI 完成，目标设备验收待完成）
+
+### 已实现
+
+- [x] `server/app/agent.py`：Agent 系统约束、限长历史组装、HTTP(S) 来源验证 / 去重、DeepSeek 事件映射。
+- [x] `POST /api/v1/conversations/{id}/agent/stream`：复用 Bearer 认证、会话所有权检查、32 KiB 限额和消息历史。
+- [x] DeepSeek Messages API 使用 `deepseek-flash`、`deepseek_web_search` / `deepseek_read_url`、禁用 thinking，并启用高等级安全检查。
+- [x] 事件映射为 user_message / stage / delta / citation / completed / error；完成或中断后保存回答与已收到的来源。
+- [x] Android 客户端增加「Agent」入口，展示联网阶段和流式回答，支持停止并刷新服务端历史。
+- [x] 无 Shell、无任意代码执行、无文件写入、无第三方副作用操作。
+
+### 自动化验证
+
+| 工作流 | 结果 | 记录 |
 |---|---|---|
-| Server Tests | **19 passed, 1 warning** | [Run #50460448214](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460448214) |
-| Android Client tests + APK | **success**；新增 SSE Mock 测试已执行 | [Run #50460853066](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460853066) |
-| Android Server App | **success**；Chaquopy / Python bridge / APK 构建成功 | [Run #50460877658](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460877658) |
+| Server Tests | **26 passed, 1 warning** | [Run #50464975836](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975836) |
+| Android Client | **success**，单元测试 / APK build / upload | [Run #50464802069](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464802069)，Artifact `17300177903` |
+| Android Server App | **success**，bridge / Python lifecycle / APK build / upload | [Run #50464975782](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50464975782)，Artifact `17299913832` |
 
-Artifact（均于 2026-12-19 构建，保留至 2026-12-26）：
-- 客户端：`zhixing-ai-debug-apk`，9,675,788 bytes，Artifact ID 17298244738，包名 `us.zhixing.ai.next`。
-- 图形服务端：`zhixing-ai-server-debug-apk`，29,866,669 bytes，Artifact ID 17297884467，包名 `us.zhixing.ai.server.next`。
+新版 0.3.0：client `us.zhixing.ai.next`；server `us.zhixing.ai.server.next`。下载入口使用上面两个 Actions run，Artifact 保留到 2026-12-26。
 
-仍待真实设备验收：
-- [ ] 在新版图形服务端录入用户自己的 DeepSeek API Key，重启服务；确认服务端显示已配置，聊天客户端不显示、不持有 Key。
-- [ ] 安装新版聊天客户端并与新版服务端配对；确认普通问题实时流式返回、assistant 历史保存和 App 重启恢复。
-- [ ] 发出一条较长请求后点停止，确认上游连接关闭、已生成文本保留并可从历史恢复。
-- [ ] 确认 SQLite 文件 / 客户端 APK / 服务日志中无 API Key 明文。
+### 边界与剩余验收
 
-注意：CI 使用 Mock provider，不包含真实 Key 或真实 DeepSeek 调用；CI 不能替代真实账户 / 网络 / 流式停止设备验收。旧包名分别为 `us.zhixing.ai` 和 `us.zhixing.ai.server`，新版并存包名见上。卸载旧版前先确认旧版独有数据已妥善保留；新版服务端可导入 Termux 导出的 SQLite，但不会自动读取旧图形服务端 APK 私有目录。
+- 当前是 provider-managed 的对话型只读联网能力，不是本地完整 Agent Runtime。DeepSeek 文档说明其托管搜索 / 链接读取适合 Chatbot；自有 Agent 要独立使用 Search / Fetch API。链接读取只检查本次最新用户消息中最多前 10 个不同 URL。
+- 尚未实现自有 Tool Registry、AgentRun / Step 持久化、断线恢复、审批队列、用户文件读取、Shell / 代码执行及第三方副作用工具。
+- [ ] 目标手机安装 / 更新 0.3.0，验证联网搜索、来源链接、用户消息内 URL 读取、停止 / 历史恢复和普通聊天回归。
+- CI 使用 Mock provider，不表示真实 DeepSeek 联网请求已经在目标设备验收。
 
 ## 尚未实现
 
-- [ ] Agent Runtime、工具白名单、审批、事件恢复与取消。
+- [x] 首版 provider-managed 只读联网 Agent 搜索 / 链接阅读；[ ] 自有 Agent Runtime、工具白名单、审批、AgentRun 事件恢复。
 - [ ] DeepSeek ASR / TTS 语音通话。
 - [ ] 完整手机聊天 UI 与 Pad 双栏 / 三栏。
 - [ ] 完整 Windows 服务端部署体验（按要求延后）。
 
 ## 当前唯一接续点
 
-**S-008 已关闭：**代码、CI、最终 APK 与用户“可以用了”的真机可用性确认均已记录。
+**S-010 首版只读联网 Agent 的目标设备验收。** 代码与三类 CI 已完成；用户需要安装 / 更新新版 0.3.0，在现有图形服务端与客户端上验证联网搜索、来源链接、用户消息内 URL 阅读、停止 / 历史恢复及普通聊天回归。通过后关闭 S-010，再规划后续本地 Agent Runtime。当前不要新增 S-011 等预先拆分的小步骤。
 
-**当前唯一接续点：S-009 的真实 Key / 真机验收。**代码与三类 CI 已通过；安装新版并存 APK、录入真实 Key、确认普通对话流式返回 / 停止 / 历史恢复后，才能关闭 S-009。设计见 [P2_CHAT_IMPLEMENTATION_DESIGN.md](P2_CHAT_IMPLEMENTATION_DESIGN.md)。
 ## 维护规则
 
-每次只执行一个有限、可验收的交付步骤，不人为制造连续微任务。完成后必须先追加 `docs/DEVELOPMENT_LOG.md`，再更新本文件、`docs/IMPLEMENTATION_ROADMAP.md` 和 `docs/NEXT_SESSION_HANDOFF.md`。详细规则见 `docs/DEVELOPMENT_PROTOCOL.md`。
+每次只执行一个有限、可验收的交付步骤。完成后必须先追加 `docs/DEVELOPMENT_LOG.md`，再更新本文件、`docs/IMPLEMENTATION_ROADMAP.md` 和 `docs/NEXT_SESSION_HANDOFF.md`。详细规则见 `docs/DEVELOPMENT_PROTOCOL.md`。
