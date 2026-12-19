@@ -38,8 +38,8 @@
 
 ## 当前已验证结果
 
-- Server Tests：6 passed, 1 warning。  
-  [CI Run #50445516817](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50445516817)
+- Server Tests：**11 passed, 1 warning**，覆盖消息写入、权限隔离和 UTF-8 长度限制。  
+  [CI Run #50447455363](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363)
 - Android CI：Debug APK 构建和 Artifact 上传成功（9,063,251 bytes，保留 7 天）。  
   [CI Run #50445650249](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50445650249)
 - 尚未完成目标手机 Termux 实际启动与 APK 安装配对；详见 [当前实现状态](docs/IMPLEMENTATION_STATUS.md)。
@@ -51,4 +51,4 @@
 - `.github/workflows/`：服务端测试与 Android CI。
 - `docs/`：架构、API、路线图、状态、日志和跨对话交接。
 
-当前唯一下一步为 **S-006：增加会话消息写入 API**，见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。
+当前唯一下一步为 **S-007：Android 客户端本地会话与消息闭环**，见 [下一步开发交接单](docs/NEXT_SESSION_HANDOFF.md)。S-006 服务端消息写入 API 已通过 CI。
