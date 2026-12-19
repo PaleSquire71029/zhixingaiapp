@@ -10,6 +10,7 @@
 - APK：`app-debug.apk`
 - 当前仅打包 `arm64-v8a` 和 `x86_64` 两种 ABI。
 - Debug Artifact 保留 7 天。
+- 当前含 Termux SQLite 导入功能的已验证版本：CI run #50458811790，Artifact 29,406,315 bytes，2026-12-26 到期。下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790
 
 安装后打开“知行 AI 服务端”，允许通知，然后点击“启动服务”。成功后控制台会显示：
 
