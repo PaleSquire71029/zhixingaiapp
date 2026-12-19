@@ -86,3 +86,10 @@ S-010 CI：
 
 - 客户端：[Android CI #50478998875 / Artifact 17306127235](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235)，16,692,490 bytes。
 - 仅更新客户端即可；已配对的 0.4.0 图形化服务端无需升级，既有令牌与服务端 SQLite 历史不变。
+
+
+## 0.5.1 DSH 视觉一致性修正（CI 待完成）
+
+用户对 0.5.0 真机截图的反馈是界面仍像默认 Android 原生控件。复核后确认：上游 DSH Mobile 本身也是 Kotlin / Compose 原生应用，但它使用独立固定色板、排版、紧凑 Composer、小图标按钮、定制抽屉和消息布局；0.5.0 主要复用了结构而未忠实适配这些组件。
+
+0.5.1 正在改为移植这些上游界面实现与主题，并保留知行自己的 ServerApi / 配对 / SQLite / SSE。代码已提交，Android CI Run #50488598955 仍在执行；**新 APK 尚未生成，暂勿安装或分发 0.5.1**。0.5.0 Artifact 仍是上个可构建版本，但其 UI 不是本次目标效果。
