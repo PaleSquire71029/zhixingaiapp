@@ -8,7 +8,7 @@
 | P1：本地消息存储闭环 | 设备配对、会话、消息写入 / 读取、重启恢复 | 完成；目标手机核心流程通过 |
 | P2：普通 AI 聊天 | DeepSeek 对话、流式显示、停止生成、历史恢复 | S-009 完成；用户确认可用 |
 | P3：本地 Agent 工具体系 | 服务端 Tool Registry、搜索 / 读取、基础工具、文件 / 数据处理、权限 / 审计 | S-010 云端托管搜索可用；本地工具体系尚未完成 |
-| P4：AI 体验与服务端管理台 | DSH 风格聊天 UI、管理控制台、语音、Pad 自适应 | 设计正在修订；尚未实现 |
+| P4：AI 体验与服务端管理台 | DSH 聊天工作区已完成首轮整体移植；管理控制台、语音、Pad 自适应仍待实现 | 进行中 |
 | P5：稳定性与 Windows | Android 服务稳定性、Windows 7 64 位服务端 | Windows 延后 |
 
 ## 已完成原子步骤
@@ -85,3 +85,19 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - Windows 7 64 位完整服务端待 Android 闭环后再规划。
 - 数学学习、学科辅导、拍照搜题、作业辅导和计算器 AI 全部留在原 zhixingapp 仓库。
 - 严格遵循 docs/DEVELOPMENT_PROTOCOL.md：一次一个有限交付，代码、CI、真机验收分别记录。
+
+## S-011 最新交付：完整 DSH 工作区主界面（CI 已通过，真机待验收）
+
+用户指出上一轮仅移植 Markdown / 消息 / Composer 局部组件，主页面骨架仍沿用旧界面，并明确要求“直接移植界面”。因此本次将 DSH 工作区整体作为主界面入口，而非在旧页面上继续叠加局部样式。
+
+- 主入口：AppRoot() 配对成功后进入 DshWorkspaceScreen；旧 ConversationHomeScreen 不再作为用户主流程入口。
+- 界面范围：DSH 风格主聊天顶栏、会话抽屉、标题搜索、新建 / 删除、欢迎页、消息列表、Assistant Markdown / reasoning、Agent 活动卡、Composer、连接设置页和页面转场。
+- 后端边界：不改变 ServerApi、Bearer 令牌、Android Keystore、DeepSeek Key 服务端保管、服务端 SQLite、普通聊天 / Agent SSE。没有导入 DSH OpenAiClient、Provider Key 设置或本地会话数据库。
+- 未开放 UI：模型切换、附件、单条消息编辑 / 删除 / 重生成、置顶 / 重命名、Token / 耗时统计与 LaTeX 等接口尚不支持的能力。
+- 客户端版本：0.5.0 / versionCode 5；服务端无需随本次升级。
+- 代码提交：2ba644fa66c7c63ebda2aa6abc5ca7c1417d8739（新增工作区）、48010c91b51f177f8a98c77037e20f5e4475701d（主流程接入）、bfcf3e7f48f2829fb2741690c8a43ceaa680b31e（版本更新）。
+- Android Client CI #50478998875 success；:app:testDebugUnitTest、:app:assembleDebug、Artifact upload 均成功。
+- Artifact ID 17306127235，16,692,490 bytes，2026-12-26T10:59:15Z 到期。
+- 设备实测尚未完成，不把 CI 通过当作真实手机视觉验收。
+
+本步之后，S-011 仍只剩目标手机验收；不新增微小研发编号，也不提前展开本地搜索 / 工具注册表 / 管理台。
