@@ -104,3 +104,10 @@ Android Client CI Run #50488932635 **success**：单元测试、Debug APK 构建
 [下载 0.5.1 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50488932635/artifacts/17309528415)。
 
 本次只改客户端。现有 0.4.0 图形化服务端继续兼容，已有配对和 SQLite 历史保持不变；只需升级客户端。真机视觉验收仍待用户提供新截图。
+
+
+## 0.5.2 — 第二张真机截图后的 DSH 布局修正
+
+- 底部 Composer 改回 DSH 单行输入 + 圆形发送 / 停止；不再放普通 / Agent / 深度思考按钮行。
+- 模式选择改至顶栏副标题下拉菜单；欢迎页去掉重复新建按钮；设置页继续对齐 DSH Section 和小控件。
+- Android Client CI #50494476555 正在执行。构建通过并上传 Artifact 后再发布下载链接。
