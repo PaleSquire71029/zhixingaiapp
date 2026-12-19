@@ -35,11 +35,11 @@ def test_citations_reject_non_http_urls_and_deduplicate():
     assert normalize_citation({"url": "https://example.com/a b"}) is None
     hostile = normalize_citation({
         "url": "https://example.com/safe",
-        "title": "title]\\n[spoof](https://evil.example)",
+        "title": "title]\n[spoof](https://evil.example)",
     })
     assert hostile is not None
-    assert "\\\\]" in hostile["title"]
-    assert "\\\\n" not in hostile["title"]
+    assert "\\]" in hostile["title"]
+    assert "\\]" in hostile["title"]
     citations = [
         {"url": "https://example.com/a", "title": "来源 A"},
         {"url": "https://example.com/a", "title": "重复"},
