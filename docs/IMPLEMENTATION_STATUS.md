@@ -67,7 +67,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 默认只绑定 `127.0.0.1`；SQLite 放在服务端 App 私有目录。
 - [x] Python bridge lifecycle integration test：验证 Uvicorn 启动、健康检查、SQLite 创建和优雅停止。
 - [x] CI 已通过共享依赖安装、Pydantic 纯 Python wheel 生成、Python 语法检查和 Uvicorn 生命周期测试。
-- [ ] Android Server App Gradle 构建通过并上传独立 APK Artifact；前几轮 build 曾暴露 Chaquopy pip 选项不兼容，现已切换为预构建 wheel 的路径，等待最新 CI 确认。
+- [ ] Android Server App Gradle 构建通过并上传独立 APK Artifact；前几轮 build 暴露了 Chaquopy pip 选项和 PowerManager 导入问题，均已按真实 CI 错误修复；最新 run #50458407949 正在验证最终 APK 编译与上传。
 - [ ] 目标手机安装后验证切后台、通知栏停止、锁屏表现和现有聊天客户端连接。
 
 设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。注意新服务端 App 有独立私有 SQLite 目录，不会自动迁移 Termux 的历史数据；第一次切换需要在聊天客户端重新配对，验证新服务端前不要卸载 Termux。S-008 范围是一个完整交付，不再拆成连续小编号。
