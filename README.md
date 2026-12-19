@@ -46,10 +46,10 @@
 | 模块 | 状态 |
 |---|---|
 | 产品边界与 Agent 安全方向 | 已规划 |
-| Termux 服务端 FastAPI / SQLite 骨架 | 已实现代码，待 Termux 真机验证 |
-| 一次性配对码 / 设备令牌哈希 | 已实现代码，待接口测试 |
-| 会话元数据 CRUD | 已实现代码，待接口测试 |
-| Android Compose 客户端工程 | 已建立，待 GitHub Actions 构建验证 |
+| Termux 服务端 FastAPI / SQLite 骨架 | 已实现代码，API 自动测试 6 项通过；待 Termux 真机验证 |
+| 一次性配对码 / 设备令牌哈希 | 已实现代码，API 自动测试通过 |
+| 会话元数据 CRUD | 已实现代码，API 自动测试通过 |
+| Android Compose 客户端工程 | 已建立，Android CI 构建仍在验证 |
 | 客户端健康检查 / 配对界面 | 已实现代码，待真机配对 |
 | Android Keystore 令牌加密存储 | 已实现代码，待真机验证 |
 | DeepSeek 普通聊天 / SSE | 未开始 |
