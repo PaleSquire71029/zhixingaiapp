@@ -1,2 +1,4 @@
-fastapi>=0.115,<1
+# FastAPI 0.125 keeps Pydantic v1 support; Pydantic v1 avoids the Rust pydantic-core build.
+fastapi>=0.115,<0.126
+pydantic==1.10.26
 uvicorn>=0.30,<1
