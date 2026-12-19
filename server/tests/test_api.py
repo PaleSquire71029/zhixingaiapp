@@ -1,10 +1,11 @@
+import httpx
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 
 
-def make_client(tmp_path):
-    app = create_app(data_dir=tmp_path, pairing_code="482913")
+def make_client(tmp_path, **kwargs):
+    app = create_app(data_dir=tmp_path, pairing_code="482913", **kwargs)
     return TestClient(app)
 
 
@@ -233,3 +234,193 @@ def test_create_message_rejects_utf8_payload_over_32_kib(tmp_path):
             json={"content": oversized},
         )
         assert response.status_code == 413
+
+
+def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
+    provider_requests = []
+
+    def provider(request):
+        provider_requests.append(request)
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=(
+                'data: {"choices":[{"delta":{"content":"你好"}}]}\\n\\n'
+                'data: {"choices":[{"delta":{"content":"，世界！"}}]}\\n\\n'
+                'data: [DONE]\\n\\n'
+            ).encode("utf-8"),
+        )
+
+    transport = httpx.MockTransport(provider)
+    with make_client(
+        tmp_path,
+        deepseek_api_key="mock-deepseek-secret",
+        deepseek_transport=transport,
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "AI 对话"},
+        ).json()
+
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/chat/stream",
+            headers=headers,
+            json={"content": "你好"},
+        )
+
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert '"type":"user_message"' in response.text
+        assert '"type":"delta","content":"你好"' in response.text
+        assert '"type":"delta","content":"，世界！"' in response.text
+        assert '"type":"completed"' in response.text
+
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert [item["role"] for item in history] == ["user", "assistant"]
+        assert history[0]["content"] == "你好"
+        assert history[1]["content"] == "你好，世界！"
+
+    request = provider_requests[0]
+    assert request.url.path == "/chat/completions"
+    assert request.headers["authorization"] == "Bearer mock-deepseek-secret"
+    payload = request.json()
+    assert payload["model"] == "deepseek-flash"
+    assert payload["stream"] is True
+    assert payload["thinking"] == {"type": "disabled"}
+    assert payload["messages"][-1] == {"role": "user", "content": "你好"}
+
+
+def test_stream_chat_requires_server_side_api_key_and_does_not_save_message(tmp_path):
+    with make_client(tmp_path) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "未配置模型"},
+        ).json()
+
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/chat/stream",
+            headers=headers,
+            json={"content": "你好"},
+        )
+
+        assert response.status_code == 503
+        assert "API Key" in response.json()["detail"]
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history == []
+
+
+def test_stream_chat_does_not_leak_provider_error_body_or_secret(tmp_path):
+    secret = "mock-deepseek-secret"
+
+    def provider(_request):
+        return httpx.Response(
+            401,
+            json={"error": {"message": f"bad credential {secret}"}},
+        )
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key=secret,
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "上游鉴权失败"},
+        ).json()
+
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/chat/stream",
+            headers=headers,
+            json={"content": "你好"},
+        )
+
+        assert response.status_code == 502
+        assert secret not in response.text
+        assert "API Key 无效" in response.text
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history == []
+
+
+def test_stream_chat_requires_bearer_and_rejects_extra_fields(tmp_path):
+    transport = httpx.MockTransport(
+        lambda _request: httpx.Response(200, content=b"data: [DONE]\\n\\n")
+    )
+    with make_client(
+        tmp_path,
+        deepseek_api_key="test-key",
+        deepseek_transport=transport,
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "请求校验"},
+        ).json()
+        url = f"/api/v1/conversations/{conversation['id']}/chat/stream"
+
+        unauthorized = client.post(url, json={"content": "你好"})
+        assert unauthorized.status_code == 401
+
+        forged = client.post(
+            url,
+            headers=headers,
+            json={"content": "你好", "model": "evil-model"},
+        )
+        assert forged.status_code == 422
+
+
+def test_stream_chat_hides_foreign_conversation(tmp_path):
+    provider_called = False
+
+    def provider(_request):
+        nonlocal provider_called
+        provider_called = True
+        return httpx.Response(200, content=b"data: [DONE]\\n\\n")
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="owner-key",
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as owner_client, TestClient(
+        create_app(
+            data_dir=tmp_path / "other",
+            pairing_code="135790",
+            deepseek_api_key="other-key",
+            deepseek_transport=httpx.MockTransport(provider),
+        )
+    ) as other_client:
+        owner_token = pair(owner_client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        conversation = owner_client.post(
+            "/api/v1/conversations",
+            headers=owner_headers,
+            json={"title": "私有会话"},
+        ).json()
+
+        other_token = pair(other_client, "135790")
+        response = other_client.post(
+            f"/api/v1/conversations/{conversation['id']}/chat/stream",
+            headers={"Authorization": f"Bearer {other_token}"},
+            json={"content": "不得访问"},
+        )
+        assert response.status_code == 404
+        assert provider_called is False
