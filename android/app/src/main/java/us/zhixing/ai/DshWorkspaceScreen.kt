@@ -1,0 +1,909 @@
+package us.zhixing.ai
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Call
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val DshBlue = Color(0xFF4D6BFE)
+private val DshInk = Color(0xFF1A1B21)
+private val DshLine = Color(0xFFE6E8F0)
+private val DshBlueWash = Color(0xFFEAF0FF)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DshWorkspaceScreen(
+    baseUrl: String,
+    token: String,
+    onRePair: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val listState = rememberLazyListState()
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
+    var conversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var conversationsLoading by remember { mutableStateOf(true) }
+    var messagesLoading by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
+    var stopRequested by remember { mutableStateOf(false) }
+    var streamCall by remember { mutableStateOf<Call?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var streamingContent by remember { mutableStateOf("") }
+    var streamingReasoning by remember { mutableStateOf("") }
+    var thinkingEnabled by remember { mutableStateOf(true) }
+    var useAgent by remember { mutableStateOf(false) }
+    var agentSteps by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pageError by remember { mutableStateOf<String?>(null) }
+    var unauthorized by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
+    var showOverflow by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+
+    val selectedConversation = conversations.firstOrNull { it.id == selectedId }
+    val streamingLength = streamingContent.length + streamingReasoning.length
+
+    suspend fun refreshList() {
+        try {
+            conversations = withContext(Dispatchers.IO) {
+                ServerApi.listConversations(baseUrl, token)
+            }
+            if (selectedId != null && conversations.none { it.id == selectedId }) {
+                selectedId = conversations.firstOrNull()?.id
+            }
+        } catch (error: Exception) {
+            pageError = dshFriendlyError(error)
+            unauthorized = error is ApiException && error.statusCode == 401
+        } finally {
+            conversationsLoading = false
+        }
+    }
+
+    suspend fun refreshMessages(conversationId: String) {
+        try {
+            val latest = withContext(Dispatchers.IO) {
+                ServerApi.getMessages(baseUrl, token, conversationId)
+            }
+            if (selectedId == conversationId) messages = latest
+        } catch (error: Exception) {
+            if (selectedId == conversationId) {
+                pageError = dshFriendlyError(error)
+                unauthorized = error is ApiException && error.statusCode == 401
+            }
+        } finally {
+            if (selectedId == conversationId) messagesLoading = false
+        }
+    }
+
+    LaunchedEffect(baseUrl, token) {
+        conversationsLoading = true
+        pageError = null
+        refreshList()
+        if (selectedId == null && pageError == null) {
+            if (conversations.isNotEmpty()) {
+                selectedId = conversations.first().id
+            } else {
+                // DSH opens a ready-to-use empty conversation on first launch.
+                runCatching {
+                    withContext(Dispatchers.IO) { ServerApi.createConversation(baseUrl, token) }
+                }.onSuccess {
+                    conversations = listOf(it)
+                    selectedId = it.id
+                }.onFailure {
+                    pageError = dshFriendlyError(it)
+                    unauthorized = it is ApiException && it.statusCode == 401
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(selectedId, baseUrl, token) {
+        val id = selectedId
+        if (id == null) {
+            messages = emptyList()
+            messagesLoading = false
+        } else {
+            messagesLoading = true
+            messages = emptyList()
+            pageError = null
+            refreshMessages(id)
+        }
+    }
+
+    DisposableEffect(selectedId) {
+        onDispose {
+            streamCall?.cancel()
+            streamCall = null
+        }
+    }
+
+    LaunchedEffect(messages.size, streamingLength, sending) {
+        val count = listState.layoutInfo.totalItemsCount
+        if (count > 0 && (sending || messages.isNotEmpty())) {
+            listState.animateScrollToItem(count - 1)
+        }
+    }
+
+    fun chooseConversation(conversation: Conversation) {
+        if (sending) return
+        selectedId = conversation.id
+        draft = ""
+        pageError = null
+        scope.launch { drawerState.close() }
+    }
+
+    fun createNewConversation() {
+        if (creating || sending) return
+        scope.launch {
+            creating = true
+            pageError = null
+            try {
+                val created = withContext(Dispatchers.IO) {
+                    ServerApi.createConversation(baseUrl, token)
+                }
+                conversations = listOf(created) + conversations
+                selectedId = created.id
+                messages = emptyList()
+                draft = ""
+                agentSteps = emptyList()
+                drawerState.close()
+            } catch (error: Exception) {
+                pageError = dshFriendlyError(error)
+                unauthorized = error is ApiException && error.statusCode == 401
+            } finally {
+                creating = false
+            }
+        }
+    }
+
+    fun deleteConversation(target: Conversation) {
+        scope.launch {
+            pageError = null
+            try {
+                withContext(Dispatchers.IO) {
+                    ServerApi.deleteConversation(baseUrl, token, target.id)
+                }
+                conversations = conversations.filterNot { it.id == target.id }
+                if (selectedId == target.id) {
+                    selectedId = conversations.firstOrNull()?.id
+                    messages = emptyList()
+                }
+            } catch (error: Exception) {
+                pageError = dshFriendlyError(error)
+                unauthorized = error is ApiException && error.statusCode == 401
+            }
+        }
+    }
+
+    fun startStreaming() {
+        val conversationId = selectedId ?: return
+        val prompt = draft.trim()
+        if (prompt.isBlank() || sending) return
+
+        pageError = null
+        unauthorized = false
+        sending = true
+        stopRequested = false
+        draft = ""
+        streamingContent = ""
+        streamingReasoning = ""
+        agentSteps = if (useAgent) listOf("正在准备联网 Agent…") else emptyList()
+
+        val listener = object : ChatStreamListener {
+            override fun onUserMessage(message: ChatMessage) {
+                scope.launch {
+                    if (selectedId == conversationId && messages.none { it.id == message.id }) {
+                        messages = messages + message
+                    }
+                }
+            }
+
+            override fun onDelta(content: String) {
+                scope.launch {
+                    if (selectedId == conversationId) streamingContent += content
+                }
+            }
+
+            override fun onReasoning(content: String) {
+                scope.launch {
+                    if (selectedId == conversationId) streamingReasoning += content
+                }
+            }
+
+            override fun onStatus(status: String) {
+                scope.launch {
+                    if (selectedId == conversationId && agentSteps.lastOrNull() != status) {
+                        agentSteps = (agentSteps + status).takeLast(8)
+                    }
+                }
+            }
+
+            override fun onCompleted(message: ChatMessage?) {
+                scope.launch {
+                    if (selectedId == conversationId) {
+                        sending = false
+                        streamCall = null
+                        streamingContent = ""
+                        streamingReasoning = ""
+                        stopRequested = false
+                        refreshMessages(conversationId)
+                        refreshList()
+                    }
+                }
+            }
+
+            override fun onFailure(error: Throwable) {
+                scope.launch {
+                    if (selectedId != conversationId) return@launch
+                    sending = false
+                    streamCall = null
+                    streamingContent = ""
+                    streamingReasoning = ""
+                    if (stopRequested) {
+                        pageError = null
+                        stopRequested = false
+                        delay(180)
+                    } else {
+                        pageError = dshFriendlyError(error)
+                        unauthorized = error is ApiException && error.statusCode == 401
+                    }
+                    refreshMessages(conversationId)
+                    refreshList()
+                }
+            }
+        }
+
+        streamCall = if (useAgent) {
+            ServerApi.streamAgentChat(baseUrl, token, conversationId, prompt, listener)
+        } else {
+            ServerApi.streamChat(baseUrl, token, conversationId, prompt, listener, thinkingEnabled)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = !sending,
+            scrimColor = Color(0x660F172A),
+            drawerContent = {
+                DshConversationDrawer(
+                    conversations = conversations,
+                    selectedId = selectedId,
+                    loading = conversationsLoading,
+                    creating = creating,
+                    sending = sending,
+                    onCreate = ::createNewConversation,
+                    onRefresh = { scope.launch { conversationsLoading = true; refreshList() } },
+                    onSelect = ::chooseConversation,
+                    onDelete = { pendingDelete = it },
+                    onOpenSettings = {
+                        scope.launch { drawerState.close() }
+                        showSettings = true
+                    },
+                )
+            },
+        ) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Column(
+                                modifier = Modifier.widthIn(max = 250.dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                Text(
+                                    selectedConversation?.title?.ifBlank { "新对话" } ?: "知行 AI",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (useAgent) "联网 Agent" else "DeepSeek · 普通对话",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }, enabled = !sending) {
+                                Icon(Icons.Outlined.Menu, contentDescription = "会话列表")
+                            }
+                        },
+                        actions = {
+                            Box {
+                                IconButton(onClick = { showOverflow = true }) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
+                                }
+                                DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("导出为 Markdown") },
+                                        leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                                        enabled = messages.isNotEmpty() && !sending,
+                                        onClick = {
+                                            showOverflow = false
+                                            val markdown = buildString {
+                                                messages.forEach { message ->
+                                                    append(if (message.role == "user") "## 你\n\n" else "## 知行 AI\n\n")
+                                                    if (message.reasoning.isNotBlank()) {
+                                                        append("<details><summary>思考过程</summary>\n\n")
+                                                        append(message.reasoning)
+                                                        append("\n\n</details>\n\n")
+                                                    }
+                                                    append(message.content)
+                                                    append("\n\n")
+                                                }
+                                            }
+                                            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/markdown"
+                                                putExtra(android.content.Intent.EXTRA_TEXT, markdown)
+                                                putExtra(android.content.Intent.EXTRA_SUBJECT, selectedConversation?.title ?: "知行 AI 对话")
+                                            }
+                                            context.startActivity(android.content.Intent.createChooser(intent, "导出对话"))
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("删除当前对话", color = MaterialTheme.colorScheme.error) },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                        enabled = selectedConversation != null && !sending,
+                                        onClick = {
+                                            showOverflow = false
+                                            selectedConversation?.let { pendingDelete = it }
+                                        },
+                                    )
+                                }
+                            }
+                            IconButton(onClick = ::createNewConversation, enabled = !creating && !sending) {
+                                Icon(Icons.Outlined.Add, contentDescription = "新建对话")
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                    )
+                },
+                bottomBar = {
+                    Column(Modifier.navigationBarsPadding()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        DshComposer(
+                            draft = draft,
+                            onDraftChange = { draft = it },
+                            useAgent = useAgent,
+                            onModeChange = { useAgent = it },
+                            sending = sending,
+                            stopRequested = stopRequested,
+                            onSend = ::startStreaming,
+                            onStop = {
+                                stopRequested = true
+                                streamCall?.cancel()
+                            },
+                            thinkingEnabled = thinkingEnabled,
+                            onThinkingChange = { thinkingEnabled = it },
+                        )
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    when {
+                        messagesLoading && messages.isEmpty() -> {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(modifier = Modifier.size(25.dp), strokeWidth = 2.dp)
+                            }
+                        }
+                        messages.isEmpty() && !sending && pageError == null -> {
+                            DshWelcomePane(onSuggestion = { draft = it }, onNewConversation = ::createNewConversation)
+                        }
+                        else -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+                                verticalArrangement = Arrangement.spacedBy(18.dp),
+                            ) {
+                                items(messages, key = { it.id }) { message ->
+                                    DshChatMessageRow(message = message) { copied ->
+                                        clipboard.setText(AnnotatedString(copied))
+                                    }
+                                }
+                                if (agentSteps.isNotEmpty()) {
+                                    item(key = "agent-activity") {
+                                        DshAgentActivityCard(steps = agentSteps, running = sending)
+                                    }
+                                }
+                                if (sending) {
+                                    item(key = "streaming-assistant") {
+                                        DshStreamingAssistantRow(
+                                            content = streamingContent,
+                                            reasoning = streamingReasoning,
+                                        ) { copied ->
+                                            clipboard.setText(AnnotatedString(copied))
+                                        }
+                                    }
+                                }
+                                item(key = "tail") { Spacer(Modifier.height(5.dp)) }
+                            }
+                        }
+                    }
+
+                    if (!pageError.isNullOrBlank()) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 520.dp),
+                            color = Color(0xFFFFF0EF),
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF3D3D0)),
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(pageError.orEmpty(), color = Color(0xFF9E3D38), style = MaterialTheme.typography.bodySmall)
+                                if (unauthorized) {
+                                    TextButton(onClick = onRePair) { Text("重新配对") }
+                                } else {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            selectedId?.let { refreshMessages(it) }
+                                            refreshList()
+                                        }
+                                    }) { Text("重试") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showSettings,
+            enter = slideInHorizontally(tween(220)) { it / 3 } + fadeIn(tween(220)),
+            exit = slideOutHorizontally(tween(180)) { it / 4 } + fadeOut(tween(150)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            DshConnectionSettings(
+                baseUrl = baseUrl,
+                onBack = { showSettings = false },
+                onRePair = {
+                    showSettings = false
+                    onRePair()
+                },
+            )
+        }
+    }
+
+    BackHandler(enabled = showSettings) { showSettings = false }
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("删除对话") },
+            text = { Text("“${target.title.ifBlank { "新对话" }}”及其所有消息将从服务端永久删除。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    deleteConversation(target)
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("取消") } },
+        )
+    }
+}
+
+@Composable
+private fun DshConversationDrawer(
+    conversations: List<Conversation>,
+    selectedId: String?,
+    loading: Boolean,
+    creating: Boolean,
+    sending: Boolean,
+    onCreate: () -> Unit,
+    onRefresh: () -> Unit,
+    onSelect: (Conversation) -> Unit,
+    onDelete: (Conversation) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var menuConversationId by remember { mutableStateOf<String?>(null) }
+    val filtered = remember(conversations, query) {
+        val needle = query.trim()
+        if (needle.isBlank()) conversations
+        else conversations.filter { it.title.contains(needle, ignoreCase = true) }
+    }
+
+    ModalDrawerSheet(
+        modifier = Modifier.width(316.dp).fillMaxHeight(),
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 15.dp, vertical = 17.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 5.dp, top = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(Modifier.size(39.dp), shape = RoundedCornerShape(13.dp), color = DshBlue) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("知", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("知行 AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("DSH Mobile 工作空间", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = onRefresh, enabled = !loading) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "刷新会话")
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = onCreate,
+                enabled = !creating && !sending,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(15.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) {
+                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (creating) "正在创建…" else "新建对话", fontWeight = FontWeight.SemiBold)
+            }
+
+            Spacer(Modifier.height(13.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("搜索对话") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                shape = RoundedCornerShape(14.dp),
+            )
+
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("最近对话", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text("${filtered.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            }
+            Spacer(Modifier.height(8.dp))
+
+            when {
+                loading && conversations.isEmpty() -> {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    }
+                }
+                filtered.isEmpty() -> {
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        Text(if (query.isBlank()) "还没有对话\n新建一个开始聊天" else "没有匹配的对话", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        contentPadding = PaddingValues(bottom = 12.dp),
+                    ) {
+                        items(filtered, key = { it.id }) { conversation ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(13.dp),
+                                color = if (conversation.id == selectedId) DshBlue.copy(alpha = 0.10f) else Color.Transparent,
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable(enabled = !sending) { onSelect(conversation) }
+                                        .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ChatBubbleOutline,
+                                        contentDescription = null,
+                                        tint = if (conversation.id == selectedId) DshBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            conversation.title.ifBlank { "新对话" },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (conversation.id == selectedId) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(formatDshTime(conversation.updatedAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Box {
+                                        IconButton(onClick = { menuConversationId = conversation.id }, enabled = !sending) {
+                                            Icon(Icons.Outlined.MoreVert, contentDescription = "对话操作", modifier = Modifier.size(18.dp))
+                                        }
+                                        DropdownMenu(
+                                            expanded = menuConversationId == conversation.id,
+                                            onDismissRequest = { menuConversationId = null },
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text("删除对话", color = MaterialTheme.colorScheme.error) },
+                                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                                onClick = {
+                                                    menuConversationId = null
+                                                    onDelete(conversation)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onOpenSettings) {
+                    Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("设置")
+                }
+                Spacer(Modifier.weight(1f))
+                Text("0.5.0", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DshWelcomePane(
+    onSuggestion: (String) -> Unit,
+    onNewConversation: () -> Unit,
+) {
+    val suggestions = listOf("帮我解释一个复杂概念", "整理一份清晰的行动计划", "分析并总结一段资料")
+    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 26.dp), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(13.dp),
+            modifier = Modifier.widthIn(max = 440.dp),
+        ) {
+            Surface(Modifier.size(66.dp), shape = RoundedCornerShape(22.dp), color = DshBlueWash) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("知", color = DshBlue, fontSize = 31.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("今天有什么可以帮你？", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text("从一个问题开始，也可以切换到联网 Agent 完成多步骤任务。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(3.dp))
+            suggestions.forEach { suggestion ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onSuggestion(suggestion) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, DshLine),
+                ) {
+                    Text(suggestion, modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            TextButton(onClick = onNewConversation) {
+                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("新建对话")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DshConnectionSettings(
+    baseUrl: String,
+    onBack: () -> Unit,
+    onRePair: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var testing by remember { mutableStateOf(false) }
+    var health by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("设置", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            item {
+                DshSettingsSection(title = "连接") {
+                    Text("知行 AI 服务端", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(5.dp))
+                    Text(baseUrl, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "模型密钥保存在服务端，不会写入本客户端。聊天记录由服务端 SQLite 管理。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = {
+                                if (!testing) scope.launch {
+                                    testing = true
+                                    health = null
+                                    error = null
+                                    runCatching { withContext(Dispatchers.IO) { ServerApi.checkHealth(baseUrl) } }
+                                        .onSuccess { health = it }
+                                        .onFailure { error = dshFriendlyError(it) }
+                                    testing = false
+                                }
+                            },
+                            enabled = !testing,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            if (testing) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(if (testing) "正在测试…" else "测试连接")
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(health ?: error.orEmpty(), color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item {
+                DshSettingsSection(title = "账户与安全") {
+                    Text("当前设备已配对", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "配对令牌由 Android Keystore 加密保存。重新配对会替换本机保存的令牌，不会删除服务端历史记录。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    TextButton(onClick = onRePair) { Text("重新配对", color = MaterialTheme.colorScheme.error) }
+                }
+            }
+            item {
+                DshSettingsSection(title = "关于") {
+                    Text("知行 AI · DSH Mobile UI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "原生 Kotlin + Jetpack Compose。界面移植自 adgry/dsh-mobile（MIT），网络认证、模型密钥与会话数据继续由知行服务端负责。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DshSettingsSection(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column {
+        Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 3.dp, bottom = 9.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                .border(1.dp, DshLine, RoundedCornerShape(16.dp))
+                .padding(15.dp),
+        ) { content() }
+    }
+}
+
+private fun formatDshTime(value: String): String {
+    val instant = runCatching { Instant.parse(value) }.getOrNull()
+        ?: return value.take(16).replace('T', ' ')
+    return runCatching {
+        DateTimeFormatter.ofPattern("MM-dd HH:mm")
+            .withZone(ZoneId.systemDefault())
+            .format(instant)
+    }.getOrDefault(value.take(16))
+}
+
+private fun dshFriendlyError(error: Throwable): String = when (error) {
+    is ApiException -> when (error.statusCode) {
+        401 -> "设备令牌无效，请重新配对。"
+        404 -> "会话不存在或已删除，请刷新列表。"
+        413 -> "消息过长，请缩短后重试。"
+        503 -> error.message.ifBlank { "模型服务尚未配置或暂不可用。" }
+        502, 504 -> error.message.ifBlank { "模型服务请求失败，请稍后重试。" }
+        else -> error.message.ifBlank { "请求失败（HTTP ${error.statusCode}）。" }
+    }
+    else -> error.message?.takeIf { it.isNotBlank() } ?: "连接失败，请检查服务端状态。"
+}
