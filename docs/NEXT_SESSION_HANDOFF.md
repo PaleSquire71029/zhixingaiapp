@@ -13,7 +13,7 @@
 
 ## 当前唯一研发步骤：S-008 图形化 Android 服务端 App
 
-完整范围和验收终点见 `docs/SERVER_ANDROID_APP_DESIGN.md`。工程位于 `server-android/`，已经提交 Compose 控制台、Chaquopy Python 3.13、共享 FastAPI 源码、Android 前台服务、常驻通知、通知栏停止操作、本机端口与配对码显示、可选 CPU 唤醒锁，以及 Uvicorn bridge lifecycle integration test。Android Server App CI run #50458407949 已成功：Pydantic 纯 Python wheel 构建、Python 语法检查、Uvicorn 生命周期测试（1 passed）、Gradle APK 构建和 Artifact 上传全部通过。Artifact `zhixing-ai-server-debug-apk` 为 29,404,987 bytes，2026-12-26 到期。`:app:testDebugUnitTest` 显示 NO-SOURCE（没有 Kotlin 测试），Python bridge 集成测试实际执行通过。详情：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949。目标手机后台 / 通知 / 锁屏行为仍待安装验收。首次使用新 App 时需要在现有聊天客户端重新配对；新服务端私有 SQLite 不会自动带入 Termux 历史，验收前请保留 Termux 和旧数据。新 App 数据在其独立私有目录，不会自动继承 Termux SQLite；首次切换到图形版要在聊天客户端重新配对，旧 Termux 数据暂保留，未验收前不要卸载 Termux。
+完整范围和验收终点见 `docs/SERVER_ANDROID_APP_DESIGN.md`。工程位于 `server-android/`，已经提交 Compose 控制台、Chaquopy Python 3.13、共享 FastAPI 源码、Android 前台服务、常驻通知、通知栏停止操作、本机端口与配对码显示、可选 CPU 唤醒锁，以及 Uvicorn bridge lifecycle integration test。基础图形服务端 APK CI run #50458407949 已成功：Pydantic 纯 Python wheel 构建、Python 语法检查、Uvicorn 生命周期测试（1 passed）、Gradle APK 构建和 Artifact 上传全部通过。该 Artifact 不含后续补加的 Termux SQLite 导入 UI。当前已加入导入功能（验证四张表及 SQLite integrity_check，后台线程完成复制与校验）；包含该功能的最终 run #50458811790 正在验证。` :app:testDebugUnitTest ` 显示 NO-SOURCE（没有 Kotlin 测试），Python bridge 集成测试实际执行通过。目标手机后台 / 通知 / 锁屏行为仍待安装验收。图形版有独立私有 SQLite，但已提供 Termux 数据库导入。先停止 Termux，运行 termux-setup-storage 并将 ~/.zhixingai-server/zhixingai.sqlite3 复制到 Download；图形版保持停止，点击“选择 Termux 数据库并导入”。导入成功后原客户端可继续使用原配对令牌和历史。验收前请保留 Termux 和原数据库。新 App 数据在其独立私有目录，不会自动继承 Termux SQLite；首次切换到图形版要在聊天客户端重新配对，旧 Termux 数据暂保留，未验收前不要卸载 Termux。
 
 ## 已交付服务端
 
