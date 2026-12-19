@@ -233,3 +233,17 @@
 - 默认模型：deepseek-flash；官方 OpenAI-compatible Chat Completions endpoint；第一版默认禁用 thinking，暂不做 Agent / tools / voice / vision / Windows。
 - 完成条件和文件范围见设计文档。S-009 是一个完整交付，不拆成连续小编号。
 - 下一步：实现 API Key 的 Keystore 存储和服务端 Python bridge 参数传递、FastAPI DeepSeek SSE endpoint 与 mock-provider tests；随后在同一 S-009 中接入客户端 SSE 和停止按钮。
+
+### S-009 — DeepSeek 普通 AI 聊天代码闭环与 CI 验收
+
+- 日期：2026-12-19
+- 服务端实现：新增 `server/app/deepseek.py` 和 `POST /api/v1/conversations/{id}/chat/stream`；调用 DeepSeek 官方兼容 Chat Completions，默认 `deepseek-flash`，通过 SSE 转发 `user_message` / `delta` / `completed` / `error`。校验 Bearer、会话归属、空白 / 32 KiB 上限和字段白名单；从会话历史取最近 40 条上下文。
+- 持久化：扩展既有 SQLite Store 写入 assistant 消息；正常完成保存完整回复，流中断 / 取消时尽可能保存已生成部分。用户与 assistant 消息都通过原 messages API 恢复。
+- 服务端密钥：图形服务端控制台加入 DeepSeek Key 密码输入、加密保存、清除和状态；`DeepSeekSecretStore` 使用 AndroidKeyStore AES-GCM。前台服务启动时解密并通过 Chaquopy bridge 参数传入 Python 内存，不写环境变量、SQLite 或日志。Termux 可通过 `DEEPSEEK_API_KEY` 环境变量配置。
+- Android 客户端：增加 OkHttp SSE 流式传输、增量展示、停止按钮和结束后刷新历史；加入 SSE Mock 测试。
+- 安全和兼容性：Mock 测试确认 API Key 不进入 SQLite / 上游错误不会泄密 / 跨用户请求保持 404。新增 0.2.0 并存包名 `us.zhixing.ai.next` 与 `us.zhixing.ai.server.next`，旧版保留不覆盖；CI 使用稳定 Debug 签名缓存。Termux 数据库可导入新版服务端；旧图形服务端的私有目录不自动迁移，旧版 App 需保留。
+- Server Tests run #50460448214：**19 passed, 1 warning in 0.83s**；覆盖正常 SSE、user / assistant 持久化、无 Key、Key 脱敏、owner 隔离、请求校验、超长、上游中断部分保存和 Key 不进入 SQLite。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460448214
+- Android Client CI run #50460853066：**success**；`testDebugUnitTest` 与 `assembleDebug` 成功；Artifact `zhixing-ai-debug-apk`，9,675,788 bytes，ID 17298244738，包名 `us.zhixing.ai.next`。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460853066
+- Android Server App CI run #50460877658：**success**；Chaquopy 依赖、Python 语法、Uvicorn bridge 生命周期测试和 Gradle APK 构建均通过；Artifact `zhixing-ai-server-debug-apk`，29,866,669 bytes，ID 17297884467，包名 `us.zhixing.ai.server.next`。链接：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50460877658
+- 设备验收：未完成真实 DeepSeek Key 的调用、流式返回和停止行为验收。CI 使用 Mock provider，没有真实 API Key。不得将 S-009 记为完全关闭。
+- 当前唯一接续点：用户在新版图形服务端录入自己的 DeepSeek Key，启动服务；在新版客户端配对后验证普通问答、逐段输出、停止后部分内容保留及 App 重启历史恢复。旧客户端 / 旧服务端必须保留作回退，不创建 S-010 微步骤。
