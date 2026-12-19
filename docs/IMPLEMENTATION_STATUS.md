@@ -329,3 +329,14 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 目标手机验收：两个菜单外观 / 锚点、输入法弹出和收起时输入栏位置、多行输入与键盘交互。
 - [ ] 未收到真实设备截图前，不宣称 IME 位移在目标手机已经验收。
 
+## 0.5.5 真机截图反馈 — 模式 Popup 遮挡 Agent 活动卡片（2026-12-20）
+
+- [x] 已取得并检查用户提供的 0.5.5 实际聊天截图。
+- [x] 确认模式浮层外观已应用，但展开后覆盖 Agent 活动卡片，实际内容可见区域不足。
+- [x] 定位到 `DshMobileComposer` 的 `Popup(alignment = Alignment.BottomStart)`：浮层在底部模式胶囊上方展开，Popup 不参与 `Scaffold` bottomBar 的布局测量，因而不会为聊天列表预留空间。
+- [ ] 修正 Popup 与聊天内容的空间关系；不得隐藏 Agent 活动卡片或移除现有模式选项。
+- [ ] 检查软键盘打开 / 收起时锚点位置及 IME / navigation bar insets。
+- [ ] 修复后重新通过 Android 单测、Debug APK 构建和 Artifact 上传。
+- [ ] 用户目标手机验收；CI 通过不等于真机验收。
+
+当前 0.5.5 APK Artifact #50505688066 / ID 17316512899 是问题复现版本，不能标记为本轮修复版。
