@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,11 +29,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
@@ -67,7 +66,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
-import us.zhixing.ai.ui.components.DshTypingDots
 import us.zhixing.ai.ui.markdown.MarkdownText
 import java.time.Instant
 import java.time.ZoneId
@@ -328,9 +326,7 @@ internal fun DshMobileComposer(
                         keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
                         singleLine = false,
                         maxLines = 6,
-                        modifier = Modifier.fillMaxWidth().height(24.dp).then(
-                            Modifier,
-                        ),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp, max = 144.dp),
                     )
                 }
 
