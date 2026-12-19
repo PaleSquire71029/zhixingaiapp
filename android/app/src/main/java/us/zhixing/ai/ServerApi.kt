@@ -30,12 +30,14 @@ data class ChatMessage(
     val id: String,
     val role: String,
     val content: String,
-    val createdAt: String
+    val createdAt: String,
+    val reasoning: String = ""
 )
 
 interface ChatStreamListener {
     fun onUserMessage(message: ChatMessage)
     fun onDelta(content: String)
+    fun onReasoning(content: String) {}
     fun onStatus(status: String) {}
     fun onCompleted(message: ChatMessage?)
     fun onFailure(error: Throwable)
@@ -58,14 +60,17 @@ object ServerApi {
         token: String,
         conversationId: String,
         content: String,
-        listener: ChatStreamListener
+        listener: ChatStreamListener,
+        thinkingEnabled: Boolean = true
     ): Call {
         require(content.isNotBlank()) { "消息内容不能为空" }
         val normalizedUrl = baseUrl.trim().trimEnd('/')
         require(normalizedUrl.startsWith("http://") || normalizedUrl.startsWith("https://")) {
             "服务地址必须以 http:// 或 https:// 开头"
         }
-        val payload = JSONObject().put("content", content)
+        val payload = JSONObject()
+            .put("content", content)
+            .put("thinking", thinkingEnabled)
         val request = Request.Builder()
             .url("$normalizedUrl/api/v1/conversations/$conversationId/chat/stream")
             .header("Authorization", "Bearer $token")
@@ -114,6 +119,10 @@ object ServerApi {
                                 "user_message" -> {
                                     val message = event.optJSONObject("message")
                                     if (message != null) listener.onUserMessage(message.toChatMessage())
+                                }
+                                "reasoning_delta" -> {
+                                    val reasoning = event.optString("content")
+                                    if (reasoning.isNotEmpty()) listener.onReasoning(reasoning)
                                 }
                                 "delta" -> {
                                     val delta = event.optString("content")
@@ -360,7 +369,8 @@ object ServerApi {
         id = getString("id"),
         role = optString("role", "user"),
         content = getString("content"),
-        createdAt = optString("created_at")
+        createdAt = optString("created_at"),
+        reasoning = optString("reasoning_content")
     )
 
     private fun request(

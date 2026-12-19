@@ -46,6 +46,18 @@ def extract_delta(payload: dict[str, Any]) -> str:
     return content if isinstance(content, str) else ""
 
 
+def extract_reasoning_delta(payload: dict[str, Any]) -> str:
+    """Read DeepSeek's streamed reasoning_content without mixing it into the answer."""
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return ""
+    delta = choices[0].get("delta") if isinstance(choices[0], dict) else None
+    if not isinstance(delta, dict):
+        return ""
+    reasoning = delta.get("reasoning_content")
+    return reasoning if isinstance(reasoning, str) else ""
+
+
 def safe_upstream_error(status_code: int) -> str:
     """Return a safe user-facing summary; never echo the upstream response body."""
     if status_code == 401:

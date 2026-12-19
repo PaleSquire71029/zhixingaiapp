@@ -246,6 +246,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
             200,
             headers={"content-type": "text/event-stream"},
             content=(
+                'data: {"choices":[{"delta":{"reasoning_content":"先分析一下。"}}]}\n\n'
                 'data: {"choices":[{"delta":{"content":"你好"}}]}\n\n'
                 'data: {"choices":[{"delta":{"content":"，世界！"}}]}\n\n'
                 'data: [DONE]\n\n'
@@ -275,6 +276,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
         assert '"type":"user_message"' in response.text
+        assert '"type":"reasoning_delta","content":"先分析一下。"' in response.text
         assert '"type":"delta","content":"你好"' in response.text
         assert '"type":"delta","content":"，世界！"' in response.text
         assert '"type":"completed"' in response.text
@@ -286,6 +288,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert history[0]["content"] == "你好"
         assert history[1]["content"] == "你好，世界！"
+        assert history[1]["reasoning_content"] == "先分析一下。"
         assert b"mock-deepseek-secret" not in (tmp_path / "zhixingai.sqlite3").read_bytes()
 
     request = provider_requests[0]
@@ -294,8 +297,42 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
     payload = json.loads(request.content.decode('utf-8'))
     assert payload["model"] == "deepseek-flash"
     assert payload["stream"] is True
-    assert payload["thinking"] == {"type": "disabled"}
+    assert payload["thinking"] == {"type": "enabled"}
     assert payload["messages"][-1] == {"role": "user", "content": "你好"}
+
+
+def test_stream_chat_can_disable_thinking_per_request(tmp_path):
+    requests = []
+
+    def provider(request):
+        requests.append(request)
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=b'data: [DONE]\n\n',
+        )
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="test-key",
+        deepseek_transport=httpx.MockTransport(provider),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "关闭深度思考"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/chat/stream",
+            headers=headers,
+            json={"content": "只需简短回答", "thinking": False},
+        )
+
+        assert response.status_code == 200
+        payload = json.loads(requests[0].content.decode("utf-8"))
+        assert payload["thinking"] == {"type": "disabled"}
 
 
 def test_stream_chat_requires_server_side_api_key_and_does_not_save_message(tmp_path):
@@ -480,6 +517,7 @@ def test_stream_chat_persists_partial_reply_when_upstream_ends_early(tmp_path):
             200,
             headers={"content-type": "text/event-stream"},
             content=(
+                'data: {"choices":[{"delta":{"reasoning_content":"中断前思考"}}]}\n\n'
                 'data: {"choices":[{"delta":{"content":"部分回答"}}]}\n\n'
             ).encode("utf-8"),
         )
@@ -510,6 +548,7 @@ def test_stream_chat_persists_partial_reply_when_upstream_ends_early(tmp_path):
         ).json()["items"]
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert history[-1]["content"] == "部分回答"
+        assert history[-1]["reasoning_content"] == "中断前思考"
 
 
 

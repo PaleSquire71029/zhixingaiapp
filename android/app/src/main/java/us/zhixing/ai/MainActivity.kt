@@ -714,6 +714,8 @@ private fun ConversationDetailScreen(
     var unauthorized by remember { mutableStateOf(false) }
     var streamCall by remember { mutableStateOf<Call?>(null) }
     var streamingContent by remember { mutableStateOf("") }
+    var streamingReasoning by remember { mutableStateOf("") }
+    var thinkingEnabled by remember { mutableStateOf(true) }
     var stopRequested by remember { mutableStateOf(false) }
     var userMessageAccepted by remember { mutableStateOf(false) }
     var agentSteps by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -738,7 +740,7 @@ private fun ConversationDetailScreen(
     DisposableEffect(conversation.id) {
         onDispose { streamCall?.cancel() }
     }
-    LaunchedEffect(messages.size, streamingContent.length, sending, agentSteps.size) {
+    LaunchedEffect(messages.size, streamingContent.length, streamingReasoning.length, sending, agentSteps.size) {
         val target = messages.size + (if (agentSteps.isNotEmpty()) 1 else 0) +
             (if (sending) 1 else 0)
         if (target > 0) listState.animateScrollToItem(target - 1)
@@ -750,6 +752,7 @@ private fun ConversationDetailScreen(
         error = null
         unauthorized = false
         streamingContent = ""
+        streamingReasoning = ""
         agentSteps = if (useAgent) listOf("正在准备联网 Agent…") else emptyList()
         sending = true
         stopRequested = false
@@ -770,6 +773,10 @@ private fun ConversationDetailScreen(
                 scope.launch { streamingContent += content }
             }
 
+            override fun onReasoning(content: String) {
+                scope.launch { streamingReasoning += content }
+            }
+
             override fun onStatus(status: String) {
                 scope.launch {
                     if (agentSteps.lastOrNull() != status) {
@@ -783,6 +790,7 @@ private fun ConversationDetailScreen(
                     sending = false
                     streamCall = null
                     streamingContent = ""
+                    streamingReasoning = ""
                     reloadMessages()
                 }
             }
@@ -792,6 +800,7 @@ private fun ConversationDetailScreen(
                     sending = false
                     streamCall = null
                     streamingContent = ""
+                    streamingReasoning = ""
                     if (stopRequested) {
                         error = null
                         delay(250)
@@ -814,7 +823,9 @@ private fun ConversationDetailScreen(
         streamCall = if (useAgent) {
             ServerApi.streamAgentChat(baseUrl, token, conversation.id, content, listener)
         } else {
-            ServerApi.streamChat(baseUrl, token, conversation.id, content, listener)
+            ServerApi.streamChat(
+                baseUrl, token, conversation.id, content, listener, thinkingEnabled
+            )
         }
     }
 
@@ -887,7 +898,10 @@ private fun ConversationDetailScreen(
                     }
                     if (sending) {
                         item(key = "streaming-assistant") {
-                            DshStreamingAssistantRow(content = streamingContent) { copied ->
+                            DshStreamingAssistantRow(
+                                content = streamingContent,
+                                reasoning = streamingReasoning,
+                            ) { copied ->
                                 clipboardManager.setText(
                                     androidx.compose.ui.text.AnnotatedString(copied)
                                 )
@@ -929,7 +943,9 @@ private fun ConversationDetailScreen(
             onStop = {
                 stopRequested = true
                 streamCall?.cancel()
-            }
+            },
+            thinkingEnabled = thinkingEnabled,
+            onThinkingChange = { thinkingEnabled = it },
         )
     }
 }

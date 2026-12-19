@@ -73,6 +73,7 @@ class Store:
                     conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
                     role TEXT NOT NULL,
                     content TEXT NOT NULL,
+                    reasoning_content TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 );
 
@@ -80,6 +81,14 @@ class Store:
                     ON messages(conversation_id, created_at);
                 """
             )
+            # Existing databases are upgraded in place; conversation history stays intact.
+            message_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(messages)")
+            }
+            if "reasoning_content" not in message_columns:
+                connection.execute(
+                    "ALTER TABLE messages ADD COLUMN reasoning_content TEXT NOT NULL DEFAULT ''"
+                )
 
     def create_device(self, user_id: str, device_id: str, token_hash: str, label: str) -> None:
         now = utc_now()
@@ -160,7 +169,11 @@ class Store:
         }
 
     def create_assistant_message(
-        self, user_id: str, conversation_id: str, content: str
+        self,
+        user_id: str,
+        conversation_id: str,
+        content: str,
+        reasoning_content: str = "",
     ) -> dict[str, Any] | None:
         """Persist a completed or interrupted assistant response for the owner."""
         message_id = str(uuid.uuid4())
@@ -176,14 +189,15 @@ class Store:
                 return None
             connection.execute(
                 """INSERT INTO messages
-                   (id, conversation_id, role, content, created_at)
-                   VALUES (?, ?, 'assistant', ?, ?)""",
-                (message_id, conversation_id, content, now),
+                   (id, conversation_id, role, content, reasoning_content, created_at)
+                   VALUES (?, ?, 'assistant', ?, ?, ?)""",
+                (message_id, conversation_id, content, reasoning_content, now),
             )
         return {
             "id": message_id,
             "role": "assistant",
             "content": content,
+            "reasoning_content": reasoning_content,
             "created_at": now,
         }
 
@@ -196,7 +210,7 @@ class Store:
             if owner is None:
                 return None
             rows = connection.execute(
-                """SELECT id, role, content, created_at
+                """SELECT id, role, content, reasoning_content, created_at
                    FROM messages WHERE conversation_id = ?
                    ORDER BY created_at ASC""",
                 (conversation_id,),

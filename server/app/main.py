@@ -22,6 +22,7 @@ from .deepseek import (
     build_chat_messages,
     encode_sse,
     extract_delta,
+    extract_reasoning_delta,
     safe_upstream_error,
 )
 from .agent import (
@@ -58,6 +59,7 @@ class ChatCompletionRequest(BaseModel):
         extra = "forbid"
 
     content: str = Field(min_length=1)
+    thinking: bool = True
 
 
 MAX_MESSAGE_BYTES = 32 * 1024
@@ -252,7 +254,7 @@ def create_app(
         provider_payload = {
             "model": model,
             "messages": messages,
-            "thinking": {"type": "disabled"},
+            "thinking": {"type": "enabled" if payload.thinking else "disabled"},
             "stream": True,
         }
 
@@ -295,18 +297,21 @@ def create_app(
 
         async def event_stream():
             output_parts: list[str] = []
+            reasoning_parts: list[str] = []
             assistant_saved = False
 
             async def persist_partial() -> dict[str, Any] | None:
                 nonlocal assistant_saved
                 text = "".join(output_parts)
-                if assistant_saved or not text:
+                reasoning = "".join(reasoning_parts)
+                if assistant_saved or not (text or reasoning):
                     return None
                 saved = await asyncio.to_thread(
                     request.app.state.store.create_assistant_message,
                     device["user_id"],
                     conversation_id,
                     text,
+                    reasoning,
                 )
                 assistant_saved = saved is not None
                 return saved
@@ -327,6 +332,13 @@ def create_app(
                         chunk = json.loads(data)
                     except json.JSONDecodeError:
                         continue
+                    reasoning_delta = extract_reasoning_delta(chunk)
+                    if reasoning_delta:
+                        reasoning_parts.append(reasoning_delta)
+                        yield encode_sse({
+                            "type": "reasoning_delta",
+                            "content": reasoning_delta,
+                        })
                     delta = extract_delta(chunk)
                     if delta:
                         output_parts.append(delta)

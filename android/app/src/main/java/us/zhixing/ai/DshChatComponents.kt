@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,6 +102,13 @@ internal fun DshChatMessageRow(
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (message.reasoning.isNotBlank()) {
+                DshReasoningBlock(
+                    reasoning = message.reasoning,
+                    streaming = false,
+                    hasAnswer = message.content.isNotBlank(),
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -147,6 +156,71 @@ internal fun DshChatMessageRow(
                         modifier = Modifier.size(17.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DshReasoningBlock(
+    reasoning: String,
+    streaming: Boolean,
+    hasAnswer: Boolean,
+) {
+    var manuallyExpanded by remember(reasoning.take(48)) { mutableStateOf<Boolean?>(null) }
+    val expanded = manuallyExpanded ?: (streaming && !hasAnswer)
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "reasoningChevron",
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFF7F8FC), RoundedCornerShape(14.dp))
+            .border(1.dp, DshBorder, RoundedCornerShape(14.dp))
+            .animateContentSize(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { manuallyExpanded = !expanded }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Psychology,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (streaming && !hasAnswer) "正在思考…" else "已思考",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "${reasoning.length} 字",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            )
+            Icon(
+                imageVector = Icons.Outlined.ExpandMore,
+                contentDescription = if (expanded) "收起思考过程" else "展开思考过程",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp).size(19.dp).rotate(rotation),
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            SelectionContainer {
+                Text(
+                    text = reasoning,
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 23.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.padding(start = 13.dp, end = 13.dp, bottom = 12.dp),
+                )
             }
         }
     }
@@ -250,6 +324,7 @@ internal fun DshAgentActivityCard(
 @Composable
 internal fun DshStreamingAssistantRow(
     content: String,
+    reasoning: String,
     onCopy: (String) -> Unit,
 ) {
     Column(
@@ -283,6 +358,13 @@ internal fun DshStreamingAssistantRow(
                 text = "生成中",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        if (reasoning.isNotBlank()) {
+            DshReasoningBlock(
+                reasoning = reasoning,
+                streaming = true,
+                hasAnswer = content.isNotBlank(),
             )
         }
         if (content.isBlank()) {
@@ -344,6 +426,8 @@ internal fun DshComposer(
     stopRequested: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    thinkingEnabled: Boolean,
+    onThinkingChange: (Boolean) -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -402,6 +486,15 @@ internal fun DshComposer(
                     enabled = !sending,
                     label = { Text("联网 Agent") },
                 )
+                if (!useAgent) {
+                    Spacer(Modifier.width(7.dp))
+                    FilterChip(
+                        selected = thinkingEnabled,
+                        onClick = { if (!sending) onThinkingChange(!thinkingEnabled) },
+                        enabled = !sending,
+                        label = { Text("深度思考") },
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = if (sending) onStop else onSend,

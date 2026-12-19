@@ -61,8 +61,9 @@ class ServerApiTest {
         val payload = JSONObject(request.body)
         assertEquals("POST", request.method)
         assertEquals("Bearer device-secret", request.headers["authorization"])
-        assertEquals(1, payload.length())
+        assertEquals(2, payload.length())
         assertEquals("你好", payload.getString("content"))
+        assertEquals(true, payload.getBoolean("thinking"))
         assertEquals("message-1", result?.id)
         assertEquals("user", result?.role)
     }
@@ -206,7 +207,8 @@ class ServerApiTest {
         val receivedUser = AtomicReference<ChatMessage?>()
         val receivedAssistant = AtomicReference<ChatMessage?>()
         val receivedDelta = StringBuilder()
-        val failure = AtomicReference<Throwable?>()
+        val receivedReasoning = StringBuilder()
+        val failure = AtomicReference<Throwable?>
         val completed = CountDownLatch(1)
 
         val userMessage = JSONObject()
@@ -218,10 +220,14 @@ class ServerApiTest {
             .put("id", "assistant-1")
             .put("role", "assistant")
             .put("content", "你好！")
+            .put("reasoning_content", "先分析一下。")
             .put("created_at", "later")
         val sse = buildString {
             append("data: ")
             append(JSONObject().put("type", "user_message").put("message", userMessage))
+            append("\n\n")
+            append("data: ")
+            append(JSONObject().put("type", "reasoning_delta").put("content", "先分析一下。"))
             append("\n\n")
             append("data: ")
             append(JSONObject().put("type", "delta").put("content", "你好"))
@@ -251,6 +257,10 @@ class ServerApiTest {
                         receivedDelta.append(content)
                     }
 
+                    override fun onReasoning(content: String) {
+                        receivedReasoning.append(content)
+                    }
+
                     override fun onCompleted(message: ChatMessage?) {
                         receivedAssistant.set(message)
                         completed.countDown()
@@ -274,6 +284,37 @@ class ServerApiTest {
         assertEquals("你好", receivedUser.get()?.content)
         assertEquals("你好！", receivedDelta.toString())
         assertEquals("你好！", receivedAssistant.get()?.content)
+        assertEquals("先分析一下。", receivedReasoning.toString())
+        assertEquals("先分析一下。", receivedAssistant.get()?.reasoning)
+        assertEquals(null, failure.get())
+    }
+
+    @Test
+    fun streamChatCanDisableThinking() {
+        val failure = AtomicReference<Throwable?>()
+        val completed = CountDownLatch(1)
+        val request = withServer(
+            handler = { MockResponse(200, "data: [DONE]\\n\\n") }
+        ) { baseUrl ->
+            ServerApi.streamChat(
+                baseUrl,
+                "device-secret",
+                "conversation-1",
+                "简短回答",
+                object : ChatStreamListener {
+                    override fun onUserMessage(message: ChatMessage) {}
+                    override fun onDelta(content: String) {}
+                    override fun onCompleted(message: ChatMessage?) { completed.countDown() }
+                    override fun onFailure(error: Throwable) {
+                        failure.set(error)
+                        completed.countDown()
+                    }
+                },
+                thinkingEnabled = false,
+            )
+            assertTrue("SSE callback timed out", completed.await(5, TimeUnit.SECONDS))
+        }
+        assertEquals(false, JSONObject(request.body).getBoolean("thinking"))
         assertEquals(null, failure.get())
     }
 
