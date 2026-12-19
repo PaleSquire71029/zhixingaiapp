@@ -67,7 +67,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 默认只绑定 `127.0.0.1`；SQLite 放在服务端 App 私有目录。
 - [x] Python bridge lifecycle integration test：验证 Uvicorn 启动、健康检查、SQLite 创建和优雅停止。
 - [x] CI 已通过共享依赖安装、Pydantic 纯 Python wheel 生成、Python 语法检查和 Uvicorn 生命周期测试。
-- [ ] Android Server App Gradle 构建通过并上传独立 APK Artifact；前几轮 build 暴露了 Chaquopy pip 选项和 PowerManager 导入问题，均已按真实 CI 错误修复；最新 run #50458407949 正在验证最终 APK 编译与上传。
+- [x] Android Server App Gradle 构建通过并上传独立 APK Artifact：最终包含数据库导入 UI 的 run #50458811790 success，Artifact 29,406,315 bytes。
 - [ ] 目标手机安装后验证切后台、通知栏停止、锁屏表现和现有聊天客户端连接。
 
 最终 CI：Android Server App CI run #50458811790 success；Pydantic 纯 Python wheel / Python syntax 检查通过；Python bridge lifecycle test 1 passed in 0.41s；Gradle Build SUCCESSFUL；Artifact `zhixing-ai-server-debug-apk` 29,406,315 bytes，Artifact ID 17298505674，2026-12-26 到期。`:app:testDebugUnitTest` 显示 NO-SOURCE（当前无 Kotlin 单元测试）；Python bridge 集成测试已实际执行。详见 [CI 与下载](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790)。
@@ -85,7 +85,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 ## 当前唯一接续点
 
-**S-007 核心闭环已完成真机验收。**当前唯一研发接续点为 S-008：完成独立图形化 Android 服务端 App 的 CI 与目标手机后台验收。
+**S-007 核心闭环已完成真机验收。**S-008 代码与最终 APK CI 已完成；当前唯一接续点是目标手机上的数据库迁移 / 后台运行验收。
 
 ## 维护规则
 
