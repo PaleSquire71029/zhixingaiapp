@@ -1,4 +1,5 @@
 import httpx
+import json
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -245,9 +246,9 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
             200,
             headers={"content-type": "text/event-stream"},
             content=(
-                'data: {"choices":[{"delta":{"content":"你好"}}]}\\n\\n'
-                'data: {"choices":[{"delta":{"content":"，世界！"}}]}\\n\\n'
-                'data: [DONE]\\n\\n'
+                'data: {"choices":[{"delta":{"content":"你好"}}]}\n\n'
+                'data: {"choices":[{"delta":{"content":"，世界！"}}]}\n\n'
+                'data: [DONE]\n\n'
             ).encode("utf-8"),
         )
 
@@ -289,7 +290,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
     request = provider_requests[0]
     assert request.url.path == "/chat/completions"
     assert request.headers["authorization"] == "Bearer mock-deepseek-secret"
-    payload = request.json()
+    payload = json.loads(request.content.decode('utf-8'))
     assert payload["model"] == "deepseek-flash"
     assert payload["stream"] is True
     assert payload["thinking"] == {"type": "disabled"}
@@ -361,7 +362,7 @@ def test_stream_chat_does_not_leak_provider_error_body_or_secret(tmp_path):
 
 def test_stream_chat_requires_bearer_and_rejects_extra_fields(tmp_path):
     transport = httpx.MockTransport(
-        lambda _request: httpx.Response(200, content=b"data: [DONE]\\n\\n")
+        lambda _request: httpx.Response(200, content=b"data: [DONE]\n\n")
     )
     with make_client(
         tmp_path,
@@ -394,7 +395,7 @@ def test_stream_chat_hides_foreign_conversation(tmp_path):
     def provider(_request):
         nonlocal provider_called
         provider_called = True
-        return httpx.Response(200, content=b"data: [DONE]\\n\\n")
+        return httpx.Response(200, content=b"data: [DONE]\n\n")
 
     with make_client(
         tmp_path,
