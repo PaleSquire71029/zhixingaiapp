@@ -1,6 +1,6 @@
 # Android 与后端接入契约
 
-> 日期：2026-12-19；当前版本：v1 最小配对 / 会话元数据契约。聊天、Agent 和语音接口将在后续阶段追加。
+> 日期：2026-12-19；当前契约：v1 配对 / 会话 + P2 普通 AI 聊天 SSE。Agent 和语音接口仍为后续阶段。
 
 ## 1. 当前测试拓扑
 
@@ -12,7 +12,7 @@ Termux FastAPI 为备用开发 / 排障方式。两种宿主复用同一套 `ser
 
 Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地址 → 经明确安全设计的服务端部署。当前图形服务端只绑定 127.0.0.1，不开放 LAN。
 
-服务端模拟 Worker 的基础职责：验证设备、代理模型请求、保存会话与消息、为 Agent / 语音提供 API。当前尚未接入生产 Worker、Supabase 或 DeepSeek API。
+本机服务端职责：验证设备、代理 DeepSeek 普通聊天请求、保存会话与消息，并在后续为 Agent / 语音提供 API。当前使用 DeepSeek 官方 OpenAI-compatible Chat Completions；不接入生产 Worker 或 Supabase。
 
 ## 2. 基础服务接口
 
@@ -25,6 +25,7 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 | POST | /api/v1/conversations | Bearer 设备令牌 | 已实现 |
 | GET | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现 |
 | POST | /api/v1/conversations/{id}/messages | Bearer 设备令牌 | 已实现：仅写用户消息 |
+| POST | /api/v1/conversations/{id}/chat/stream | Bearer 设备令牌 | 已实现：DeepSeek SSE 普通文本聊天 |
 | DELETE | /api/v1/conversations/{id} | Bearer 设备令牌 | 已实现 |
 
 ## 3. 配对协议
@@ -77,7 +78,47 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 此接口只持久化用户输入，不调用模型、不生成 assistant 回复，也不代表聊天闭环完成。
 
-## 5. 聊天 / Agent / 语音接口（后续版本）
+## 5. DeepSeek 普通聊天 SSE API（S-009 已实现，真机待验收）
+
+请求：
+
+    POST /api/v1/conversations/{conversation_id}/chat/stream
+    Authorization: Bearer <device_token>
+    Accept: text/event-stream
+    Content-Type: application/json
+
+    {"content":"用户问题"}
+
+请求仅允许 content 字段，拒绝客户端传入 role / model / API Key / user_id 等字段；空白内容 422，UTF-8 超过 32 KiB 返回 413；会话必须归属于当前设备用户，否则 404。未配置服务端 DeepSeek Key 时返回 503，不写入用户消息。
+
+上游固定为 DeepSeek 官方兼容接口：
+
+    https://api.deepseek.com/chat/completions
+
+默认模型为 deepseek-flash，使用 stream=true，第一版默认禁用 thinking。客户端不能指定上游 URL 或模型，也不会获得 Key。
+
+服务端配置：
+- Key 由独立图形化服务端 App 控制台设置，使用 AndroidKeyStore AES-GCM 加密保存。
+- Key 只在服务启动时短暂解密并通过 Python bridge 参数传入服务端进程内存；不进客户端 APK、Git、SQLite、日志或 API 响应。
+- Termux 备用宿主从 DEEPSEEK_API_KEY 环境变量读取，不要将 Key 写入仓库或命令历史。
+- 修改 Key 前先停止图形服务，再保存并重新启动服务。
+
+服务端向客户端发送 data-only SSE JSON 事件：
+- user_message：服务端已保存的用户消息。
+- delta：增量文本，字段 content。
+- completed：完整 assistant 消息对象（role=assistant）；完成后已保存 SQLite。
+- error：安全错误摘要；不会回显上游原始响应正文或 Authorization。
+
+用户与 assistant 消息都存入原 messages 表，role 分别固定为 user / assistant；历史读取接口可在重启后恢复。请求上下文由服务端读取当前用户会话历史，最近 40 条后追加最新问题。上游连接意外结束或客户端取消时，服务端尽可能保存已经生成的部分 assistant 文本；客户端停止后刷新历史，以服务端 SQLite 为准。
+
+常见状态：
+- 401：设备令牌缺失或无效。
+- 404：会话不存在或不属于当前用户。
+- 413 / 422：内容超长或为空。
+- 503：服务端未配置 DeepSeek API Key。
+- 502 / 504：上游错误或连接超时。
+
+## 6. Agent / 语音接口（后续版本）
 
 以下是后续规划，不代表当前服务已经提供：
 
@@ -91,13 +132,13 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 
 所有 API 使用稳定的错误结构，不能把 Python 异常、上游密钥或 DeepSeek 原始响应头暴露给客户端。
 
-## 6. 数据模型与隔离
+## 7. 数据模型与隔离
 
-当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建；用户消息写入 API 已实现，assistant 消息生成仍未实现。
+当前 SQLite 建立 users、paired_devices、conversations、messages 基础表。每次首次配对创建独立测试用户；所有会话查询按当前设备 user_id 过滤。消息表已建；用户与 assistant 消息都由服务端持久化，assistant 内容由 S-009 普通聊天接口生成。
 
 测试数据库与生产 Supabase / Worker 完全隔离。测试账号和测试历史不自动上传、不自动合并到生产数据。
 
-## 7. 网络与安全
+## 8. 网络与安全
 
 - 当前默认服务地址为 http://127.0.0.1:8765，只用于同机开发；首选图形化 Android 服务端 App，Termux 为备用宿主。
 - 开放局域网监听必须由用户主动配置，不允许默认绑定所有网卡。
@@ -106,16 +147,16 @@ Pad / 另一台设备（后续联调）：Android App → 可信 Wi-Fi LAN 地�
 - 不把 LAN 地址写死到 Release；服务地址应可配置。
 - 当前 HTTP 明文例外必须在 UI / 文档中标明开发测试用途。
 
-## 8. Windows 延后原则
+## 9. Windows 延后原则
 
 Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署说明。核心服务端保持标准 Python / FastAPI / SQLite，平台特定代码只放启动、路径、进程和防火墙适配层。Windows 7 兼容性到该阶段单独验证，不影响当前 Android 开发。
 
 
-## 9. Android 客户端当前接入行为（S-007）
+## 10. Android 客户端接入行为（S-007 / S-009）
 
 - 配对成功后，App 将服务地址保存在应用私有偏好设置中；设备令牌继续使用 Android Keystore + AES-GCM 加密保存。
 - App 重启后，如果本机存在设备令牌和服务地址，会直接进入会话列表并重新从服务端读取数据；旧版本未保存地址时回退到 `http://127.0.0.1:8765`。
 - 会话列表支持刷新、新建、打开和删除；删除会话由服务端级联删除其消息。
-- 会话详情先读取历史；发送操作只向消息写入接口提交 `content`，之后重新读取服务端历史。当前版本没有 assistant 回复，也不调用 DeepSeek。
+- 会话详情读取历史；S-009 通过 SSE 接入普通聊天，实时显示 assistant delta，提供停止按钮；生成结束或停止后重新读取服务端历史。
 - 受保护请求统一携带 `Authorization: Bearer <device_token>`。401 显示重新配对入口；404 提示会话不存在；连接异常与超时允许重试。
-- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 新增服务端图形 App 后，需另行进行后台、通知栏停止与锁屏测试。
+- S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 图形服务端已获用户可用性确认。S-009 的 Mock / CI 已通过，但真实 DeepSeek Key、流式体验和停止行为仍待用户设备验收。
