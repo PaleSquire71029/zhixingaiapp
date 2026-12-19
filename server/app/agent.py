@@ -41,7 +41,7 @@ def _safe_url(value: Any) -> str | None:
         return None
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return None
-    if parsed.username or parsed.password:
+    if parsed.username or parsed.password or any(char.isspace() or char in "<>" for char in value):
         return None
     return value
 
@@ -53,10 +53,12 @@ def normalize_citation(value: Any) -> dict[str, str] | None:
     if not url:
         return None
     title = value.get("title")
-    return {
-        "url": url,
-        "title": title.strip()[:240] if isinstance(title, str) and title.strip() else url,
-    }
+    normalized_title = title.strip() if isinstance(title, str) and title.strip() else url
+    normalized_title = normalized_title.replace("\r", " ").replace("\n", " ")
+    for special in ("\\", "[", "]", "*", "_", chr(96)):
+        normalized_title = normalized_title.replace(special, f"\\{special}")
+    normalized_title = normalized_title[:240]
+    return {"url": url, "title": normalized_title}
 
 
 def append_citations(answer: str, citations: list[dict[str, str]]) -> str:
@@ -72,7 +74,7 @@ def append_citations(answer: str, citations: list[dict[str, str]]) -> str:
     if not unique:
         return answer
     links = "\n".join(
-        f"{index}. [{item['title']}]({item['url']})"
+        f"{index}. [{item['title']}](<{item['url']}>)"
         for index, item in enumerate(unique, start=1)
     )
     return f"{answer.rstrip()}\n\n**来源**\n{links}"
