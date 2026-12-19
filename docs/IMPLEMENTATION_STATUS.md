@@ -9,6 +9,8 @@
 - [x] 6 位数字配对码：5 分钟有效、单次使用、8 次错误尝试后锁定。
 - [x] 服务端生成设备令牌，只保存 SHA-256 摘要。
 - [x] 健康检查、服务信息、配对、会话元数据接口。
+- [x] 受设备令牌保护的用户消息写入 API：只保存 role=user，32 KiB UTF-8 上限。
+- [x] 会话归属校验、空白内容和额外字段拒绝。
 - [x] SQLite 数据跨服务实例保留与用户隔离测试。
 - [x] Kotlin + Jetpack Compose Android 工程。
 - [x] 客户端服务地址、健康检查和配对界面。
@@ -20,11 +22,11 @@
 
 | 工作流 | 结果 | 具体记录 |
 |---|---|---|
-| Server Tests | 成功 | 6 passed, 1 warning；Run #50445516817 |
+| Server Tests | 成功 | **11 passed, 1 warning**；Run #50447455363 |
 | Android CI | 成功 | Debug APK 构建与上传成功；Run #50445650249 |
 | Android Artifact | 已上传 | `zhixing-ai-debug-apk`，9,063,251 bytes，保留 7 天 |
 
-- Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50445516817
+- Server Tests：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50447455363
 - Android CI：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50445650249
 
 ## 已实现但待真机验收
@@ -38,8 +40,7 @@
 
 ## 尚未实现
 
-- [ ] HTTP 消息新增 / 持久化接口（下一步 S-006）。
-- [ ] App 会话列表、创建、删除和消息读取接入。
+- [ ] Android 客户端会话列表、创建、删除和消息读写接入。
 - [ ] DeepSeek 普通聊天、服务端密钥配置和 SSE。
 - [ ] Agent Runtime、工具白名单、审批、事件恢复与取消。
 - [ ] DeepSeek ASR / TTS 语音通话。
@@ -48,8 +49,8 @@
 
 ## 下一步唯一入口
 
-执行 `S-006 — 增加会话消息写入 API`。完整目标、范围、验收标准见 `docs/NEXT_SESSION_HANDOFF.md`。
+执行 `S-007 — Android 客户端本地会话与消息闭环`。完整目标、范围和验收标准见 `docs/NEXT_SESSION_HANDOFF.md`。
 
 ## 维护规则
 
-每次只执行一个原子步骤。完成后必须先追加 `docs/DEVELOPMENT_LOG.md`，再更新本文件、`docs/IMPLEMENTATION_ROADMAP.md` 和 `docs/NEXT_SESSION_HANDOFF.md`。详细规则见 `docs/DEVELOPMENT_PROTOCOL.md`。
+每次只执行一个有限、可验收的交付步骤，不人为制造连续微任务。完成后必须先追加 `docs/DEVELOPMENT_LOG.md`，再更新本文件、`docs/IMPLEMENTATION_ROADMAP.md` 和 `docs/NEXT_SESSION_HANDOFF.md`。详细规则见 `docs/DEVELOPMENT_PROTOCOL.md`。
