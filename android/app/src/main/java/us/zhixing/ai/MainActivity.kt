@@ -46,7 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
+import us.zhixing.ai.ui.theme.ZhixingDshTheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -88,20 +88,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(
-                colorScheme = lightColorScheme(
-                    primary = Color(0xFF4D6BFE),
-                    onPrimary = Color.White,
-                    secondary = Color(0xFF617395),
-                    background = Color(0xFFFBFAFF),
-                    onBackground = MainText,
-                    surface = Color(0xFFFBFAFF),
-                    onSurface = MainText,
-                    surfaceVariant = Color(0xFFE2E1EC),
-                    onSurfaceVariant = Color(0xFF45464F),
-                    outline = Color(0xFF767680)
-                )
-            ) {
+            ZhixingDshTheme {
                 AppRoot()
             }
         }
