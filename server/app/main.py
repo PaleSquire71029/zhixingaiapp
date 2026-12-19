@@ -18,7 +18,7 @@ logger = logging.getLogger("zhixingai.server")
 
 
 class PairRequest(BaseModel):
-    code: str = Field(min_length=4, max_length=12)
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
     device_name: str = Field(min_length=1, max_length=48)
 
 
@@ -106,7 +106,7 @@ def create_app(
             user_id=user_id,
             device_id=device_id,
             token_hash=token_digest(token),
-            label=payload.device_name.strip(),
+            label=payload.device_name.strip() or "Android device",
         )
         return {
             "device_id": device_id,
