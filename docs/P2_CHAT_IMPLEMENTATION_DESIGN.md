@@ -3,10 +3,12 @@
 ## 当前上下文
 
 - S-008 图形化 Android 服务端 App 已完成代码、CI、Artifact 上传；用户在 2026-12-19 回复“可以用了”，确认图形服务端已可使用。此次未逐项记录设备锁屏、强制停止和电池管控矩阵，不将其描述为全部专项通过。
-- 当前 Android 客户端只能创建会话、保存用户消息和读取历史，尚未有 assistant 回复。
-- 当前服务端有 SQLite 用户 / 设备 / 会话 / 消息存储，没有模型调用和 SSE。
+- 设计冻结时 Android 客户端基线为本地会话读写；S-009 后已加入 OkHttp SSE 回复展示和停止按钮。
+- 设计冻结时服务端只有 SQLite 用户 / 设备 / 会话 / 消息存储；S-009 后已加入 DeepSeek provider、SSE endpoint 和 assistant 持久化。
 
 ## 唯一交付：S-009 — DeepSeek 普通文本聊天完整闭环
+
+**当前状态（2026-12-19）：**实现与 Server / Android Client / Android Server App 三类 CI 已通过；只有用户真实 Key 的手机联调、停止生成和历史恢复验收未完成。最新状态见 docs/IMPLEMENTATION_STATUS.md 与 docs/NEXT_SESSION_HANDOFF.md。
 
 目标：用户在 Android 聊天客户端发送消息后，服务端以用户配置的 DeepSeek API Key 调用模型，流式返回 assistant 内容；可停止生成；用户和 assistant 消息都落 SQLite；退出重进后历史完整。
 
