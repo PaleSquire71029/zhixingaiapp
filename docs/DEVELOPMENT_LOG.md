@@ -193,3 +193,13 @@
 - 修改文件：server-android/app/src/main/java/us/zhixing/ai/server/MainActivity.kt、server-android/README.md、docs/SERVER_ANDROID_APP_DESIGN.md、docs/ANDROID_TERMUX_SERVER_QUICKSTART.md。
 - 验证：Android Kotlin 编译与 APK CI 待本次导入 UI 更新后重跑；设备验收未进行。
 - 下一步：确认最新 Android Server App CI 通过后，再让用户安装并执行迁移 / 后台验证。
+
+
+### S-008 交付补充 — 数据库导入与后台线程处理
+
+- 日期：2026-12-19
+- 用户数据连续性：加入 Termux SQLite 导入，不再要求无条件从空数据库重新配对。导入验证 users、paired_devices、conversations、messages 四张表及 SQLite integrity_check；旧图形版数据库会先备份，验证 / 替换失败则保留或恢复原文件。
+- 导入操作通过 Android Storage Access Framework 选择文件；复制和完整性检查放到 Dispatchers.IO，避免阻塞 Compose 主线程。
+- Termux 导出方法：停止服务后运行 termux-setup-storage，并将 ~/.zhixingai-server/zhixingai.sqlite3 复制至 ~/storage/shared/Download/zhixingai.sqlite3。图形版停止状态下选择文件导入，原聊天客户端可复用已保存的设备令牌。
+- 验证：包含导入 UI 的最新 Android Server App CI run #50458811790 排队中；此前基础服务端 APK run #50458407949 已 success，但不包含这次数据库导入功能。只有最新 run 构建和 Artifact 上传成功后才能交付该版本。
+- 真机验收：尚未进行；用户应保留 Termux 原数据，先在新 App 导入数据库，再验证原客户端历史可访问与后台运行。
