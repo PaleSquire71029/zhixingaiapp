@@ -159,6 +159,34 @@ class Store:
             "created_at": now,
         }
 
+    def create_assistant_message(
+        self, user_id: str, conversation_id: str, content: str
+    ) -> dict[str, Any] | None:
+        """Persist a completed or interrupted assistant response for the owner."""
+        message_id = str(uuid.uuid4())
+        now = utc_now()
+        with self.session() as connection:
+            owner = connection.execute(
+                """UPDATE conversations
+                   SET updated_at = ?
+                   WHERE id = ? AND user_id = ?""",
+                (now, conversation_id, user_id),
+            )
+            if owner.rowcount == 0:
+                return None
+            connection.execute(
+                """INSERT INTO messages
+                   (id, conversation_id, role, content, created_at)
+                   VALUES (?, ?, 'assistant', ?, ?)""",
+                (message_id, conversation_id, content, now),
+            )
+        return {
+            "id": message_id,
+            "role": "assistant",
+            "content": content,
+            "created_at": now,
+        }
+
     def get_messages(self, user_id: str, conversation_id: str) -> list[dict[str, Any]] | None:
         with self.session() as connection:
             owner = connection.execute(
