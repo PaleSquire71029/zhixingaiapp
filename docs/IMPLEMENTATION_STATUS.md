@@ -56,7 +56,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 **S-007 核心闭环真机验收通过。**服务离线 / 无效令牌 UI 和长时间后台稳定性未纳入本次核心验收，后续按实际需求处理。用户发现 Termux 需保持前台才能满足持续后台服务器的使用目标，因此当前接续点转为 S-008 图形化服务端 App。
 
-## S-008 图形化 Android 服务端 App（核心 APK CI 通过；含数据导入的最终版本待 CI）
+## S-008 图形化 Android 服务端 App（代码与最终 APK CI 通过，真机待验收）
 
 已提交的工程与实现：
 - [x] 独立 Gradle 工程 `server-android/`，applicationId 为 `us.zhixing.ai.server`。
@@ -70,9 +70,9 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] Android Server App Gradle 构建通过并上传独立 APK Artifact；前几轮 build 暴露了 Chaquopy pip 选项和 PowerManager 导入问题，均已按真实 CI 错误修复；最新 run #50458407949 正在验证最终 APK 编译与上传。
 - [ ] 目标手机安装后验证切后台、通知栏停止、锁屏表现和现有聊天客户端连接。
 
-CI 结果：Android Server App CI run #50458407949 success；Python bridge lifecycle test 1 passed；Android Gradle Build SUCCESSFUL；Artifact `zhixing-ai-server-debug-apk` 29,404,987 bytes，保留至 2026-12-26。`:app:testDebugUnitTest` 在当前工程显示 NO-SOURCE（目前无 Kotlin 单元测试）；核心 Python bridge 集成测试已实际执行。详见开发日志与 [CI](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458407949)。
+最终 CI：Android Server App CI run #50458811790 success；Pydantic 纯 Python wheel / Python syntax 检查通过；Python bridge lifecycle test 1 passed in 0.41s；Gradle Build SUCCESSFUL；Artifact `zhixing-ai-server-debug-apk` 29,406,315 bytes，Artifact ID 17298505674，2026-12-26 到期。`:app:testDebugUnitTest` 显示 NO-SOURCE（当前无 Kotlin 单元测试）；Python bridge 集成测试已实际执行。详见 [CI 与下载](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50458811790)。
 
-设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。图形版使用独立私有 SQLite，但现在提供手动导入 Termux 数据库的功能；停止 Termux 后导出数据库、在图形版停止状态导入，可保留原设备令牌摘要和聊天历史，不需要重新配对。最终含导入功能的 APK CI 待完成，之后再做用户真机后台验收。
+设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。图形版使用独立私有 SQLite，但现在提供手动导入 Termux 数据库的功能；停止 Termux 后导出数据库、在图形版停止状态导入，可保留原设备令牌摘要和聊天历史，不需要重新配对。含导入功能的最终 APK 已通过 CI；当前只剩用户真机迁移 / 后台验收。
 
 ## 尚未实现
 
