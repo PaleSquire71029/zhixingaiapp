@@ -2,6 +2,8 @@
 
 这是知行 AI 的第一个服务端运行目标。它使用标准 Python、FastAPI 和 SQLite，不依赖 Docker，也不要求 Root。
 
+**Termux 依赖兼容说明：** 当前 Android / Termux 优先使用 FastAPI 0.115–0.125 与 Pydantic 1.10.26。Pydantic 2 的 `pydantic-core` 需要 Rust 原生编译，Termux 的 Android Python 环境没有可直接使用的对应 PyPI wheel。启动脚本通过 `SKIP_CYTHON=1` 和 `--no-binary=pydantic` 安装 Pydantic 1 的纯 Python 实现；不要在 Termux 中直接改装 Pydantic 2。
+
 ## 在 Android 手机上启动
 
 1. 安装 Termux，并打开终端。
@@ -10,7 +12,7 @@
 4. 进入服务端目录：cd zhixingaiapp/server
 5. 启动：bash scripts/start-termux.sh
 
-第一次启动会自动创建虚拟环境、安装依赖和 SQLite 数据库，并在终端显示一次性配对码。配对码有效期为 5 分钟，服务重启会生成新码。
+第一次启动会自动创建虚拟环境、使用 Termux 兼容方式安装依赖并创建 SQLite 数据库，在终端显示一次性配对码。配对码有效期为 5 分钟，服务重启会生成新码。
 
 ## 网络模式
 
