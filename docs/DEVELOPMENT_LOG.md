@@ -459,3 +459,16 @@
 - Artifact：zhixing-ai-debug-apk，ID 17306127235，16,692,490 bytes；下载：https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50478998875/artifacts/17306127235；到期 2026-12-26T10:59:15Z。
 - 真机验收：尚未进行；用户只需安装 0.5.0 客户端，现有 0.4.0 图形服务端与配对数据可保留。
 - 下一步：目标手机确认整体 DSH 界面、会话操作、键盘避让、reasoning / Agent、设置页与横屏显示；按真实反馈修复，不继续做无目标的微小 UI 步骤。
+
+
+### S-011 视觉一致性修正 — 按 0.5.0 真机截图反馈重做 DSH 组件（CI 待完成）
+
+- 日期：2026-12-19
+- 用户反馈：0.5.0 首页截图仍像默认 Android 原生组件，未达到直接移植 DSH 界面的预期。
+- 复核上游：adgry/dsh-mobile 本身采用 Kotlin + Jetpack Compose，并非网页 UI；但它有完整的固定 DSH 色板 / 排版、SmallIconButton、Composer、ConversationDrawer、MessageItem 等具体定制实现。此前虽换了界面骨架，却又自行用默认 Material3 控件重写关键视觉，这不是足够忠实的移植。
+- 修改：新增 DSH 配色与 typography（`ui/theme/ZhixingDshTheme.kt`）、紧凑按钮 / 模式 capsule / 动效组件（`ui/components/DshCommon.kt`）；重做 Composer、顶栏按钮、抽屉、欢迎页、用户气泡、Assistant 正文和思考卡。
+- Composer 变化：移除默认 Material FilterChip 和高大的两层输入卡；改成 DSH 紧凑 BasicTextField、输入面板和圆形发送 / 停止按钮；普通 / Agent / 深度思考使用自定义 capsule，保留知行独有模式。
+- 架构：仅 Android UI；保留现有 ServerApi、Android Keystore 配对令牌、服务端 SQLite、普通 / Agent SSE；服务端 0.4.0 不需要升级。
+- 版本：客户端 0.5.1 / versionCode 6。
+- CI：Android Client Run #50488598955 仍在执行，测试 / assemble 阶段尚未返回最终结论；Artifact 未上传，不可宣称通过或给出下载链接。
+- 设备验收：0.5.0 截图仅证明原版本视觉未达预期；0.5.1 尚未安装到目标手机。后续必须先取得 CI 成功 / APK，再由用户提供新截图验收。
