@@ -7,7 +7,7 @@
 | 里程碑 | 验收终点 | 状态 |
 |---|---|---|
 | P0：项目基础 | 产品边界、Android / Termux 架构、开发协议、CI 建立 | 完成（S-001 至 S-005） |
-| P1：本地消息存储闭环 | 当前设备身份下能创建会话、写入 / 读取消息，Android 客户端可管理本地历史 | 代码与 CI 完成；目标手机核心流程已通过用户反馈，App 重启恢复待确认 |
+| P1：本地消息存储闭环 | 当前设备身份下能创建会话、写入 / 读取消息，Android 客户端可管理本地历史 | **代码、CI 与目标手机核心流程 / App 重启恢复均通过** |
 | P2：普通 AI 聊天 | Android 可与 DeepSeek 对话、流式显示、停止生成、历史可恢复 | 未开始 |
 | P3：Agent 能力 | 有权限边界的工具调用、事件展示、取消和审批 | 未开始 |
 | P4：语音与 Pad | ASR / TTS 语音交互和 Pad 自适应布局 | 未开始 |
@@ -45,7 +45,7 @@ S-008 的范围、架构与验收标准见 [图形化 Android 服务端 App 设�
 
 ## 平台与产品约束
 
-- 当前首要运行环境是 Android 手机内的 Termux；服务端核心保持标准 Python / FastAPI / SQLite，避免绑定 Android 私有 API。
+- 当前首选运行宿主为独立图形化 Android 服务端 App（Android Foreground Service + Chaquopy）；Termux 保留为备用开发 / 排障宿主。服务端核心保持标准 Python / FastAPI / SQLite，避免绑定 Android 私有 API。
 - Android App 使用 Kotlin + Jetpack Compose，不采用整页 WebView。
 - Agent 后续运行在 Termux 服务端进程中；推理通过 DeepSeek 官方 API。
 - Windows 7 64 位完整服务端部署延后到 Android 端闭环后。
