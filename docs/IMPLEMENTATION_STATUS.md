@@ -56,7 +56,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 **S-007 核心闭环真机验收通过。**服务离线 / 无效令牌 UI 和长时间后台稳定性未纳入本次核心验收，后续按实际需求处理。用户发现 Termux 需保持前台才能满足持续后台服务器的使用目标，因此当前接续点转为 S-008 图形化服务端 App。
 
-## S-008 图形化 Android 服务端 App（实现中，CI 待完成）
+## S-008 图形化 Android 服务端 App（实现中，最终 Android 构建待 CI）
 
 已提交的工程与实现：
 - [x] 独立 Gradle 工程 `server-android/`，applicationId 为 `us.zhixing.ai.server`。
@@ -66,10 +66,11 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 可选 PARTIAL_WAKE_LOCK，默认关闭并明确提示耗电。
 - [x] 默认只绑定 `127.0.0.1`；SQLite 放在服务端 App 私有目录。
 - [x] Python bridge lifecycle integration test：验证 Uvicorn 启动、健康检查、SQLite 创建和优雅停止。
-- [ ] Android Server App CI 构建通过并上传独立 APK Artifact。
+- [x] CI 已通过共享依赖安装、Pydantic 纯 Python wheel 生成、Python 语法检查和 Uvicorn 生命周期测试。
+- [ ] Android Server App Gradle 构建通过并上传独立 APK Artifact；前几轮 build 曾暴露 Chaquopy pip 选项不兼容，现已切换为预构建 wheel 的路径，等待最新 CI 确认。
 - [ ] 目标手机安装后验证切后台、通知栏停止、锁屏表现和现有聊天客户端连接。
 
-设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。S-008 范围是一个完整交付，不再拆成连续小编号。
+设计与边界：`docs/SERVER_ANDROID_APP_DESIGN.md`。注意新服务端 App 有独立私有 SQLite 目录，不会自动迁移 Termux 的历史数据；第一次切换需要在聊天客户端重新配对，验证新服务端前不要卸载 Termux。S-008 范围是一个完整交付，不再拆成连续小编号。
 
 ## 尚未实现
 
