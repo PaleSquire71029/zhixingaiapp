@@ -299,19 +299,19 @@ class ServerApiTest {
         val sse = buildString {
             append("data: ")
             append(JSONObject().put("type", "user_message").put("message", userMessage))
-            append("\\n\\n")
+            append("\n\n")
             append("data: ")
             append(JSONObject().put("type", "stage").put("message", "正在联网搜索"))
-            append("\\n\\n")
+            append("\n\n")
             append("data: ")
             append(JSONObject().put("type", "delta").put("content", "检索"))
-            append("\\n\\n")
+            append("\n\n")
             append("data: ")
             append(JSONObject().put("type", "delta").put("content", "完成"))
-            append("\\n\\n")
+            append("\n\n")
             append("data: ")
             append(JSONObject().put("type", "completed").put("message", assistantMessage))
-            append("\\n\\n")
+            append("\n\n")
         }
 
         val request = withServer(
