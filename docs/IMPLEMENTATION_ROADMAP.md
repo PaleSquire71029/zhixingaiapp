@@ -1,86 +1,106 @@
-# 知行 AI Android：分阶段实施路线图
+# 知行 AI：Android 优先实施路线图
 
-> 日期：2026-12-19；以最小闭环、分阶段验收为原则。
+> 日期：2026-12-19；开发策略：先让 Android 手机同时承载 Termux 服务端和原生客户端，再扩展 Pad，最后补完整 Windows 服务端。
 
-| 阶段 | 目标 | 交付 | 状态 |
-|---|---|---|---|
-| A0 | 产品 / 技术方案定稿 | 边界、LAN 架构、DeepSeek / Agent / 语音 / Pad 方案 | 规划已完成，验证待做 |
-| A1 | LAN 服务最小骨架 | FastAPI、配对、SQLite、健康检查、Docker Compose | 未开始 |
-| A2 | DeepSeek 文本链路 | 服务端密钥、聊天代理、SSE、错误映射 | 未开始 |
-| A3 | 历史与 Worker 兼容层 | 会话 / 消息 CRUD、测试账号、删除与隔离 | 未开始 |
-| A4 | Android 基础工程 | Compose、手机 / Pad 自适应导航、聊天 UI | 未开始 |
-| A5 | 普通聊天闭环 | 配对、SSE、历史、停止 / 重试 | 未开始 |
-| A6 | Agent Runtime | smolagents PoC、Tool Registry、run 状态机、取消与预算 | 未开始 |
-| A7 | 首批工具 | 搜索、网页读取、用户附件读取、安全测试 | 未开始 |
-| A8 | DeepSeek 语音通话 | ASR、模型回复、流式 TTS、播放打断 | 未开始 |
-| A9 | Agent 原生交互 | 计划时间线、工具详情、审批、恢复 | 未开始 |
-| A10 | Pad / 体验完善 | 三栏布局、窗口适配、动效、无障碍、弱网优化 | 未开始 |
-| A11 | 稳定性与发布 | 安全回归、性能、签名、Release、文档 | 未开始 |
+## 总体顺序
 
-## A0：方案定稿
+| 阶段 | 目标 | 状态 |
+|---|---|---|
+| A0 | 产品边界、Agent 安全、DeepSeek / 语音 / UI 规划 | 规划完成 |
+| A1 | Termux 服务端最小骨架：FastAPI、配对、SQLite、会话 API | 代码已写入，待 Termux 验收 |
+| A2 | Android 原生客户端骨架：Compose、服务地址、健康检查、设备配对 | 代码已写入，待 CI / 真机验收 |
+| A3 | Android ↔ Termux 端到端配对与历史接口验收 | 未开始 |
+| A4 | DeepSeek 普通聊天：服务端密钥、模型适配、SSE、停止 / 重试 | 未开始 |
+| A5 | 消息持久化、会话管理和 Worker 兼容层 | 未开始 |
+| A6 | 本地 Agent Runtime、工具白名单、事件流、取消和预算 | 未开始 |
+| A7 | 首批只读工具与安全验证 | 未开始 |
+| A8 | DeepSeek ASR / TTS 语音通话 | 未开始 |
+| A9 | 手机完整聊天 / Agent UI | 未开始 |
+| A10 | Pad 双栏 / 三栏、窗口适配、体验优化 | 未开始 |
+| W1 | 完整 Windows 服务端启动器、配置和部署 | 延后，Android 闭环之后 |
+| W2 | Windows / Termux 共用契约测试与跨平台验证 | 延后 |
 
-- [x] 独立通用 Agent 产品定位。
-- [x] 学习功能全部留在 zhixingapp。
-- [x] 明确 Agent 在 LAN 服务端运行，DeepSeek 模型走官方云 API。
-- [x] 规划本地 Worker / 云历史模拟服务。
-- [x] 初步选型 smolagents ToolCallingAgent，禁用无沙箱任意代码执行。
-- [x] 规划 DeepSeek 官方 ASR / TTS 轮次式语音通话。
-- [x] 规划手机、Pad 和大屏自适应 UI。
-- [ ] 在目标主机完成 smolagents + DeepSeek Tool Calling 最小 PoC。
-- [ ] 核对 DeepSeek 账号 API 权限、额度和可用模型。
-- [ ] 确定 LAN 主机系统、Docker 支持和证书 / 配对方式。
+## A1：Termux 服务端基础
 
-## A1：LAN 服务最小骨架
+当前代码交付：
+- FastAPI / Uvicorn 应用入口。
+- SQLite：测试用户、配对设备、会话和消息表。
+- 5 分钟有效、单次使用的配对码。
+- 服务端生成设备令牌，只保存 SHA-256 摘要。
+- 健康检查、服务信息、配对、会话列表 / 创建 / 消息读取 / 删除接口。
+- Termux 启动脚本与 pytest API 测试。
+- 默认绑定 127.0.0.1:8765，先只允许同一台手机本机访问。
 
-FastAPI + Uvicorn；健康检查、启动配置、一次性配对码、设备 token、SQLite、迁移、Docker Compose 和本地 venv 启动方式。服务默认不暴露公网。
+验收待办：
+- [ ] 在目标 Android 手机安装 Termux。
+- [ ] 安装 Python、Git 并拉取仓库。
+- [ ] 启动脚本能自动创建虚拟环境并安装依赖。
+- [ ] 健康检查返回 ok，SQLite 数据库成功创建。
+- [ ] 一次性配对码正确显示、过期 / 重复使用均被拒绝。
+- [ ] 配对成功后令牌有效，未配对请求返回 401。
+- [ ] 服务重启后会话元数据仍保留。
 
-验收：手机和 Pad 可在同一网络发现 / 配置服务并完成配对；未配对请求被拒绝。
+## A2：Android 原生客户端基础
 
-## A2：DeepSeek 文本链路
+当前代码交付：
+- Kotlin + Jetpack Compose 工程。
+- 服务地址和设备名称输入。
+- 健康检查按钮和一次性配对入口。
+- 令牌使用 Android Keystore AES-GCM 加密后保存。
+- Android CI 工作流负责构建 Debug APK。
 
-服务端环境变量注入 DeepSeek Key；实现模型 Adapter、文本流式代理、超时、取消、错误映射和请求 ID。先做纯聊天，不接 Agent。
+验收待办：
+- [ ] GitHub Actions 的 Android Debug 构建通过。
+- [ ] 安装 APK 后能连接同机 Termux 的 127.0.0.1:8765。
+- [ ] 健康检查、错误提示和配对码提交工作正常。
+- [ ] 令牌可安全保存并在应用重启后解密读取。
+- [ ] Pad / 横屏基础布局无溢出。
 
-验收：App 通过 LAN 服务得到 DeepSeek 流式回复；APK 与日志中均无 API Key。
+## A3：端到端配对与历史接口
 
-## A3：历史与 Worker 兼容层
+- App 首次启动提供服务端地址配置和配对流程。
+- 完成设备状态、令牌无效 / 撤销、服务离线的反馈。
+- App 调用会话列表、创建、读取和删除接口。
+- 服务重启后数据保留；不同配对用户的数据互不可见。
+- 测试环境数据与生产 Worker / Supabase 完全隔离。
 
-实现测试账号 / 设备归属、会话与消息 CRUD、产品 ID 隔离、删除、备份和数据迁移。优先保持稳定的 App API 契约，不强求逐字复刻旧 Worker 内部实现。
+## A4：DeepSeek 普通聊天
 
-验收：服务重启后历史仍在；不同测试用户数据互不可见；删除按约定生效。
+- DEEPSEEK_API_KEY 仅由 Termux 服务端读取。
+- 实现 DeepSeek Model Adapter、超时、错误映射、请求 ID。
+- 实现文本流式 SSE、取消和重连。
+- 暂不接 Agent，先把普通聊天打通。
 
-## A4–A5：Android 与普通聊天
+## A5：消息与 Worker 兼容
 
-原生 Kotlin + Jetpack Compose；按窗口宽度适配手机单列、Pad 双栏和大屏三栏。完成配对、SSE、会话、输入区、键盘避让和异常态。
+- 实现消息写入、分页、编辑 / 删除策略和会话标题更新。
+- 业务逻辑通过 Repository / Provider 接口访问存储和模型。
+- 不在 Android 客户端写死 Termux 专属行为，为后续 Windows 服务端复用同一 API 契约。
 
-验收：手机 / Pad 端到端完成文本聊天和历史读写。
+## A6–A7：Agent 与只读工具
 
-## A6–A7：Agent 与工具
+- 先实现受控 Tool Calling 循环，再比较是否引入 smolagents ToolCallingAgent。
+- Agent 运行在 Termux 服务端进程中，模型请求走 DeepSeek 官方 API。
+- 工具必须白名单、参数 Schema 校验、超时、预算、审计、取消。
+- 首批只做只读工具；不执行任意 Shell，不启用无隔离 CodeAgent。
 
-先验证 smolagents ToolCallingAgent 与 DeepSeek 工具调用协议。只注册有限只读工具；建立 run 状态机、事件流、幂等、取消、预算、SSRF 防护和工具结果净化。首版不启用 CodeAgent。
+## A8：AI 语音通话
 
-验收：Agent 完成“用户任务 → 计划 → 工具调用 → 结果整合”；重连不重复执行工具；恶意页面无法扩大权限。
+录音 → DeepSeek ASR → 普通聊天 / Agent → DeepSeek TTS → App 播放。首版轮次式，可停止录音、取消请求和打断播放；后续再优化连续轮次、蓝牙和音频焦点。
 
-## A8：语音通话
+## A9–A10：客户端 UI 与 Pad
 
-实现录音、DeepSeek ASR、文本模型回复、DeepSeek TTS 音频流播放和打断。先轮次式语音，再优化分句播放和连续轮次。
+保留既有深蓝夜景 / 山脉氛围与悬浮玻璃输入框设计方向。手机以单列聊天为主；Pad 依据可用窗口宽度切换双栏 / 三栏，支持旋转、分屏、自由窗口和外接键盘。
 
-验收：手机 / Pad 可完成语音问答；权限拒绝不影响文字聊天；录音 / 播放可随时停止。
+## W1–W2：Windows 服务端（延后）
 
-## A9–A10：Agent UI 与 Pad 完善
-
-显示计划、步骤、工具、确认卡片和恢复状态。按窗口宽度做 Compact / Medium / Expanded 布局；覆盖 Pad 竖屏、横屏、分屏和自由窗口。
-
-验收：不同窗口尺寸下布局不崩溃，任务状态一致，输入与滚动无冲突。
-
-## A11：稳定与发布
-
-覆盖弱网、服务端重启、长任务、低内存、音频焦点、权限撤销、数据删除和安全测试；检查发布包无密钥，完善隐私说明、签名与发布材料。
+Android 端闭环通过验收后，再补 Windows 服务端安装包 / 启动脚本、配置管理、数据目录、日志、自动启动和防火墙说明。服务端核心仍使用可移植 Python / FastAPI / SQLite，避免复制第二套业务逻辑。用户当前 Windows 7 64 位仅作为后续兼容目标，不作为当前开发环境。
 
 ## 执行纪律
 
-- 每次先检查 main 最新提交和相关文档，再开始一个可独立验收的小任务。
-- 后端先做最小 API 与测试，再接 Android；不一次性实现所有模块。
-- 不用构建成功替代真实接口和设备验收。
-- 测试环境与生产数据完全隔离。
-- 每阶段更新 README、路线图、API 契约和实际状态。
-- 不把学习功能迁入本仓库。
+- 每次开始前检查 main 最新提交和对应文档。
+- 一次只完成一个能独立检查的小阶段。
+- 先做接口和自动化测试，再做 UI 接入；不以“代码已提交”冒充真机验收。
+- Android 构建交给 GitHub Actions；无需用户在 Windows 7 安装 Android Studio。
+- 每一阶段更新 README、路线图和 API 契约。
+- 学习功能全部留在原 zhixingapp。
