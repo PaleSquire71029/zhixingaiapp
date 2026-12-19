@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from .pairing import PairingCode
 from .storage import Store
@@ -19,7 +19,7 @@ logger = logging.getLogger("zhixingai.server")
 
 
 class PairRequest(BaseModel):
-    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    code: str = Field(min_length=6, max_length=6, regex=r"^\d{6}$")
     device_name: str = Field(min_length=1, max_length=48)
 
 
@@ -28,7 +28,8 @@ class CreateConversationRequest(BaseModel):
 
 
 class CreateMessageRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    class Config:
+        extra = "forbid"
     content: str = Field(min_length=1)
 
 
