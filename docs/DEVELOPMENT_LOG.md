@@ -357,3 +357,16 @@
 - 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
 - 结论：S-011 已达到代码提交和 CI 验证条件；**目标手机视觉 / 键盘验收尚未完成**，因此不能标记为设备已验证。
 - 下一步：让用户在目标手机安装本次 APK，检查抽屉、会话操作和软键盘避让；根据实测结果决定是否需要修正。
+
+
+### S-011 UI 方案修订 — DSH Mobile 原生组件移植第一批
+
+- 日期：2026-12-19
+- 目标：修正第一版聊天界面过于简陋的问题，复用完整 Android Compose 聊天项目中的成熟消息呈现与 Markdown 渲染实现，而不是继续手工堆叠简单文本组件。
+- 参考项目：[adgry/dsh-mobile](https://github.com/adgry/dsh-mobile)，MIT License。因其 OpenAI 直连和本地会话存储不符合知行服务端架构，本次只移植 UI / Markdown 组件，不复制其网络、凭据或本地会话实现。
+- 修改文件：android/app/build.gradle.kts、android/app/src/main/java/us/zhixing/ai/MainActivity.kt、DshChatComponents.kt、ui/markdown/MarkdownBlocks.kt、MarkdownInline.kt、MarkdownCodeHighlight.kt、MarkdownRenderer.kt、MarkdownSupport.kt、android/app/src/test/java/us/zhixing/ai/ui/markdown/MarkdownParserTest.kt；新增 docs/DSH_MOBILE_UI_INTEGRATION.md、docs/THIRD_PARTY_NOTICES.md，并更新状态 / 路线图 / 交接文档。
+- 实现：Assistant 消息支持 Markdown 标题 / 列表 / 引用 / 表格 / 链接 / 代码高亮；用户气泡、助手品牌标识与复制操作；Agent SSE 阶段作为可折叠活动卡；Composer 更换为 DSH 风格圆角输入区。
+- 兼容性边界：设备配对、ServerApi、服务端 SQLite、普通聊天 SSE、Agent SSE 均不变；服务端当前没有 reasoning_content，未添加虚构思考卡；附件、模型切换、LaTeX、Token / 耗时暂不显示。
+- 验证：新增 Markdown parser 单元测试；本次 Android CI 尚待运行，未宣称构建通过。
+- 真机验收：未进行。
+- 下一步：运行 Android CI；如果编译 / 测试失败先修复，再记录 APK Artifact。CI 通过后让用户安装检查真实布局。

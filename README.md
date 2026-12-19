@@ -58,7 +58,8 @@
 - S-007：Android 配对、会话 / 消息闭环和 App 重启恢复通过目标手机核心验收。
 - S-008：独立图形化 Android 服务端 App 已由用户确认可用。
 - S-009：DeepSeek 普通聊天、SSE 流式输出、停止生成和历史恢复已由用户确认可用。
-- S-010：首版只读联网 Agent 已实现；Server Tests 26 passed，Android Client / Server App CI 通过；用户确认搜索可用，但搜索执行仍在 DeepSeek 云端。
+- S-010：首版只读联网 Agent 已实现；搜索执行仍在 DeepSeek 云端。
+- S-011：正在基于 DSH Mobile（MIT）移植原生聊天 UI，第一批加入 Markdown / 代码高亮 / 表格、Agent 活动卡和 DSH 风格 Composer；CI 与真机验收待完成。
 
 S-010 CI：
 - Server Tests #50465966687
@@ -72,3 +73,5 @@ S-010 CI：
 - server-android/：Chaquopy + Android Foreground Service 图形化服务端 App。
 - docs/：产品边界、开发协议、API、架构、路线图、日志和跨会话交接。
 - .github/workflows/：Server Tests、Android Client、Android Server App CI。
+
+聊天界面适配记录：docs/DSH_MOBILE_UI_INTEGRATION.md；第三方开源许可：docs/THIRD_PARTY_NOTICES.md。

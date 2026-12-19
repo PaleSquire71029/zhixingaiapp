@@ -128,10 +128,20 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
 未修改服务端 API、Agent 工具逻辑或 S-010 provider-managed 搜索。此步不是完整 DSH 聊天体验；折叠思考、工具步骤卡、Markdown / LaTeX、模型选择和真实 Token / 耗时统计仍未实现。
 
+## DSH Mobile UI 移植进展（第一批，等待 CI）
+
+- [x] DSH Mobile MIT Markdown block parser、inline formatting、代码高亮和 Compose renderer 已接入。
+- [x] Assistant 正文支持标题、段落、列表、引用、分割线、表格、链接和代码块；流式未闭合代码围栏可显示。
+- [x] Assistant 品牌标识与复制动作、用户消息气泡和 DSH 风格圆角 Composer 已接入。
+- [x] Agent SSE 状态事件以可折叠活动卡展示。
+- [x] 原配对认证、服务端 SQLite 历史、普通 / Agent SSE 路由和服务端密钥边界保持不变。
+- [ ] Android CI 尚待本次提交验证；目标手机的竖屏 / 横屏 / 软键盘验收尚未进行。
+
 ## 尚未实现
 
-- [ ] 完整 DSH 消息渲染：Markdown / LaTeX、代码 / 表格、回答复制和 Token / 耗时统计。
-- [ ] 思考过程折叠与详细 Agent 工具步骤展示。
+- [ ] 真实思考过程折叠：当前服务端只传输正文 delta，尚未输出独立 reasoning_content。
+- [ ] LaTeX 数学公式渲染、真实 Token / 耗时统计、模型选择。
+- [ ] 附件上传和单条消息编辑 / 删除 / 重新生成；当前接口尚不支持这些操作。
 - [ ] 本地搜索引擎与本地执行的 web_search / web_fetch。
 - [ ] 通用服务端 Tool Registry、AgentRun / AgentStep / ToolInvocation 持久化、权限审批和审计。
 - [ ] 基础计算、日期时间、单位换算等非搜索工具。
@@ -143,7 +153,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 ## 当前唯一接续点
 
-**S-011 — DSH 风格响应式聊天工作区与会话侧栏。** 代码已推送，Android CI 已通过；目标手机验收待完成。验收单和操作要求见 docs/NEXT_SESSION_HANDOFF.md。
+**S-011 — DSH 风格响应式聊天工作区与会话侧栏。** 基础侧栏已有 CI 通过；当前继续移植完整的 DSH Mobile 原生聊天组件，第一批含 Markdown / 代码 / 表格渲染、活动卡和输入组件，等待本次 CI 与目标手机验收。
 
 ## 维护规则
 

@@ -18,11 +18,11 @@
 - S-009：普通 DeepSeek 聊天已由用户确认可用。
 - S-010：只读联网 Agent、SSE、来源、停止和历史存储已实现并通过三类 CI；搜索 / 网页读取发生在 DeepSeek 云端。
 
-## 当前唯一接续点：S-011 — DSH 风格响应式聊天工作区与会话侧栏
+## 当前唯一接续点：S-011 — DSH Mobile 原生聊天体验移植与验收
 
 ### 本步目标
 
-把会话列表整合为聊天工作区侧栏，桌面 / 平板固定显示，手机抽屉呼出；同时将聊天页切换为白色 DSH 风格排版。只处理客户端，不改 Agent 服务端和工具系统。
+在已提交的响应式侧栏基础上，将聊天正文、代码与表格、活动状态和输入区域改为 DSH Mobile 风格原生 Compose 组件。只处理客户端 UI / 组件适配，不改 Agent 服务端协议和工具系统。
 
 ### 已提交的界面行为
 
@@ -37,7 +37,9 @@
 
 - 不修改 server/、server-android/ 或 ServerApi API 契约。
 - 不把当前 Agent 模式描述成本地搜索；S-010 仍为 DeepSeek 云端托管搜索。
-- 本步不是完整 DSH 功能。折叠思考、工具步骤卡、Token / 耗时摘要、Markdown / LaTeX 和模型选择尚未完成。
+- 第一批已新增 DSH Mobile 的 Markdown / 代码 / 表格渲染、Assistant 复制、Agent 活动卡与圆角 Composer；本次 CI 结果待补记。
+- 服务端尚未输出 reasoning_content，不得伪造思考过程；模型选择、附件、LaTeX、Token / 耗时也不应显示假控件。
+- Agent 活动卡仅展示现有 Agent SSE 的进度字符串，不是 DSH 原生工具 trace。
 - 本步不处理服务端管理台改版或本地 Tool Registry。
 
 ### 验收标准
@@ -58,3 +60,9 @@ S-011 关闭后，再根据目标手机反馈确定下一项有限交付。后�
 2. 阅读 README.md、docs/DEVELOPMENT_PROTOCOL.md、本文件、docs/IMPLEMENTATION_STATUS.md、docs/IMPLEMENTATION_ROADMAP.md、docs/DEVELOPMENT_LOG.md。
 3. 阅读本步涉及的客户端源码和 API 契约。
 4. 只执行当前 S-011；完成后追加开发日志，更新状态 / 路线图 / 交接单。
+
+## DSH Mobile UI 复用说明
+
+- 组件源项目：[adgry/dsh-mobile](https://github.com/adgry/dsh-mobile)，MIT；适配文件在 android/app/src/main/java/us/zhixing/ai/ui/markdown/。
+- 不复制其 OpenAI Client、SettingsStore 和本地会话数据库；请求继续通过知行 ServerApi 与配对 Bearer token。
+- 阅读 docs/DSH_MOBILE_UI_INTEGRATION.md 和 docs/THIRD_PARTY_NOTICES.md。

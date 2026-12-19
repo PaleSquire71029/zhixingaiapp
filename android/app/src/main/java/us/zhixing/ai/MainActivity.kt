@@ -705,6 +705,7 @@ private fun ConversationDetailScreen(
 ) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     var messages by remember(conversation.id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }

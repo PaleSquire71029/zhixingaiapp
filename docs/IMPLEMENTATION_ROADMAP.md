@@ -52,13 +52,22 @@
 - 代码提交：8ce3af123c832a15361ee244aa8ee65ab714739c。
 - Android CI Run #50472030329 success（:app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传通过）；Artifact ID 17303188425，9,706,046 bytes。真机验收尚未完成。
 
+### S-011 DSH Mobile 原生组件移植（第一批，等待 CI）
+
+- 参考项目：[adgry/dsh-mobile](https://github.com/adgry/dsh-mobile)，MIT 授权；仅复用 UI / Markdown 组件，不替换知行数据层和网络层。
+- 移植范围：Markdown block parser、inline formatter、代码高亮和 renderer；用户 / 助手消息区、复制操作、Agent 活动卡、圆角输入 Composer。
+- 现有设备配对、Bearer token、SQLite 会话历史、普通聊天 SSE 和 Agent SSE 均保留。
+- Agent 活动卡展示当前 Agent SSE 阶段，不等同于 DSH 工具原始 trace。
+- 服务端未输出 reasoning_content，因此未实现真实思考轨迹；模型选择、附件、LaTeX、Token / 时间统计暂不显示。
+- 本次 Android CI 和真机验收结果待补记。第三方授权见 docs/THIRD_PARTY_NOTICES.md，接口 / 组件边界见 docs/DSH_MOBILE_UI_INTEGRATION.md。
+
 ### S-011 完成定义
 
 - [x] Android unit tests 与 Debug APK 构建通过（Run #50472030329）。
 - [x] APK Artifact 成功上传（ID 17303188425，9,706,046 bytes）。
 - 代码审查确认导航与会话操作复用既有 API，原配对 / 历史 / SSE / 停止生成不回归。
 - 目标手机完成窄屏抽屉、横屏布局、键盘避让和输入区可达性验收后，单独记录设备状态。
-- 完整 DSH 体验（折叠思考、工具执行详情、Markdown / LaTeX、模型选择、Token / 耗时）不计入本步骤完成范围。
+- 完整思考轨迹、原始工具 trace、LaTeX、模型选择、附件与 Token / 耗时仍需真实服务端能力支撑，不能仅靠 UI 假展示。
 
 ## 后续方向（暂不编号）
 
