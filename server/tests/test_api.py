@@ -295,7 +295,6 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
     assert payload["model"] == "deepseek-flash"
     assert payload["stream"] is True
     assert payload["thinking"] == {"type": "disabled"}
-    assert payload["safety_check"] == {"level": "high"}
     assert payload["messages"][-1] == {"role": "user", "content": "你好"}
 
 
@@ -589,6 +588,7 @@ def test_agent_stream_uses_read_only_web_tools_and_persists_citations(tmp_path):
     assert payload["stream"] is True
     assert payload["thinking"] == {"type": "disabled"}
     assert payload["max_tokens"] == 4096
+    assert payload["safety_check"] == {"level": "high"}
     assert len(payload["tools"]) == 2
     assert {tool["type"] for tool in payload["tools"]} == {
         "deepseek_web_search",
