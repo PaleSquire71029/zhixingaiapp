@@ -288,7 +288,7 @@ class Store:
                 match_at = 0
             start = max(0, match_at - 64)
             end = min(len(content), match_at + len(needle) + 96)
-            snippet = content[start:end].replace("\\n", " ").replace("\\r", " ").strip()
+            snippet = content[start:end].replace("\n", " ").replace("\r", " ").strip()
             if start > 0:
                 snippet = "…" + snippet
             if end < len(content):
