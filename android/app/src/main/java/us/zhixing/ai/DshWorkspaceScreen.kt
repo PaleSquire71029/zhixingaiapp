@@ -87,6 +87,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -311,6 +312,8 @@ internal fun DshWorkspaceScreen(
 
     LaunchedEffect(messagesLoading, selectedId) {
         if (!messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
+            // Wait for the newly selected conversation to be measured, then position once.
+            withFrameNanos { }
             // Initial history positioning is immediate. Animated scrolling is reserved for
             // explicit user actions; it must not compete with a newly measured message list.
             val count = listState.layoutInfo.totalItemsCount
@@ -344,9 +347,10 @@ internal fun DshWorkspaceScreen(
 
     LaunchedEffect(messages.size, agentSteps.size) {
         if (followOutput) {
-            // Scroll only when the list structure changes (a message or activity step is
-            // inserted). Stream text growth does not change the anchor and never triggers
-            // a new scroll operation.
+            // Wait for the inserted message / activity item to enter LazyColumn before
+            // positioning. Stream text growth does not change the anchor and never triggers
+            // another scroll operation.
+            withFrameNanos { }
             val count = listState.layoutInfo.totalItemsCount
             if (count > 0) listState.scrollToItem(count - 1)
         }
