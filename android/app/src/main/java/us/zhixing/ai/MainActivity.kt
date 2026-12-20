@@ -911,7 +911,11 @@ private fun ConversationDetailScreen(
                     }
                     if (agentSteps.isNotEmpty() && latestAssistantId == null) {
                         item(key = "agent-activity") {
-                            DshAgentActivityCard(steps = agentSteps, running = sending)
+                            DshAgentActivityCard(
+                            steps = agentSteps.map { AgentActivityStep("info", it) },
+                            running = sending,
+                            elapsedSeconds = 0,
+                        )
                         }
                     }
                     if (sending) {
