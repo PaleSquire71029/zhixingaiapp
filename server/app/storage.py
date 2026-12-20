@@ -250,6 +250,53 @@ class Store:
             messages.append(item)
         return messages
 
+    def search_messages(
+        self, user_id: str, query: str, limit: int = 50
+    ) -> list[dict[str, Any]]:
+        """Search message bodies owned by user_id; never expose reasoning or foreign conversations."""
+        needle = (query or "").strip()
+        if not needle:
+            return []
+        bounded_limit = max(1, min(int(limit), 50))
+        with self.session() as connection:
+            rows = connection.execute(
+                """SELECT m.id AS message_id,
+                          m.conversation_id,
+                          c.title AS conversation_title,
+                          m.role,
+                          m.content,
+                          m.created_at
+                   FROM messages AS m
+                   INNER JOIN conversations AS c
+                       ON c.id = m.conversation_id
+                   WHERE c.user_id = ?
+                     AND instr(lower(m.content), lower(?)) > 0
+                     AND m.role IN ('user', 'assistant')
+                   ORDER BY m.created_at DESC, m.id DESC
+                   LIMIT ?""",
+                (user_id, needle, bounded_limit),
+            ).fetchall()
+
+        results: list[dict[str, Any]] = []
+        folded_needle = needle.casefold()
+        for row in rows:
+            item = dict(row)
+            content = str(item.pop("content", ""))
+            folded_content = content.casefold()
+            match_at = folded_content.find(folded_needle)
+            if match_at < 0:
+                match_at = 0
+            start = max(0, match_at - 64)
+            end = min(len(content), match_at + len(needle) + 96)
+            snippet = content[start:end].replace("\\n", " ").replace("\\r", " ").strip()
+            if start > 0:
+                snippet = "…" + snippet
+            if end < len(content):
+                snippet += "…"
+            item["snippet"] = snippet[:220]
+            results.append(item)
+        return results
+
     def get_setting(self, key: str, default: str = "") -> str:
         with self.session() as connection:
             row = connection.execute(
