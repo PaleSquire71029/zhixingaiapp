@@ -1,6 +1,6 @@
 # 本地 Agent 工具清单与执行规范
 
-> 状态更新（2026-12-20）：date_time R0 本地工具已在候选分支实现；web_search / web_fetch 仍是 DeepSeek 云端托管工具，手机本地网页搜索与通用 Tool Registry 尚未交付。本文件其余工具表仍是计划。
+> 状态更新（2026-12-20）：date_time R0 本地工具和通过独立 SearchMob 伴侣应用执行的基础 web_search 已在候选分支实现；本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。本文件其余工具表仍是计划。
 
 ## 1. 目标
 
@@ -138,5 +138,17 @@
 | date_time | Android 服务端 Python 标准库读取本地系统时钟 / 时区 | 已实现基础今天 / 相对日期 / 星期 / 当前时间查询；普通聊天和 Agent 都可使用 |
 | deepseek_web_search | DeepSeek 托管 | 现有云端路径，非本地 |
 | deepseek_read_url | DeepSeek 托管 | 现有云端路径，非本地 |
-| web_search（本地） | RustXNG 或替代候选 | 未实现；需 Android 原生构建、许可证和真实搜索验证 |
+| web_search（本地） | 独立 SearchMob Android 伴侣应用，通过 127.0.0.1:8787 API | 基础桥接已实现；需用户另装 / 启动 SearchMob；显式本地搜索触发；不可用时不回退云端 |
 | web_fetch（本地） | 手机服务端 | 未实现；需受控 SSRF / DNS / 重定向 / robots / 超时与预算策略 |
+
+
+## 13. 2026-12-20 SearchMob 接入状态补充
+
+本地 `web_search` 基础路径现已接入，但当前还不是通用 Agent Tool Registry：
+
+- 通过 SearchMob 独立 Android 应用的 loopback API 执行；应用需另行安装并启动，知行 APK 不包含 SearchMob。
+- 用户明确输入“本地搜索：关键词”或其他受支持前缀时触发；当前服务端直接格式化返回检索结果，不再交给模型做多步工具编排。
+- SearchMob 不可用或请求失败会明确返回错误，不静默回退到 DeepSeek。
+- 普通 Agent 请求仍使用 DeepSeek 托管的 web_search / read_url。
+- 尚未实现本地网页正文读取 web_fetch、模型自动选择本地 / 云端工具、通用注册表 schema / 权限 / 预算 / 审批 / 取消 / 审计等能力。
+- CI 中搜索请求使用 MockTransport 测试，不等于真实手机上 SearchMob 的运行和联网结果已经验收。
