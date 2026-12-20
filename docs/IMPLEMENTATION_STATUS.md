@@ -358,7 +358,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 
 - [x] PR #1 已于 2026-12-20 squash merge 到 main，合并提交 e2e4aa1be70d7559090e3881e8d5c2ebf15a3a81。
 
-## S-011 UI 适配 — SimpleChat 参考式聊天设置面板（开发中，2026-12-20）
+## S-011 UI 适配 — SimpleChat 参考式聊天设置面板（代码已合并 main，CI 通过，真机待验收）
 
 - [x] 根据用户提供的左右截图确认目标：独立输入卡 + 下方展开式聊天设置卡。
 - [x] 核对旧服务端能力边界：普通聊天只支持 thinking 布尔值；后端固定一个服务端模型；没有多模型切换 API。
@@ -372,4 +372,6 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Android Server App Run #50587912406：success；Python bridge / Uvicorn 生命周期 / Gradle Build / Artifact 上传通过。
 - [x] 客户端 Artifact ID 17350841100；APK SHA-256 `aa4312bfaad375cb4650169885d19d191706e80d8a5531d03bd6a313009934af`；[下载客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)。
 - [x] 服务端 Artifact ID 17350391650；APK SHA-256 `b5793debb241adf18d471cdf1e3c5c5bb6fdb1e780636a92ccdba7a0436eed77`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
-- [ ] 目标手机验收；需安装两端 APK。旧服务端 0.4.0 会提示模型接口不支持，但普通聊天不受影响。
+- [ ] 目标手机验收；需安装客户端 0.5.7 和服务端 0.4.1。旧服务端 0.4.0 会提示模型接口不支持，但普通聊天不受影响。
+
+- [x] PR #2 已于 2026-12-20 squash merge 到 main，合并提交 `8b2fd9068b2be6c324c3b59f0972982cfbe6c60f`。

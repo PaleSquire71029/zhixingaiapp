@@ -5,13 +5,13 @@
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
-- main 当前 Android 客户端：0.5.6 / versionCode 11。
+- main 当前 Android 客户端：0.5.7 / versionCode 12。
 - Android 客户端：0.5.7 / versionCode 12。
 - 图形化 Android 服务端：0.4.1 / versionCode 5。
-- PR #2：[SimpleChat-style expandable chat settings panel](https://github.com/PaleSquire71029/zhixingaiapp/pull/2)，当前待合并。
-- 图形化 Android 服务端：0.4.0。
-- 模式菜单修复代码提交：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33；本次交接文档更新另有后续提交。
-- 服务端 API、SQLite schema、配对协议、Keystore token、普通 / Agent SSE 与 DeepSeek Key 保管没有变化；升级客户端不需要升级服务端、清库或重新配对。
+- PR #2：[SimpleChat-style expandable chat settings panel](https://github.com/PaleSquire71029/zhixingaiapp/pull/2)，已于 2026-12-20 squash merge。
+- 0.5.6 Popup 修复代码提交（历史）：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33。
+- PR #2 合并提交：8b2fd9068b2be6c324c3b59f0972982cfbe6c60f。
+- SQLite schema、配对协议、Keystore token、普通 / Agent SSE 与 DeepSeek Key 保管边界未变；新增只读设备认证 GET /api/v1/models，不返回 Key 或上游地址。客户端 0.5.7 要显示模型信息需同时安装服务端 0.4.1；无需清库或重新配对。
 
 ## 0.5.5 自动化验证与 APK
 
@@ -114,3 +114,9 @@
 - 下载：[0.4.1 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
 - 两个 Artifact 暂定保留至 2026-12-27 UTC；以 GitHub 页面显示为准。
 - 目标手机验收：待用户安装客户端 0.5.7 和服务端 0.4.1 后完成。
+
+## main 合并记录（2026-12-20）
+
+- PR #2 已合并；main 合并提交：`8b2fd9068b2be6c324c3b59f0972982cfbe6c60f`。
+- 客户端版本 0.5.7 / versionCode 12；图形化服务端 0.4.1 / versionCode 5。
+- 当前唯一待办：目标手机安装两端 APK 后，验收右图式面板布局、IME、模式切换、思考开关及模型刷新。

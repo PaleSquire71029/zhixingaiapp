@@ -689,3 +689,10 @@
 - 服务端 Artifact ZIP ID：17350391650；29,882,132 bytes；SHA-256：`9f96e12a5e1a6c6388ea3416465cda1e253026a3d283eea464dcd3732b0e30ef`。
 - 服务端 APK：48,020,797 bytes；SHA-256：`b5793debb241adf18d471cdf1e3c5c5bb6fdb1e780636a92ccdba7a0436eed77`；[下载 0.4.1 服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
 - 真机验收仍待用户完成：输入卡 / 设置卡间距、展开后消息区缩小、模式切换、思考开关、模型刷新、IME 开合。
+
+#### 0.5.7 / 0.4.1 合并 main 与真机验收交接（2026-12-20）
+
+- PR #2 已 squash merge；main 合并提交：`8b2fd9068b2be6c324c3b59f0972982cfbe6c60f`。
+- 客户端 0.5.7 / versionCode 12；服务端 0.4.1 / versionCode 5。
+- Server Tests、Android Client CI、Android Server App CI 均通过；对应 APK SHA-256 与 Artifact 下载地址已在 README 和 NEXT_SESSION_HANDOFF 中记录。
+- 当前唯一未完成项：目标手机安装两端 APK 后验收视觉 / IME / 真实控件功能；CI 成功不等于真机通过。
