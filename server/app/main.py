@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -145,6 +146,20 @@ def create_app(
             "pairing_required": True,
             "local_test_only": True,
         }
+
+    @app.get("/api/v1/server/overview")
+    def server_overview(request: Request) -> dict[str, Any]:
+        # This unauthenticated aggregate endpoint is safe only on the loopback
+        # listener used by the Android foreground service. It returns no
+        # conversation content, identifiers, credentials or device tokens.
+        client_host = request.client.host if request.client else ""
+        try:
+            is_loopback = ipaddress.ip_address(client_host).is_loopback
+        except ValueError:
+            is_loopback = False
+        if not is_loopback:
+            raise HTTPException(status_code=403, detail="管理概览仅允许本机访问")
+        return request.app.state.store.get_admin_overview()
 
     @app.get("/api/v1/models")
     def list_models(

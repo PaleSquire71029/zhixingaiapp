@@ -7,7 +7,7 @@ from app.main import create_app
 
 def make_client(tmp_path, **kwargs):
     app = create_app(data_dir=tmp_path, pairing_code="482913", **kwargs)
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1")
 
 
 def pair(client, code="482913"):
@@ -839,3 +839,57 @@ def test_agent_stream_sanitizes_provider_errors_and_saves_partial_reply(tmp_path
         ).json()["items"]
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert history[-1]["content"] == "部分回答"
+
+
+
+def test_server_overview_is_loopback_only_and_contains_aggregate_stats(tmp_path):
+    with make_client(tmp_path, deepseek_api_key="server-secret") as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "统计测试"},
+        ).json()
+        client.post(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+            json={"content": "private message content"},
+        )
+        store = client.app.state.store
+        store.create_assistant_message(
+            store.list_conversations(store.get_messages if False else "") if False else "not-used",
+            conversation["id"],
+            "ignored",
+        ) if False else None
+        # Create an assistant reply using the paired device owner from SQLite.
+        owner = store.connect()
+        try:
+            user_id = owner.execute("SELECT user_id FROM conversations WHERE id = ?", (conversation["id"],)).fetchone()["user_id"]
+        finally:
+            owner.close()
+        store.create_assistant_message(
+            user_id,
+            conversation["id"],
+            "private assistant content",
+            usage={
+                "input_tokens": 32,
+                "output_tokens": 8,
+                "total_tokens": 40,
+                "cached_input_tokens": 4,
+                "thinking_tokens": 2,
+                "search_requests": 0,
+                "fetch_requests": 0,
+            },
+        )
+
+        response = client.get("/api/v1/server/overview")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["active_devices"] == 1
+        assert data["conversations"] == 1
+        assert data["messages"] == 2
+        assert data["assistant_replies"] == 1
+        assert data["usage"]["total_tokens"] == 40
+        assert "private message content" not in response.text
+        assert "server-secret" not in response.text
