@@ -7,17 +7,19 @@
 
 ## 当前版本
 
-- **Android 客户端：0.5.7 / versionCode 12**
-- **图形化 Android 服务端：0.4.1 / versionCode 5**
-- **Android Client CI：[#50587966858](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858)，success。**
-- **Server Tests：[#50587912376](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912376)，success。**
-- **Android Server App CI：[#50587912406](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406)，success。**
-- 客户端 Artifact：ID 17350841100，16,756,708 bytes；ZIP SHA-256 1cc580c914db2fd931466925f35edb2c6e649fdffe097ac1a3efc5ffbfc8035e。
-- 服务端 Artifact：ID 17350391650，29,882,132 bytes；ZIP SHA-256 9f96e12a5e1a6c6388ea3416465cda1e253026a3d283eea464dcd3732b0e30ef。
-- [下载 0.5.7 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)
-- [下载 0.4.1 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)
-- 本轮实现右图式独立聊天设置面板、真实思考二态滑杆、普通 / Agent 切换，以及受设备令牌保护的当前模型信息接口。
-- 真机验收仍待完成；客户端 0.5.7 与服务端 0.4.1 均需安装，不能以 CI 成功替代真机验收。
+- **Android 客户端：0.5.8 / versionCode 13**
+- **图形化 Android 服务端：0.4.2 / versionCode 6**
+- **Server Tests：[#50590211086](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590211086)，success。**
+- **Android Client CI：[#50590597875](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590597875)，success。**
+- **Android Server App CI：[#50590424652](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590424652)，success。**
+- 客户端 Artifact：ID 17352040083，16,771,347 bytes；ZIP SHA-256 `f184e3edd284221c1dcc107f45246a6de5b11067cfeb3f188818c03a08bb9141`。
+- 服务端 Artifact：ID 17351780721，29,898,373 bytes；ZIP SHA-256 `2cc47480a5e62af61bf8925f478d09359d21601c23f1f96227be1d636c8a7cb6`。
+- 客户端 APK：17,253,399 bytes；SHA-256 `50d0f020e62dae7b6cdf9c321ac914c26506106f300818d4d6534a1107cb130c`。
+- 服务端 APK：48,037,133 bytes；SHA-256 `6920357ad498a145bfef845d8e593bcec49eb1a1699d14f3fb5a214d2a18be25`。
+- [下载 0.5.8 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590597875/artifacts/17352040083)
+- [下载 0.4.2 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590424652/artifacts/17351780721)
+- 本轮修复 Agent 活动时间线、答案位置跳动、滚动跟随和流式渲染卡顿；新增真实 Token usage 持久化，并完成服务端四页管理台。
+- 真机验收仍待用户确认；CI 通过不代表手机上已验收。
 
 ## 0.5.5 — 修复菜单外观与键盘输入位置
 
@@ -48,10 +50,10 @@
 - Composer：紧凑 BasicTextField、圆形发送 / 停止按钮、语音输入；多行输入可扩展，最多 6 行。
 - 欢迎页：按 DSH 的品牌区、标题和建议问题排版，并恢复居中布局。
 - 小图标按钮：改用上游使用的 Material3 IconButton 实现。
-- 滚动：仅在用户仍靠近底部时自动跟随流式输出；主动向上阅读时不再被每个新 token 拉回底部，并提供“回到底部”入口。
+- 滚动：仅在用户仍靠近底部时自动跟随流式输出；主动上滑即暂停跟随，回到底部后恢复；发送新问题时重新跟随。
 - 消息区边距调整到上游对应布局。
 
-知行自己的 Android Keystore 配对令牌、ServerApi、普通聊天 / Agent SSE、服务端 SQLite 历史和服务端密钥边界保持不变。由于知行服务端尚无对应 API，不显示虚假的附件上传、单条消息编辑 / 删除 / 重生成、置顶 / 重命名、模型 Provider 管理或 Token 统计入口。
+知行自己的 Android Keystore 配对令牌、ServerApi、普通聊天 / Agent SSE、服务端 SQLite 历史和服务端密钥边界保持不变。由于知行服务端尚无对应 API，不显示虚假的附件上传、单条消息编辑 / 删除 / 重生成、置顶 / 重命名或模型 Provider 管理入口。现在已按上游 usage 展示逐条真实 Token 用量；没有 usage 的旧消息不估算也不显示。
 
 ## 已完成里程碑
 
@@ -67,8 +69,8 @@
 - 通用 Tool Registry、AgentRun / AgentStep 持久化、工具权限 / 审批 / 审计。
 - 基础计算、日期时间、单位换算。
 - 用户主动选择文件后的读取 / 搜索，以及 CSV / JSON / XLSX 数据分析。
-- Android 服务端管理台重设计。
-- LaTeX 渲染、模型选择、附件与真实 Token / 耗时统计。
+- 更完整的服务端管理能力：提示词版本、调用记录 / 图表、安全撤销与备份恢复 API、聚合用量统计。当前已实现四页基础管理台（总览 / 模型 / 工具 / 管理），但上述高级数据页和持久化功能仍未完成。
+- LaTeX 渲染、多 Provider 模型选择、附件、服务端聚合 Token / 耗时趋势；单条回复的真实 Token 用量已实现。
 - DeepSeek ASR / TTS 语音通话、Pad 双栏 / 三栏布局。
 - Windows 7 64 位完整服务端部署体验。
 
@@ -76,7 +78,7 @@
 
 ## 当前唯一接续点
 
-先安装 0.5.6 修复版，重点确认模式菜单展开后是否真实推动 Composer / Scaffold 重新布局，Agent 活动卡片不再被菜单盖住；再检查键盘打开 / 收起时输入栏与菜单的位置和动画。CI 构建通过后仍须由用户在目标手机验收。完成前不启动本地搜索或 Agent Tool Registry 新主题。
+当前唯一接续点：安装客户端 0.5.8 和图形化服务端 0.4.2，检查 Agent 活动记录、回答位置稳定性、上滑阅读时不被拉回、逐条 Token 用量、聊天流畅度以及四页服务端管理台。未完成真机验收前，不标记整体验收通过。
 
 ## 跨会话开发入口
 
@@ -139,3 +141,14 @@
 用户希望把模式按钮展开内容做成参考右图的独立面板：输入卡在上方，设置卡在下方。面板包含普通对话 / 联网 Agent、思考滑杆、模型区域和刷新入口。
 
 知行当前服务端只支持思考开启 / 关闭，模型由服务端统一配置且当前只有一个模型。因此不展示虚假的 high / max 强度或多模型选项。服务端新增设备认证的 `GET /api/v1/models`；客户端 0.5.7 和图形化服务端 0.4.1 均已通过 CI 构建。目标手机视觉与键盘行为验收仍待进行。
+
+## 0.5.8 / 0.4.2 — Agent、Token、滚动性能与服务端管理台（2026-12-20）
+
+- Agent 活动卡：显示 DSH 风格可展开步骤时间线、搜索 / 网页读取状态和实际耗时；最终回答固定排在活动记录之后，完成后不再换位。
+- 滚动：用户主动上滑后暂停自动跟随，回到列表底部后恢复；发送新问题会开启新一轮跟随。
+- 流式性能：SSE 文本增量缓冲约 80ms 一次更新；生成期间以轻量纯文本显示，完成后再渲染 Markdown。
+- Token：从 DeepSeek 最终 usage 读取输入 / 输出 / 缓存 / 思考 Token 和 Agent 搜索 / 读取计数；存入 SQLite `usage_json`，旧数据库自动迁移，缺少 usage 的历史消息不估算、不增加字段。
+- 服务端图形控制台：总览、模型、工具、管理四个主页面；保留启动 / 停止、端口 / 配对码、Keystore Key 保存、SQLite 导入、WakeLock 和系统设置入口。
+- 服务端聚合趋势、请求成功率、延迟图表、Tool Registry、权限审批尚未实现，界面明确显示暂无统计或未开放，不伪造数据。
+- Server Tests #50590211086、Android Client CI #50590597875、Android Server App CI #50590424652 均 success。
+- 真机验收待用户安装两端 APK 后完成。

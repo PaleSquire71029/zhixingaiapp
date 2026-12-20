@@ -1,6 +1,6 @@
 # Android 与后端接入契约
 
-> 日期：2026-12-20；当前契约：v1 配对 / 会话 + P2 普通聊天 SSE + S-010 只读联网 Agent SSE + 0.4.1 模型元数据；语音仍为后续阶段。
+> 日期：2026-12-20；当前契约：v1 配对 / 会话 + P2 普通聊天 SSE + S-010 只读联网 Agent SSE + 0.4.1 模型元数据 + 0.5.8 逐条 usage；语音仍为后续阶段。
 
 ## 1. 当前测试拓扑
 
@@ -225,3 +225,27 @@ Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署
     }
 
 接口只返回服务端当前配置的模型 ID、显示名和提供方，不返回 API Key、上游 URL 或其他敏感配置。当前服务端只配置一个模型，暂不支持客户端切换；后续接入多模型白名单后再扩展 items 和切换接口。未配对或令牌无效返回 401。
+
+## 13. Assistant 消息 Token usage（客户端 0.5.8 / 服务端 0.4.2）
+
+Assistant 历史消息在有真实 Provider usage 时额外返回：
+
+    {
+      "usage": {
+        "input_tokens": 120,
+        "output_tokens": 32,
+        "total_tokens": 152,
+        "cached_input_tokens": 40,
+        "thinking_tokens": 6,
+        "search_requests": 2,
+        "fetch_requests": 1
+      }
+    }
+
+- 普通 DeepSeek Chat Completions：使用最终包含 usage 的流式 chunk，读取 `prompt_tokens`、`completion_tokens`、`total_tokens`、`prompt_tokens_details.cached_tokens` 和 `completion_tokens_details.reasoning_tokens`。
+- Agent DeepSeek Messages：以最终 `message_delta.usage` 作为整次请求的累计 usage；`input_tokens + cache_read_input_tokens` 为总输入，`output_tokens` 为输出，`output_tokens_details.thinking_tokens` 为思考 Token，`server_tool_use.web_search_requests / web_fetch_requests` 为工具请求计数。不要再把 `message_start` 初始 usage 加到最终累计值上。
+- usage 持久化在 messages 表的 `usage_json` 列；旧 SQLite 启动时添加列，不删除已有数据。
+- 未收到合法 usage 时，历史消息不返回 `usage` 字段，客户端不估算 Token 数；用户消息也不附加 usage。
+- 逐条用量可在客户端回复下方查看。服务端聚合请求 / 费用 / 延迟趋势尚未实现，管理台显示“暂无统计”。
+
+协议依据：DeepSeek 官方 [Anthropic API Streaming and Token Usage](https://api-docs.deepseek.com/guides/anthropic_api/)、[Web Tools Usage](https://api-docs.deepseek.com/guides/web_tools/) 和 [Messages API reference](https://api-docs.deepseek.com/zh-cn/api/create-message/)。
