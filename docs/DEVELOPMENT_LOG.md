@@ -858,3 +858,17 @@
 - 真机验收：待验证分享面板、复制、长代码块展开和滚动稳定性。
 - 遗留：会话全文搜索、宽屏双栏、超长普通 Markdown 分段阅读仍未完成。
 - 下一步：通过 CI 后继续 S-016 剩余聊天界面能力，不暴露未实现的重生成 / 编辑 / 附件入口。
+
+
+### S-016 第一批最终交付 — PR #7 合并 main
+
+- 日期：2026-12-20
+- PR：[#7](https://github.com/PaleSquire71029/zhixingaiapp/pull/7) 已 squash merge；main 合并提交 `baa38ffbb10497375d64c3e2351085260aecb095`。
+- 修改文件：`DshMobileUi.kt`、`DshWorkspaceScreen.kt`、`ui/markdown/MarkdownRenderer.kt`；README / 路线图 / 状态 / 计划 / 交接同步。
+- 实现：用户消息操作条增加系统分享；助手回复增加系统分享；原复制功能均保留。Android `ACTION_SEND` 调用系统 chooser，分享异常显示错误。
+- Markdown：fenced code block 超过 18 行默认显示前 18 行，支持展开 / 收起；折叠态只高亮当前可见代码段，复制动作仍传完整源代码。
+- 验证：Android Client CI #50603794769 success；`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传通过。
+- Artifact ID：17356433000；16,792,509 bytes；ZIP SHA-256 `db589299a8b8bbc5e10b329570cae17faca6a3e00b30e8b8dbb098f7bb9560d9`；链接见 README / handoff。
+- 真机验收：未完成。
+- 遗留：会话全文搜索 / 结果定位、宽屏双栏、超长普通 Markdown 分段阅读未完成；S-016 仍在进行中。
+- 下一步：完成 S-016 剩余聊天能力并通过真机验收，再推进 SearchMob 内置化 S-017。

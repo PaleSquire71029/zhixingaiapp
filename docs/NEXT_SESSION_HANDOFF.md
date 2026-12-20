@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：完成 S-016 聊天界面补全第一批功能的 Android CI / PR。当前候选包含单条消息分享与长代码块折叠 / 展开；会话全文搜索、宽屏双栏和更完整的消息定位仍待交付。
+> 当前唯一接续点：继续完成 S-016 聊天界面补全。PR #7 已合并 main，单条消息分享和长代码块折叠 / 展开已通过 Android CI；下一步补齐会话全文搜索与命中定位、宽屏双栏、超长 Markdown 分段阅读。
 
 ## 仓库与版本
 
@@ -253,3 +253,16 @@
 - Markdown 标题 / 列表 / 引用 / 表格 / 行内样式 / fenced code 原实现保留。
 - 当前状态：候选代码已提交；Android CI / PR 检查待验证。
 - S-016 尚未全部完成：会话全文搜索 / 命中定位、宽屏双栏、更多消息操作与长消息分页仍需后续交付。
+
+
+## S-016 第一批 — 消息分享与长代码块折叠已合并（2026-12-20）
+
+- PR #7：[#7 feat(android): complete message actions and long code reading](https://github.com/PaleSquire71029/zhixingaiapp/pull/7)，已 squash merge。
+- main 合并提交：`baa38ffbb10497375d64c3e2351085260aecb095`。
+- 用户消息 / 助手回复新增系统分享入口；复制仍保留。
+- 超过 18 行的 Markdown fenced code block 默认折叠，可展开 / 收起；折叠态只高亮可见片段，复制仍返回完整代码。
+- PR Android Client CI [#50603794769](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50603794769)：success；`:app:testDebugUnitTest`、`:app:assembleDebug` 和 Artifact 上传通过。
+- Artifact ID 17356433000，16,792,509 bytes；ZIP SHA-256 `db589299a8b8bbc5e10b329570cae17faca6a3e00b30e8b8dbb098f7bb9560d9`；[下载客户端 Debug APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50603794769/artifacts/17356433000)。
+- 真机验收：未完成；需检查用户 / 助手单条分享、复制、长代码块折叠 / 展开与完整复制。
+- S-016 尚未全部结束：会话全文搜索与结果定位、宽屏双栏、超长普通 Markdown 分段阅读仍待实现。
+- 下一步唯一入口：继续 S-016 剩余聊天能力，不提前进入 SearchMob 内置化 / Tool Registry，除非 S-016 已达到既定验收终点。

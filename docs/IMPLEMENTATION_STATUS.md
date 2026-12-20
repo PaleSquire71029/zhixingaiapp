@@ -502,3 +502,15 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] Android Client CI / PR checks。
 - [ ] 真机验收：用户 / 助手消息分享、复制；长代码块折叠 / 展开 / 完整复制。
 - [ ] S-016 后续：会话全文搜索与结果定位、宽屏双栏布局、超长消息分段阅读。
+
+
+## S-016 第一批 — 消息分享与长代码块折叠（已合并 main，真机待验收）
+
+- [x] 用户消息操作条增加 Android 系统分享按钮；复制保留。
+- [x] 助手回复增加 Android 系统分享按钮；复制和真实 usage 保留。
+- [x] Markdown fenced code block 超过 18 行默认折叠；支持展开 / 收起。
+- [x] 折叠态只高亮可见代码段；完整复制仍复制全部源代码。
+- [x] PR #7 已合并 main（`baa38ffbb10497375d64c3e2351085260aecb095`）；Android Client CI #50603794769 success。
+- [x] Artifact ID 17356433000；ZIP SHA-256 `db589299a8b8bbc5e10b329570cae17faca6a3e00b30e8b8dbb098f7bb9560d9`。
+- [ ] 真机分享 / 复制 / 长代码块展开验收。
+- [ ] S-016 剩余：会话全文搜索与定位、宽屏双栏、超长普通 Markdown 分段阅读。

@@ -217,3 +217,11 @@
 - 新增单条用户 / 助手消息系统分享；长代码块默认折叠，支持展开 / 收起；折叠态只高亮可见代码段。
 - Android Client CI / 真机验收待完成。
 - 会话全文搜索、宽屏双栏和超长普通 Markdown 分段仍在本阶段范围内。
+
+
+## 2026-12-20 — S-016 第一批聊天交互补全已合并
+
+- PR #7：https://github.com/PaleSquire71029/zhixingaiapp/pull/7；main 合并提交 `baa38ffbb10497375d64c3e2351085260aecb095`。
+- 用户 / 助手消息新增系统分享；长代码块默认折叠并可展开 / 收起；完整复制保留。
+- Android Client CI #50603794769 success；Artifact ID 17356433000；ZIP SHA-256 `db589299a8b8bbc5e10b329570cae17faca6a3e00b30e8b8dbb098f7bb9560d9`。
+- 真机验收与 S-016 剩余会话搜索 / 宽屏 / 超长 Markdown 阅读仍待完成。
