@@ -553,7 +553,7 @@ internal fun DshUsageContextPanel(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                if (capacity != null) "\${(ratio * 100).toInt()}%" else "容量未知",
+                if (capacity != null) "${(ratio * 100).toInt()}%" else "容量未知",
                 color = scheme.primary,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
@@ -577,9 +577,9 @@ internal fun DshUsageContextPanel(
         }
         Text(
             if (capacity != null) {
-                "\${formatUsageNumber(estimatedTokens)} / \${formatUsageNumber(capacity)} tokens（估算）"
+                "${formatUsageNumber(estimatedTokens)} / ${formatUsageNumber(capacity)} tokens（估算）"
             } else {
-                "\${formatUsageNumber(estimatedTokens)} tokens（估算）；当前模型未声明上下文容量"
+                "${formatUsageNumber(estimatedTokens)} tokens（估算）；当前模型未声明上下文容量"
             },
             color = scheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
@@ -601,9 +601,9 @@ internal fun DshUsageContextPanel(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        UsageStatRow("累计 Token 用量", "\${formatUsageNumber(totalTokens)} tokens", scheme)
-        UsageStatRow("输入 / 输出", "\${formatUsageNumber(inputTokens)} / \${formatUsageNumber(outputTokens)}", scheme)
-        UsageStatRow("消息条数", "\${messages.size} 条", scheme)
+        UsageStatRow("累计 Token 用量", "${formatUsageNumber(totalTokens)} tokens", scheme)
+        UsageStatRow("输入 / 输出", "${formatUsageNumber(inputTokens)} / ${formatUsageNumber(outputTokens)}", scheme)
+        UsageStatRow("消息条数", "${messages.size} 条", scheme)
     }
 }
 

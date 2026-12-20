@@ -857,11 +857,6 @@ def test_server_overview_is_loopback_only_and_contains_aggregate_stats(tmp_path)
             json={"content": "private message content"},
         )
         store = client.app.state.store
-        store.create_assistant_message(
-            store.list_conversations(store.get_messages if False else "") if False else "not-used",
-            conversation["id"],
-            "ignored",
-        ) if False else None
         # Create an assistant reply using the paired device owner from SQLite.
         owner = store.connect()
         try:
