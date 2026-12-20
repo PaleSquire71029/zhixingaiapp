@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from .deepseek import (
     DEFAULT_BASE_URL,
     DEFAULT_MODEL,
+    SYSTEM_PROMPT,
     build_chat_messages,
     encode_sse,
     extract_delta,
