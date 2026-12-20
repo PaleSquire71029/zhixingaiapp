@@ -1,11 +1,11 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：在目标 Android 手机上验收客户端 0.5.5。SimpleChat v1.1.3 主聊天视觉已移植；本轮进一步修复右上角更多菜单、底部模式菜单和输入法弹出时输入栏的位置。Android 单元测试、Debug APK 构建、Artifact 上传与 CI cleanup 全部通过；设备上的视觉 / 键盘实际行为尚未验收。完成这一轮之前，不开始本地搜索或 Agent Tool Registry 新主题。
+> 当前唯一接续点：验收 0.5.6 模式菜单布局修复。0.5.5 真机截图已确认独立 Popup 覆盖 Agent 活动卡片；0.5.6 将底部菜单改为 Composer 内部参与测量的内容，让 Scaffold 为菜单预留空间。当前分支 fix/0.5.6-inline-mode-menu；CI 与新 APK 待工作流完成，真机验收必须由用户完成。此前未完成本轮验收前，不开始本地搜索或 Agent Tool Registry 新主题。
 
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
-- Android 客户端：0.5.5 / versionCode 10。
+- Android 客户端：0.5.6 / versionCode 11（分支构建中）。
 - 图形化 Android 服务端：0.4.0。
 - 本轮代码提交：c3dcbdbb9eb320407ad3c067044683f231083a46。
 - 服务端 API、SQLite schema、配对协议、Keystore token、普通 / Agent SSE 与 DeepSeek Key 保管没有变化；升级客户端不需要升级服务端、清库或重新配对。
@@ -64,3 +64,20 @@
 - `DshWorkspaceScreen` 的 `Scaffold` bottomBar 仅为 Composer 预留布局高度；Popup 属于独立浮层，不会自动缩小聊天内容视口。因此这不是单纯提高 z-index 或更换背景色可以解决的问题。
 
 下一步有限交付：修正模式菜单与聊天内容的空间关系，避免展开时遮挡 Agent 活动卡片；同时核对键盘打开时 Popup 的实际锚点与 IME / navigation bar insets。不要通过隐藏 Agent 活动卡片或删除模式项规避问题。修复后运行 `:app:testDebugUnitTest` 与 `:app:assembleDebug`，确认 Artifact 上传成功，再更新版本记录。当前 0.5.5 CI #50505688066 仍是旧版成功构建，不是该问题的修复验证。
+
+
+## 0.5.6 修复版接续记录（2026-12-20）
+
+- 工作分支：`fix/0.5.6-inline-mode-menu`，基于 main `18bc3574f1f7a0dfd0a0ac4ac3a04886bc997e3c`。
+- 客户端版本：0.5.6 / versionCode 11；图形化服务端保持 0.4.0。
+- 代码修复：删除 `DshMobileComposer` 的模式 `Popup(alignment = Alignment.BottomStart)`，改为 Composer Column 内的 `AnimatedVisibility` 菜单行。展开时真实增加底部栏高度，Scaffold 聊天视口随之缩小，不再以窗口浮层覆盖 Agent 卡片 / 输入编辑区。
+- 模式菜单仍包含普通对话、联网 Agent、深度思考；保留原有状态和回调。模式入口可开 / 关切换，系统返回键可关闭；输入框重新获得焦点时关闭菜单。
+- Insets 复核：保留 Manifest `adjustResize` 和 bottomBar `navigationBarsPadding().imePadding()`。官方 Compose Insets padding modifiers 会随着 IME Insets 自动动画；不额外叠加手动键盘高度计算。
+- 自动化：待 Android CI 执行 `:app:testDebugUnitTest` 与 `:app:assembleDebug`，Artifact 生成后回填 Run / Artifact / SHA-256。
+- 真机验收清单：
+  1. Agent 活动卡片紧贴输入栏时展开模式菜单，确认菜单占据自己的布局高度，不覆盖活动卡片或文本输入框。
+  2. 软键盘收起时打开菜单，确认三个选项完整可见且菜单左边缘与模式胶囊对齐。
+  3. 软键盘打开时点模式入口，确认输入栏位于键盘上方；切换菜单后键盘没有跳动 / 遮挡。
+  4. 从菜单进入输入框，菜单应自动收起；系统返回键也可收起菜单。
+  5. 切换三种模式后发送消息，确认原普通聊天 / Agent / 深度思考逻辑正常。
+- 当前阶段状态：代码已提交到修复分支；CI / APK 和目标手机验收尚未标记完成。

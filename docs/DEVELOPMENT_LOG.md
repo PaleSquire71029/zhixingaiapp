@@ -626,3 +626,26 @@
 - 本轮未完成：尚未改动 Kotlin UI 代码，未产生修复版 APK。不能把现有 CI #50505688066 / Artifact 17316512899 当成本轮修复验证。
 - 下一步：修正 Popup 与聊天内容的空间关系，保留 Agent 卡片和全部模式选项；核对 IME 打开 / 收起时锚点与系统 Insets；随后运行 :app:testDebugUnitTest、:app:assembleDebug 并确认新 Artifact。
 - 真机验收：仍待修复版 APK 安装后确认。
+
+
+---
+
+### S-011 0.5.6 — 将模式菜单改为 Composer 内联布局
+
+- 日期：2026-12-20
+- 基线：main `18bc3574f1f7a0dfd0a0ac4ac3a04886bc997e3c`；修复分支：`fix/0.5.6-inline-mode-menu`。
+- 修改文件：
+  - `android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt`：
+    - 移除模式按钮对应的独立 Compose `Popup` 和锚点偏移。
+    - 在 Composer 内使用 `AnimatedVisibility` 插入菜单行；该行作为实际布局内容参与测量，展开时增加 bottomBar 高度，让 Scaffold 为菜单预留空间。
+    - 菜单卡片左边缘按 32dp 设置按钮 + 8dp 操作间距对齐模式胶囊；保留普通对话、联网 Agent、深度思考菜单项及原回调。
+    - 模式按钮支持展开 / 收起；系统返回键关闭菜单；输入框重新获得焦点时关闭菜单。
+  - `android/app/build.gradle.kts`：客户端升级到 0.5.6 / versionCode 11。
+- Insets / IME 复核：
+  - `AndroidManifest.xml` 仍显式设置 `windowSoftInputMode=adjustResize`。
+  - `DshWorkspaceScreen` bottomBar 仍使用 `navigationBarsPadding().imePadding()`；Compose Insets padding modifiers 会在 IME Insets 变化时自动同步布局动画，因此没有增加手动键盘高度 / translation 偏移，避免双重位移。
+  - 顶部更多菜单仍是 Popup；它不是本次截图复现的底部模式菜单，不在本次改动范围。
+- 服务端 API、SQLite、配对、Keystore token、普通 / Agent SSE 与模型 Key 边界未改。
+- 自动化验证：本提交触发 Android Client CI；结果待回填。
+- APK：待 CI Artifact 上传后回填链接与 SHA-256。
+- 真机验收：待用户安装 0.5.6，重点查看模式菜单与 Agent 活动卡片 / 输入框不再重叠，以及 IME 开合动画。
