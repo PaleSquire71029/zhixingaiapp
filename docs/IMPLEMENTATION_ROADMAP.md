@@ -249,3 +249,16 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [x] 补充提示词 SQLite 持久化与 loopback-only 管理 API。
 - [ ] 本地网页搜索：RustXNG Android ARM64 探针、许可审查、真实搜索测试后决定集成；目前仍未实现。
 - [ ] 最终 CI / APK / PR / 真机验收。
+
+
+---
+
+## 2026-12-20 — 0.5.9 / 0.4.3 候选验收与 S-013 本地搜索桥接
+
+- 客户端候选 0.5.9 / versionCode 14；服务端候选 0.4.3 / versionCode 7。
+- date_time 本地确定性响应、Composer 下方 Token / 上下文面板、五区管理后台、提示词持久化及 loopback-only 管理 API 已实现。
+- SearchMob 伴侣应用桥接已实现：`127.0.0.1:8787/healthz` 和 `/api/search?q=`；明确“本地搜索：关键词”触发；失败不回退云端。SearchMob 不包含在知行 APK，需要单独安装 / 启动。
+- 本地 web_fetch、通用 Tool Registry、模型自动编排、真实手机端公网搜索验证仍未完成。
+- 验证：Server Tests #50596380199（48 passed）；Android Client CI #50595148318 success；Android Server App CI #50596476614 success；RustXNG Android ARM64 probe #50595466811 success（仅编译探针）。
+- APK Artifacts：客户端 17353601546，服务端 17354086246；下载和 SHA-256 见 README / NEXT_SESSION_HANDOFF。
+- PR 尚待创建；PR checks 通过后合并。目标手机验收仍待用户完成。
