@@ -985,3 +985,147 @@ def test_admin_endpoints_reject_non_loopback_clients(tmp_path):
         "/api/v1/server/prompts",
         json={"chat_additional_prompt": "unsafe", "agent_additional_prompt": ""},
     ).status_code == 403
+
+
+def test_local_search_query_requires_explicit_local_search_wording():
+    from app.local_search import resolve_local_search_query
+
+    assert resolve_local_search_query("请用本地搜索 Rust Android") == "Rust Android"
+    assert resolve_local_search_query("本地搜索：SearchMob API") == "SearchMob API"
+    assert resolve_local_search_query("帮我查一下明天天气") == "明天天气"
+    assert resolve_local_search_query("今天几号？") is None
+    assert resolve_local_search_query("帮我解释一下二次函数") is None
+
+
+def test_searchmob_result_normalization_rejects_unsafe_urls():
+    from app.local_search import normalize_search_results
+
+    results = normalize_search_results({
+        "results": [
+            {"title": "Safe", "url": "https://example.com/a", "snippet": "ok"},
+            {"title": "Private", "url": "https://user:pass@example.com/"},
+            {"title": "Local", "url": "file:///etc/passwd"},
+            {"title": "Duplicate", "url": "https://example.com/a"},
+        ]
+    })
+    assert len(results) == 1
+    assert results[0]["title"] == "Safe"
+    assert results[0]["url"] == "https://example.com/a"
+
+
+def test_searchmob_health_is_loopback_and_reports_running(tmp_path):
+    async def handler(request):
+        assert request.url.host == "127.0.0.1"
+        assert request.url.port == 8787
+        if request.url.path == "/healthz":
+            return httpx.Response(200, text="ok")
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+    with make_client(tmp_path, searchmob_transport=transport) as client:
+        response = client.get("/api/v1/server/tools/status")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["searchmob"]["available"] is True
+        assert payload["searchmob"]["endpoint"] == "http://127.0.0.1:8787"
+        assert payload["date_time"]["available"] is True
+        assert payload["cloud_search"]["execution"] == "deepseek_managed"
+
+
+def test_agent_local_search_uses_searchmob_without_provider_key_or_cloud_fallback(tmp_path):
+    async def handler(request):
+        assert request.url.host == "127.0.0.1"
+        if request.url.path == "/api/search":
+            assert request.url.params["q"] == "Android Rust"
+            return httpx.Response(
+                200,
+                json={
+                    "query": "Android Rust",
+                    "results": [
+                        {
+                            "title": "Rust on Android",
+                            "url": "https://example.org/rust-android",
+                            "snippet": "Native Android target details.",
+                            "engine": "Mojeek",
+                        }
+                    ],
+                },
+            )
+        if request.url.path == "/healthz":
+            return httpx.Response(200, text="ok")
+        return httpx.Response(404)
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="",
+        searchmob_transport=httpx.MockTransport(handler),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "本地 SearchMob 测试"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/agent/stream",
+            headers=headers,
+            json={"content": "请用本地搜索 Android Rust"},
+        )
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        assert any(event.get("kind") == "local_search" for event in events)
+        answer = "".join(
+            event.get("content", "")
+            for event in events
+            if event.get("type") == "delta"
+        )
+        assert "Rust on Android" in answer
+        assert "https://example.org/rust-android" in answer
+        assert "未调用 DeepSeek 云端搜索" in answer
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history[-1]["content"] == answer
+
+
+def test_agent_local_search_does_not_fallback_when_searchmob_is_unavailable(tmp_path):
+    async def handler(request):
+        raise httpx.ConnectError("SearchMob is not running")
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="server-secret",
+        searchmob_transport=httpx.MockTransport(handler),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "本地搜索不可用测试"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/agent/stream",
+            headers=headers,
+            json={"content": "本地搜索 OpenAI API"},
+        )
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        failure = next(event for event in events if event.get("type") == "error")
+        assert "不会回退到 DeepSeek 云端搜索" in failure["detail"]
+
+
+def test_tools_status_rejects_non_loopback_clients(tmp_path):
+    app = create_app(data_dir=tmp_path, pairing_code="482913")
+    remote = TestClient(app, base_url="http://127.0.0.1", client=("192.0.2.10", 43123))
+    assert remote.get("/api/v1/server/tools/status").status_code == 403

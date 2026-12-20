@@ -38,6 +38,13 @@ from .agent import (
 )
 from .pairing import PairingCode
 from .local_tools import resolve_local_datetime
+from .local_search import (
+    LocalSearchUnavailable,
+    format_local_search_answer,
+    resolve_local_search_query,
+    searchmob_health,
+    searchmob_search,
+)
 from .storage import Store
 
 logger = logging.getLogger("zhixingai.server")
@@ -100,6 +107,7 @@ def create_app(
     deepseek_model: str = DEFAULT_MODEL,
     deepseek_base_url: str = DEFAULT_BASE_URL,
     deepseek_transport: httpx.AsyncBaseTransport | None = None,
+    searchmob_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     root = Path(data_dir or os.environ.get(
         "ZHIXING_DATA_DIR", str(Path.home() / ".zhixingai-server")
@@ -132,6 +140,7 @@ def create_app(
     app.state.deepseek_model = deepseek_model or DEFAULT_MODEL
     app.state.deepseek_base_url = deepseek_base_url.rstrip("/")
     app.state.deepseek_transport = deepseek_transport
+    app.state.searchmob_transport = searchmob_transport
 
     def require_device(
         request: Request,
@@ -207,6 +216,22 @@ def create_app(
             "api_key_configured": bool(request.app.state.deepseek_api_key),
         }
         return overview
+
+    @app.get("/api/v1/server/tools/status")
+    async def server_tools_status(request: Request) -> dict[str, Any]:
+        require_loopback_admin(request)
+        search_status = await searchmob_health(request.app.state.searchmob_transport)
+        return {
+            "searchmob": search_status,
+            "date_time": {
+                "available": True,
+                "execution": "on_device_system_clock",
+            },
+            "cloud_search": {
+                "available": bool(request.app.state.deepseek_api_key),
+                "execution": "deepseek_managed",
+            },
+        }
 
     @app.get("/api/v1/models")
     def list_models(
@@ -569,6 +594,71 @@ def create_app(
 
             return StreamingResponse(
                 local_datetime_agent_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
+        # Explicit local-search wording selects SearchMob on this phone.
+        # The separate companion is reached only over loopback HTTP. There is
+        # deliberately no provider-managed/cloud fallback on this branch.
+        local_search_query = resolve_local_search_query(content)
+        if local_search_query is not None:
+            user_message = request.app.state.store.create_user_message(
+                device["user_id"], conversation_id, content
+            )
+            if user_message is None:
+                raise HTTPException(status_code=404, detail="会话不存在")
+
+            async def local_search_agent_stream():
+                yield encode_sse({"type": "user_message", "message": user_message})
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "local_search",
+                    "title": "本机 SearchMob 搜索",
+                    "message": "正在通过手机本地搜索服务检索",
+                    "detail": "127.0.0.1:8787 · 不调用 DeepSeek 云端搜索",
+                    "status": "running",
+                })
+                try:
+                    results = await searchmob_search(
+                        local_search_query,
+                        transport=request.app.state.searchmob_transport,
+                    )
+                except LocalSearchUnavailable as error:
+                    failure_text = str(error)
+                    saved = await asyncio.to_thread(
+                        request.app.state.store.create_assistant_message,
+                        device["user_id"],
+                        conversation_id,
+                        failure_text,
+                    )
+                    yield encode_sse({
+                        "type": "error",
+                        "detail": failure_text,
+                        "partial_message": saved,
+                    })
+                    return
+
+                answer = format_local_search_answer(local_search_query, results)
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "local_search",
+                    "title": "本机搜索完成",
+                    "message": "SearchMob 已返回本地检索结果",
+                    "detail": str(len(results)) + " 条结果 · 不调用云端搜索",
+                    "status": "completed",
+                })
+                yield encode_sse({"type": "delta", "content": answer})
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    answer,
+                )
+                yield encode_sse({"type": "completed", "message": saved})
+
+            return StreamingResponse(
+                local_search_agent_stream(),
                 media_type="text/event-stream",
                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
             )
