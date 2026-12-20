@@ -262,7 +262,7 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 本地 web_fetch、通用 Tool Registry、模型自动编排、真实手机端公网搜索验证仍未完成。
 - 验证：Server Tests #50596380199（48 passed）；Android Client CI #50595148318 success；Android Server App CI #50596476614 success；RustXNG Android ARM64 probe #50595466811 success（仅编译探针）。
 - APK Artifacts：客户端 17353601546，服务端 17354086246；下载和 SHA-256 见 README / NEXT_SESSION_HANDOFF。
-- PR 尚待创建；PR checks 通过后合并。目标手机验收仍待用户完成。
+- PR #4 已 squash merge 到 main（`52d1bc2ead4df654eae59bf3799c1953e00282c7`）；PR 专属 checks 已全部成功。目标手机验收仍待用户完成。
 
 
 ## PR #4 / main 合并完成（2026-12-20）

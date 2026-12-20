@@ -175,7 +175,7 @@
 
 ### 候选分支最终 CI / APK
 
-- Server Tests 基线 [#50596380199](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199)：success，48 passed；本地路由收紧后新增普通搜索表达回归用例，PR #4 最新检查待确认。
+- PR #4 最终 Server Tests [#50600351976](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351976)：success，48 passed，包含普通搜索表达不触发本地路由的回归断言。
 - Android Client CI [#50595148318](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318)：success；客户端 Artifact ID 17353601546，ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318/artifacts/17353601546)。
 - Android Server App CI [#50596476614](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614)：success；服务端 Artifact ID 17354086246，ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614/artifacts/17354086246)。
 - RustXNG v0.41.0 Android ARM64 探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811)：success；ELF 64-bit ARM aarch64，Android 24，二进制 37,757,792 bytes。它仅为独立编译探针，不是当前运行时搜索实现，也未随 APK 发布。
