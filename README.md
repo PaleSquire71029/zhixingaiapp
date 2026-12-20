@@ -209,3 +209,11 @@
 - 不再对每批流式文本刷新执行滚动；结构性列表更新才定位；LazyColumn 使用稳定 key / contentType。
 - Android Client CI #50603181025 success；Artifact ID 17355824480；ZIP SHA-256 `58e774902b0ea1594d393a7fd5eb50c05a9bac57eaf79a236cd16d1b9df2128d`。
 - 真机性能验收仍待完成；S-016 下一步补全消息交互、长消息阅读、会话搜索和宽屏布局。
+
+
+## 2026-12-20 — S-016 聊天界面补全（开发中）
+
+- 候选分支：`feat/chat-message-actions`。
+- 新增单条用户 / 助手消息系统分享；长代码块默认折叠，支持展开 / 收起；折叠态只高亮可见代码段。
+- Android Client CI / 真机验收待完成。
+- 会话全文搜索、宽屏双栏和超长普通 Markdown 分段仍在本阶段范围内。

@@ -29,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 /** Beyond this the parser is skipped and the text renders verbatim, to keep streaming smooth. */
+private const val CODE_BLOCK_COLLAPSE_LINES = 18
+
 private const val MAX_MARKDOWN_CHARS = 60_000
 
 @Composable
@@ -342,7 +345,24 @@ fun CodeBlockCard(
             annotation = scheme.primary.copy(alpha = 0.85f),
         )
     }
-    val highlighted = remember(code, language, colors) { highlightCode(code, language, colors) }
+    val lineCount = remember(code) {
+        if (code.isEmpty()) 0 else code.count { it == '\n' } + 1
+    }
+    var expanded by remember(code) {
+        mutableStateOf(lineCount <= CODE_BLOCK_COLLAPSE_LINES)
+    }
+    val visibleCode = remember(code, expanded, lineCount) {
+        if (expanded || lineCount <= CODE_BLOCK_COLLAPSE_LINES) {
+            code
+        } else {
+            code.lineSequence().take(CODE_BLOCK_COLLAPSE_LINES).joinToString("\n")
+        }
+    }
+    // Highlight only the visible portion of a collapsed block. Long code remains cheap
+    // to compose until the user explicitly expands it.
+    val highlighted = remember(visibleCode, language, colors) {
+        highlightCode(visibleCode, language, colors)
+    }
     var copied by remember { mutableStateOf(false) }
 
     LaunchedEffect(copied) {
@@ -379,6 +399,14 @@ fun CodeBlockCard(
                     modifier = Modifier.padding(end = 6.dp),
                 )
             }
+            if (lineCount > CODE_BLOCK_COLLAPSE_LINES) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        text = if (expanded) "收起" else "展开全部",
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
             // Only offered once the fence has closed: half a page renders as a broken page.
             if (onPreview != null && !streaming && isPreviewableHtml(language, code)) {
                 SmallIconButton(
@@ -403,12 +431,21 @@ fun CodeBlockCard(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
         ) {
-            Text(
-                text = highlighted,
-                style = TextStyle(fontFamily = MonoFamily, fontSize = 13.sp, lineHeight = 19.sp),
-                color = colors.plain,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            )
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Text(
+                    text = highlighted,
+                    style = TextStyle(fontFamily = MonoFamily, fontSize = 13.sp, lineHeight = 19.sp),
+                    color = colors.plain,
+                )
+                if (!expanded && lineCount > CODE_BLOCK_COLLAPSE_LINES) {
+                    Text(
+                        text = "… 还有 ${lineCount - CODE_BLOCK_COLLAPSE_LINES} 行",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
         }
     }
 }
