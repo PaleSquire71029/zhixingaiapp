@@ -1078,6 +1078,7 @@ internal fun DshMobileMessageItem(
     message: ChatMessage,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    isSearchHighlight: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     if (message.role.equals("user", ignoreCase = true)) {
@@ -1092,7 +1093,15 @@ internal fun DshMobileMessageItem(
                     Box(
                         modifier = Modifier
                             .widthIn(max = bubbleMaxWidth)
-                            .background(SimpleChatPalette.UserBubble, SimpleChatBubbleOut)
+                            .background(
+                                if (isSearchHighlight) scheme.secondaryContainer else SimpleChatPalette.UserBubble,
+                                SimpleChatBubbleOut,
+                            )
+                            .border(
+                                width = if (isSearchHighlight) 1.dp else 0.dp,
+                                color = if (isSearchHighlight) scheme.primary.copy(alpha = 0.65f) else Color.Transparent,
+                                shape = SimpleChatBubbleOut,
+                            )
                             .clickable { actionsVisible = !actionsVisible }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
@@ -1141,7 +1150,15 @@ internal fun DshMobileMessageItem(
         }
     } else {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (isSearchHighlight) {
+                Modifier
+                    .fillMaxWidth()
+                    .background(scheme.secondaryContainer.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .border(1.dp, scheme.primary.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                    .padding(10.dp)
+            } else {
+                Modifier.fillMaxWidth()
+            },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (message.reasoning.isNotBlank()) {
