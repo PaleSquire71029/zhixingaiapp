@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.URLDecoder
 import java.net.Socket
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.CountDownLatch
@@ -90,6 +91,33 @@ class ServerApiTest {
         assertEquals("你好", payload.getString("content"))
         assertEquals("message-1", result?.id)
         assertEquals("user", result?.role)
+    }
+
+    @Test
+    fun searchMessagesEncodesQueryAddsBearerAndParsesHits() {
+        var result: List<MessageSearchResult> = emptyList()
+        val request = withServer(
+            handler = {
+                MockResponse(
+                    200,
+                    """{"query":"统计 面板","items":[{"message_id":"message-7","conversation_id":"conversation-2","conversation_title":"设置讨论","role":"assistant","snippet":"统计面板可以关闭","created_at":"2026-12-20T08:00:00+00:00"}]}"""
+                )
+            }
+        ) { baseUrl ->
+            result = ServerApi.searchMessages(baseUrl, "device-secret", "统计 面板")
+        }
+
+        assertEquals("GET", request.method)
+        assertTrue(request.path.startsWith("/api/v1/search/messages?q="))
+        val encodedQuery = request.path.substringAfter("q=").substringBefore("&")
+        assertEquals("统计 面板", URLDecoder.decode(encodedQuery, StandardCharsets.UTF_8.name()))
+        assertEquals("50", request.path.substringAfter("limit="))
+        assertEquals("Bearer device-secret", request.headers["authorization"])
+        assertEquals(1, result.size)
+        assertEquals("message-7", result.single().messageId)
+        assertEquals("conversation-2", result.single().conversationId)
+        assertEquals("设置讨论", result.single().conversationTitle)
+        assertEquals("统计面板可以关闭", result.single().snippet)
     }
 
     @Test
