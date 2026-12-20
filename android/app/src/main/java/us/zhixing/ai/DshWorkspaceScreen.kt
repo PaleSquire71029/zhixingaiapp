@@ -356,6 +356,19 @@ internal fun DshWorkspaceScreen(
         }
     }
 
+    fun shareMessage(content: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, content)
+            putExtra(Intent.EXTRA_SUBJECT, selectedConversation?.title ?: "知行 AI 消息")
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, "分享消息"))
+        }.onFailure {
+            pageError = "无法打开系统分享面板。"
+        }
+    }
+
     fun chooseConversation(conversation: Conversation) {
         if (sending) return
         selectedId = conversation.id
@@ -726,9 +739,11 @@ internal fun DshWorkspaceScreen(
                                     key = { it.id },
                                     contentType = { message -> message.role.lowercase() },
                                 ) { message ->
-                                    DshMobileMessageItem(message = message) { copied ->
-                                        clipboard.setText(AnnotatedString(copied))
-                                    }
+                                    DshMobileMessageItem(
+                                        message = message,
+                                        onCopy = { copied -> clipboard.setText(AnnotatedString(copied)) },
+                                        onShare = ::shareMessage,
+                                    )
                                 }
                                 if (agentSteps.isNotEmpty()) {
                                     item(key = "agent-activity", contentType = "agent-activity") {
@@ -750,9 +765,11 @@ internal fun DshWorkspaceScreen(
                                     }
                                 } else if (finalAgentAnswer != null) {
                                     item(key = "agent-final-answer", contentType = "assistant") {
-                                        DshMobileMessageItem(message = finalAgentAnswer) { copied ->
-                                            clipboard.setText(AnnotatedString(copied))
-                                        }
+                                        DshMobileMessageItem(
+                                            message = finalAgentAnswer,
+                                            onCopy = { copied -> clipboard.setText(AnnotatedString(copied)) },
+                                            onShare = ::shareMessage,
+                                        )
                                     }
                                 }
                                 item(key = "tail", contentType = "spacer") { Spacer(Modifier.height(5.dp)) }
