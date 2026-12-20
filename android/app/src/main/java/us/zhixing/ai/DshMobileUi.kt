@@ -202,11 +202,11 @@ internal fun DshMobileConversationDrawer(
                 Text(if (creating) "正在新建…" else "新建对话", style = MaterialTheme.typography.labelLarge)
             }
 
-            if (conversations.size > 3) {
+            if (conversations.isNotEmpty()) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("搜索对话") },
+                    placeholder = { Text("搜索会话标题和消息内容") },
                     leadingIcon = {
                         Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                     },
