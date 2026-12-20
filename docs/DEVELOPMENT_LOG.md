@@ -739,3 +739,19 @@
 - CI 已知结果：Server Tests #50594868542 success；Android Server App CI #50594868570 success；Android Client CI #50594754584 success。更晚的 loopback 403 / 版本号提交正在重跑，最终状态需以最新 SHA 运行记录为准。
 - 版本候选：客户端 0.5.9 / versionCode 14；服务端 0.4.3 / versionCode 7。
 - 真机验收：待完成构建、安装和用户确认；不能用 CI 代替手机体验验证。
+
+
+### S-013 — SearchMob 本机搜索桥接与候选构建验收
+
+- 日期：2026-12-20
+- 分支：`feat/local-date-context-admin-v2`。
+- 目标：在已完成的本地日期工具、Token / 上下文面板和服务端管理后台之上，交付可被知行 Agent 显式调用的手机本地网页搜索。
+- 修改文件：`server/app/local_search.py`、`server/app/main.py`、`server/tests/test_api.py`、服务端 Android Manifest / MainActivity，以及 README、状态、路线图和交接文档。
+- 实现：知行服务端通过 `127.0.0.1:8787` 调用独立 SearchMob 伴侣应用的 `/healthz` 和 `/api/search?q=`；对明确的“本地搜索 / 本机搜索”前缀触发；结果限制数量、长度、URL scheme / userinfo 并去重。
+- 执行边界：本地搜索失败时返回清晰错误，不回退到 DeepSeek 云端；普通 Agent 请求仍保留原 DeepSeek 托管搜索 / 读取路径。SearchMob 不随知行 APK 分发，需用户单独安装并启动；上游版本 v26.11.02，AGPL-3.0。当前无本地 web_fetch、通用 Tool Registry 或模型自主编排。
+- 同步修正：Android 管理台可检测 SearchMob，并打开已安装的 `org.searchmob` 或上游发布页。服务端本机管理 API 仍 loopback-only。
+- 验证：Server Tests #50596380199 success（48 passed）；Android Client CI #50595148318 success；Android Server App CI #50596476614 success；RustXNG v0.41.0 Android ARM64 NDK probe #50595466811 success，产物为 Android aarch64 ELF，37,757,792 bytes。RustXNG 只是编译探针，未打入 APK / 未用于本地搜索运行时。
+- APK Artifacts：客户端 ID 17353601546，ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`；服务端 ID 17354086246，ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`。链接见 README / 交接单。
+- 真机验收：未完成。CI 中 SearchMob 使用 MockTransport，仍需目标手机安装三项 APK / 应用后验证真实查询与服务运行。
+- 遗留问题：本地 web_fetch、通用 Tool Registry、模型自动编排、SearchMob 不可用提示的体验细化，以及真机搜索验收。
+- 下一步：创建 PR；PR checks 全部通过后合并 main，再进行目标手机验收。
