@@ -356,6 +356,12 @@ internal fun DshWorkspaceScreen(
     LaunchedEffect(pendingSearchMessageId, messages, messagesLoading, visibleMessages, finalAgentAnswer, agentSteps) {
         val targetId = pendingSearchMessageId ?: return@LaunchedEffect
         if (messagesLoading) return@LaunchedEffect
+        val storedIndex = messages.indexOfFirst { it.id == targetId }
+        if (storedIndex < 0) {
+            pendingSearchMessageId = null
+            pageError = "搜索结果对应的消息已不存在。"
+            return@LaunchedEffect
+        }
         val visibleIndex = visibleMessages.indexOfFirst { it.id == targetId }
         val targetIndex = when {
             visibleIndex >= 0 -> visibleIndex
@@ -427,7 +433,18 @@ internal fun DshWorkspaceScreen(
             return
         }
         pendingSearchMessageId = result.messageId
-        chooseConversation(conversation)
+        if (selectedId == conversation.id) {
+            scope.launch { drawerState.close() }
+        } else {
+            messagesLoading = true
+            messages = emptyList()
+            selectedId = conversation.id
+            draft = ""
+            agentSteps = emptyList()
+            agentElapsedSeconds = 0
+            pageError = null
+            scope.launch { drawerState.close() }
+        }
     }
 
     fun shareMessage(content: String) {
