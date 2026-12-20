@@ -5,6 +5,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -24,6 +26,15 @@ data class Conversation(
     val title: String,
     val createdAt: String,
     val updatedAt: String
+)
+
+data class MessageSearchResult(
+    val messageId: String,
+    val conversationId: String,
+    val conversationTitle: String,
+    val role: String,
+    val snippet: String,
+    val createdAt: String,
 )
 
 data class TokenUsage(
@@ -333,6 +344,39 @@ object ServerApi {
         ).optJSONArray("items") ?: JSONArray()
         return (0 until items.length()).map { index ->
             items.getJSONObject(index).toConversation()
+        }
+    }
+
+    fun searchMessages(
+        baseUrl: String,
+        token: String,
+        query: String,
+        limit: Int = 50,
+    ): List<MessageSearchResult> {
+        val cleaned = query.trim()
+        require(cleaned.length >= 2) { "搜索词至少需要 2 个字符" }
+        val encoded = URLEncoder.encode(cleaned, StandardCharsets.UTF_8.name())
+        val items = JSONObject(
+            request(
+                baseUrl,
+                "/api/v1/search/messages?q=$encoded&limit=${limit.coerceIn(1, 50)}",
+                "GET",
+                token,
+            )
+        ).optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            val messageId = item.optString("message_id").trim()
+            val conversationId = item.optString("conversation_id").trim()
+            if (messageId.isBlank() || conversationId.isBlank()) return@mapNotNull null
+            MessageSearchResult(
+                messageId = messageId,
+                conversationId = conversationId,
+                conversationTitle = item.optString("conversation_title").ifBlank { "新对话" },
+                role = item.optString("role"),
+                snippet = item.optString("snippet"),
+                createdAt = item.optString("created_at"),
+            )
         }
     }
 

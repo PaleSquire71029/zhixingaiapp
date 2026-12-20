@@ -68,6 +68,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,6 +100,7 @@ import us.zhixing.ai.ui.markdown.MarkdownText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 
 /*
  * Hybrid chat UI adapters:
@@ -118,6 +120,11 @@ internal fun DshMobileConversationDrawer(
     loading: Boolean,
     creating: Boolean,
     sending: Boolean,
+    searchResults: List<MessageSearchResult>,
+    searchingMessages: Boolean,
+    searchError: String?,
+    onSearchMessages: (String) -> Unit,
+    onOpenSearchResult: (MessageSearchResult) -> Unit,
     onCreate: () -> Unit,
     onRefresh: () -> Unit,
     onSelect: (Conversation) -> Unit,
@@ -127,10 +134,18 @@ internal fun DshMobileConversationDrawer(
     val scheme = MaterialTheme.colorScheme
     var query by remember { mutableStateOf("") }
     var deleteMenuId by remember { mutableStateOf<String?>(null) }
+    val cleanedQuery = query.trim()
     val visible = remember(conversations, query) {
-        val needle = query.trim()
-        if (needle.isBlank()) conversations
-        else conversations.filter { it.title.contains(needle, ignoreCase = true) }
+        if (cleanedQuery.isBlank()) conversations
+        else conversations.filter { it.title.contains(cleanedQuery, ignoreCase = true) }
+    }
+    LaunchedEffect(cleanedQuery) {
+        if (cleanedQuery.length < 2) {
+            onSearchMessages("")
+        } else {
+            delay(320)
+            onSearchMessages(cleanedQuery)
+        }
     }
 
     ModalDrawerSheet(
@@ -187,11 +202,11 @@ internal fun DshMobileConversationDrawer(
                 Text(if (creating) "正在新建…" else "新建对话", style = MaterialTheme.typography.labelLarge)
             }
 
-            if (conversations.size > 3) {
+            if (conversations.isNotEmpty()) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("搜索对话") },
+                    placeholder = { Text("搜索会话标题和消息内容") },
                     leadingIcon = {
                         Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                     },
@@ -202,7 +217,7 @@ internal fun DshMobileConversationDrawer(
                 )
             }
 
-            if (visible.isEmpty()) {
+            if (visible.isEmpty() && searchResults.isEmpty() && !searchingMessages && searchError.isNullOrBlank()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -238,7 +253,101 @@ internal fun DshMobileConversationDrawer(
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    items(items = visible, key = { it.id }) { conversation ->
+                    if (cleanedQuery.length >= 2) {
+                        item(key = "message-search-heading") {
+                            Text(
+                                text = "消息匹配",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp),
+                            )
+                        }
+                        if (searchingMessages) {
+                            item(key = "message-search-loading") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("正在搜索消息…", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                        if (!searchError.isNullOrBlank()) {
+                            item(key = "message-search-error") {
+                                Text(
+                                    text = searchError,
+                                    color = scheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                        items(items = searchResults, key = { "hit:${it.messageId}" }) { hit ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !sending) { onOpenSearchResult(hit) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = scheme.surface,
+                            ) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = hit.conversationTitle,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = if (hit.role.equals("user", true)) "你" else "知行 AI",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = scheme.primary,
+                                        )
+                                    }
+                                    Text(
+                                        text = hit.snippet,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = scheme.onSurfaceVariant,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                    Text(
+                                        text = dshMobileRelativeTime(hit.createdAt),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = scheme.outline,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                        if (visible.isNotEmpty()) {
+                            item(key = "title-search-heading") {
+                                Text(
+                                    text = "会话标题",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 4.dp),
+                                )
+                            }
+                        } else if (searchResults.isEmpty() && !searchingMessages && searchError.isNullOrBlank()) {
+                            item(key = "message-search-empty") {
+                                Text(
+                                    text = "没有找到匹配的消息或会话标题",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                )
+                            }
+                        }
+                    }
+                    items(items = visible, key = { "conversation:${it.id}" }) { conversation ->
                         NavigationDrawerItem(
                             selected = conversation.id == selectedId,
                             onClick = { if (!sending) onSelect(conversation) },
@@ -969,6 +1078,7 @@ internal fun DshMobileMessageItem(
     message: ChatMessage,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    isSearchHighlight: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     if (message.role.equals("user", ignoreCase = true)) {
@@ -983,7 +1093,15 @@ internal fun DshMobileMessageItem(
                     Box(
                         modifier = Modifier
                             .widthIn(max = bubbleMaxWidth)
-                            .background(SimpleChatPalette.UserBubble, SimpleChatBubbleOut)
+                            .background(
+                                if (isSearchHighlight) scheme.secondaryContainer else SimpleChatPalette.UserBubble,
+                                SimpleChatBubbleOut,
+                            )
+                            .border(
+                                width = if (isSearchHighlight) 1.dp else 0.dp,
+                                color = if (isSearchHighlight) scheme.primary.copy(alpha = 0.65f) else Color.Transparent,
+                                shape = SimpleChatBubbleOut,
+                            )
                             .clickable { actionsVisible = !actionsVisible }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
@@ -1032,7 +1150,15 @@ internal fun DshMobileMessageItem(
         }
     } else {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (isSearchHighlight) {
+                Modifier
+                    .fillMaxWidth()
+                    .background(scheme.secondaryContainer.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .border(1.dp, scheme.primary.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                    .padding(10.dp)
+            } else {
+                Modifier.fillMaxWidth()
+            },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (message.reasoning.isNotBlank()) {

@@ -514,3 +514,16 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Artifact ID 17356433000；ZIP SHA-256 `db589299a8b8bbc5e10b329570cae17faca6a3e00b30e8b8dbb098f7bb9560d9`。
 - [ ] 真机分享 / 复制 / 长代码块展开验收。
 - [ ] S-016 剩余：会话全文搜索与定位、宽屏双栏、超长普通 Markdown 分段阅读。
+
+
+## S-016 第二批 — 会话全文搜索与命中定位（开发分支，CI 待验证）
+
+- [x] 新增设备认证 `GET /api/v1/search/messages`，query 2–120 字，limit 1–50。
+- [x] SQLite 查询以配对用户 `user_id` 限定会话，不返回 reasoning_content、用量或配置字段；结果只返回短 snippet。
+- [x] 侧栏搜索会话标题（本地）和所有消息正文（服务端 320ms 防抖）；小于 2 字不发请求。
+- [x] 搜索结果显示会话标题、角色、时间与命中片段；点击后打开会话、定位并高亮消息。
+- [x] 搜索跳转期间抑制自动滚到底部，避免定位被常规跟随行为覆盖。
+- [x] 新增 Store / API / Android ServerApi 搜索测试。
+- [ ] Server Tests / Android Client CI / PR checks。
+- [ ] 真机验收：跨会话搜索、快速输入取消旧请求、点击跳转、历史加载与目标定位。
+- [ ] S-016 剩余：宽屏双栏、超长普通 Markdown 分段阅读。

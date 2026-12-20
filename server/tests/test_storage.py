@@ -125,3 +125,35 @@ def test_service_prompt_settings_survive_store_restart(tmp_path):
     second = Store(database)
     assert second.get_setting("chat_additional_prompt") == "回答先给结论"
     assert second.get_setting("agent_additional_prompt") == "优先简洁"
+
+
+def test_search_messages_is_user_scoped_and_matches_literal_wildcards(tmp_path):
+    store = Store(tmp_path / "search.sqlite3")
+    store.create_device("user-1", "device-1", "digest-1", "phone")
+    store.create_device("user-2", "device-2", "digest-2", "tablet")
+
+    first = store.create_conversation("user-1", "数学讨论")
+    second = store.create_conversation("user-2", "私人对话")
+    store.create_user_message(
+        "user-1", first["id"], "我认为 100% 的结果需要精确匹配。"
+    )
+    store.create_assistant_message(
+        "user-1", first["id"], "这里是包含搜索关键词的助手回答。"
+    )
+    store.create_user_message(
+        "user-2", second["id"], "user-1 的数据库中不应出现这段秘密内容。"
+    )
+
+    results = store.search_messages("user-1", "搜索关键词")
+    assert len(results) == 1
+    assert results[0]["conversation_id"] == first["id"]
+    assert results[0]["conversation_title"] == "数学讨论"
+    assert results[0]["role"] == "assistant"
+    assert "搜索关键词" in results[0]["snippet"]
+    assert "reasoning_content" not in results[0]
+
+    wildcard = store.search_messages("user-1", "%")
+    assert len(wildcard) == 1
+    assert "100%" in wildcard[0]["snippet"]
+    assert store.search_messages("user-1", "秘密内容") == []
+    assert store.search_messages("user-1", "  ") == []

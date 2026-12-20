@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -173,6 +174,14 @@ internal fun DshWorkspaceScreen(
     var pageError by remember { mutableStateOf<String?>(null) }
     var unauthorized by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
+    var messageSearchResults by remember { mutableStateOf<List<MessageSearchResult>>(emptyList()) }
+    var messageSearchLoading by remember { mutableStateOf(false) }
+    var messageSearchError by remember { mutableStateOf<String?>(null) }
+    var messageSearchJob by remember { mutableStateOf<Job?>(null) }
+    var activeMessageSearchQuery by remember { mutableStateOf("") }
+    var pendingSearchMessageId by remember { mutableStateOf<String?>(null) }
+    var searchNavigationPending by remember { mutableStateOf(false) }
+    var highlightedSearchMessageId by remember { mutableStateOf<String?>(null) }
     var showOverflow by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
 
@@ -301,17 +310,17 @@ internal fun DshWorkspaceScreen(
         }
     }
 
-    LaunchedEffect(atBottom) {
-        if (atBottom) followOutput = true
+    LaunchedEffect(atBottom, searchNavigationPending) {
+        if (atBottom && !searchNavigationPending) followOutput = true
     }
 
     LaunchedEffect(selectedId) {
-        followOutput = true
+        if (!searchNavigationPending) followOutput = true
         listState.scrollToItem(0)
     }
 
-    LaunchedEffect(messagesLoading, selectedId) {
-        if (!messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
+    LaunchedEffect(messagesLoading, selectedId, searchNavigationPending) {
+        if (!searchNavigationPending && !messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
             // Wait for the newly selected conversation to be measured, then position once.
             withFrameNanos { }
             // Initial history positioning is immediate. Animated scrolling is reserved for
@@ -345,6 +354,41 @@ internal fun DshWorkspaceScreen(
         }
     }
 
+    LaunchedEffect(pendingSearchMessageId, messages, messagesLoading, visibleMessages, finalAgentAnswer, agentSteps) {
+        val targetId = pendingSearchMessageId ?: return@LaunchedEffect
+        if (messagesLoading) return@LaunchedEffect
+        val storedIndex = messages.indexOfFirst { it.id == targetId }
+        if (storedIndex < 0) {
+            pendingSearchMessageId = null
+            pageError = "搜索结果对应的消息已不存在。"
+            return@LaunchedEffect
+        }
+        val visibleIndex = visibleMessages.indexOfFirst { it.id == targetId }
+        val targetIndex = when {
+            visibleIndex >= 0 -> visibleIndex
+            finalAgentAnswer?.id == targetId -> visibleMessages.size + if (agentSteps.isNotEmpty()) 1 else 0
+            else -> -1
+        }
+        if (targetIndex >= 0) {
+            withFrameNanos { }
+            listState.animateScrollToItem(targetIndex)
+            highlightedSearchMessageId = targetId
+            pendingSearchMessageId = null
+            searchNavigationPending = false
+            followOutput = false
+        } else {
+            pendingSearchMessageId = null
+            searchNavigationPending = false
+            pageError = "该搜索结果已不在当前会话中。"
+        }
+    }
+
+    LaunchedEffect(highlightedSearchMessageId) {
+        val id = highlightedSearchMessageId ?: return@LaunchedEffect
+        delay(2200)
+        if (highlightedSearchMessageId == id) highlightedSearchMessageId = null
+    }
+
     LaunchedEffect(messages.size, agentSteps.size) {
         if (followOutput) {
             // Wait for the inserted message / activity item to enter LazyColumn before
@@ -353,6 +397,60 @@ internal fun DshWorkspaceScreen(
             withFrameNanos { }
             val count = listState.layoutInfo.totalItemsCount
             if (count > 0) listState.scrollToItem(count - 1)
+        }
+    }
+
+    fun searchMessageHistory(query: String) {
+        val cleaned = query.trim()
+        activeMessageSearchQuery = cleaned
+        messageSearchJob?.cancel()
+        if (cleaned.length < 2) {
+            messageSearchResults = emptyList()
+            messageSearchLoading = false
+            messageSearchError = null
+            return
+        }
+        messageSearchResults = emptyList()
+        messageSearchJob = scope.launch {
+            messageSearchLoading = true
+            messageSearchError = null
+            try {
+                val results = withContext(Dispatchers.IO) {
+                    ServerApi.searchMessages(baseUrl, token, cleaned)
+                }
+                if (activeMessageSearchQuery == cleaned) messageSearchResults = results
+            } catch (error: Exception) {
+                if (activeMessageSearchQuery == cleaned) {
+                    messageSearchResults = emptyList()
+                    messageSearchError = dshFriendlyError(error)
+                }
+            } finally {
+                if (activeMessageSearchQuery == cleaned) messageSearchLoading = false
+            }
+        }
+    }
+
+    fun openSearchResult(result: MessageSearchResult) {
+        if (sending) return
+        val conversation = conversations.firstOrNull { it.id == result.conversationId }
+        if (conversation == null) {
+            pageError = "搜索结果所属会话已不存在。"
+            return
+        }
+        pendingSearchMessageId = result.messageId
+        searchNavigationPending = true
+        followOutput = false
+        if (selectedId == conversation.id) {
+            scope.launch { drawerState.close() }
+        } else {
+            messagesLoading = true
+            messages = emptyList()
+            selectedId = conversation.id
+            draft = ""
+            agentSteps = emptyList()
+            agentElapsedSeconds = 0
+            pageError = null
+            scope.launch { drawerState.close() }
         }
     }
 
@@ -540,6 +638,11 @@ internal fun DshWorkspaceScreen(
                     loading = conversationsLoading,
                     creating = creating,
                     sending = sending,
+                    searchResults = messageSearchResults,
+                    searchingMessages = messageSearchLoading,
+                    searchError = messageSearchError,
+                    onSearchMessages = ::searchMessageHistory,
+                    onOpenSearchResult = ::openSearchResult,
                     onCreate = ::createNewConversation,
                     onRefresh = { scope.launch { conversationsLoading = true; refreshList() } },
                     onSelect = ::chooseConversation,
@@ -743,6 +846,7 @@ internal fun DshWorkspaceScreen(
                                         message = message,
                                         onCopy = { copied -> clipboard.setText(AnnotatedString(copied)) },
                                         onShare = ::shareMessage,
+                                        isSearchHighlight = highlightedSearchMessageId == message.id,
                                     )
                                 }
                                 if (agentSteps.isNotEmpty()) {
@@ -769,6 +873,7 @@ internal fun DshWorkspaceScreen(
                                             message = finalAgentAnswer,
                                             onCopy = { copied -> clipboard.setText(AnnotatedString(copied)) },
                                             onShare = ::shareMessage,
+                                            isSearchHighlight = highlightedSearchMessageId == finalAgentAnswer.id,
                                         )
                                     }
                                 }
