@@ -347,6 +347,8 @@ internal fun DshWorkspaceScreen(
         if (sending) return
         selectedId = conversation.id
         draft = ""
+        agentSteps = emptyList()
+        agentElapsedSeconds = 0
         pageError = null
         scope.launch { drawerState.close() }
     }
@@ -683,7 +685,17 @@ internal fun DshWorkspaceScreen(
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
-                                items(messages, key = { it.id }) { message ->
+                                // Keep an Agent's final answer after its activity timeline.
+                                // During generation it is a streaming item after the same card.
+                                val finalAgentAnswer = if (
+                                    !sending &&
+                                    agentSteps.isNotEmpty() &&
+                                    messages.lastOrNull()?.role == "assistant"
+                                ) messages.lastOrNull() else null
+                                items(
+                                    messages.filterNot { it.id == finalAgentAnswer?.id },
+                                    key = { it.id },
+                                ) { message ->
                                     DshMobileMessageItem(message = message) { copied ->
                                         clipboard.setText(AnnotatedString(copied))
                                     }
@@ -703,6 +715,12 @@ internal fun DshWorkspaceScreen(
                                             content = streamingContent,
                                             reasoning = streamingReasoning,
                                         ) { copied ->
+                                            clipboard.setText(AnnotatedString(copied))
+                                        }
+                                    }
+                                } else if (finalAgentAnswer != null) {
+                                    item(key = "agent-final-answer") {
+                                        DshMobileMessageItem(message = finalAgentAnswer) { copied ->
                                             clipboard.setText(AnnotatedString(copied))
                                         }
                                     }
