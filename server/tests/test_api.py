@@ -218,6 +218,57 @@ def test_conversations_require_pairing_and_persist(tmp_path):
         assert messages.json()["items"] == []
 
 
+def test_message_search_requires_pairing_and_is_user_scoped(tmp_path):
+    with make_client(tmp_path) as client:
+        denied = client.get("/api/v1/search/messages", params={"q": "关键词"})
+        assert denied.status_code == 401
+
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        store = client.app.state.store
+        own = store.create_conversation("user-id-placeholder", "占位")
+        # Use the paired device's owner id rather than relying on a fixed test UUID.
+        owner = store.find_device_by_token_hash(
+            __import__("hashlib").sha256(token.encode("utf-8")).hexdigest()
+        )
+        assert owner is not None
+        store.delete_conversation(owner["user_id"], own["id"])
+
+        conversation = store.create_conversation(owner["user_id"], "全文搜索测试")
+        store.create_user_message(
+            owner["user_id"], conversation["id"], "我需要查找这段关键内容。"
+        )
+        store.create_assistant_message(
+            owner["user_id"], conversation["id"], "这是另外一条回答，包含关键内容。"
+        )
+
+        store.create_device("foreign-user", "foreign-device", "foreign-digest", "other")
+        foreign = store.create_conversation("foreign-user", "不应泄露")
+        store.create_user_message(
+            "foreign-user", foreign["id"], "关键内容属于另一个用户"
+        )
+
+        response = client.get(
+            "/api/v1/search/messages",
+            headers=headers,
+            params={"q": "关键内容"},
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["query"] == "关键内容"
+        assert len(payload["items"]) == 2
+        assert all(item["conversation_id"] == conversation["id"] for item in payload["items"])
+        assert all("关键内容" in item["snippet"] for item in payload["items"])
+        assert all("reasoning_content" not in item for item in payload["items"])
+
+        too_short = client.get(
+            "/api/v1/search/messages",
+            headers=headers,
+            params={"q": "a"},
+        )
+        assert too_short.status_code == 422
+
+
 def test_device_cannot_read_unknown_conversation(tmp_path):
     with make_client(tmp_path) as client:
         token = pair(client)
