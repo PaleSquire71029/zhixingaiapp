@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.rounded.Stop
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -202,8 +204,9 @@ internal fun DshReasoningBlock(
 
 @Composable
 internal fun DshAgentActivityCard(
-    steps: List<String>,
+    steps: List<AgentActivityStep>,
     running: Boolean,
+    elapsedSeconds: Int,
 ) {
     if (steps.isEmpty()) return
     var expanded by remember(steps.firstOrNull()) { mutableStateOf(true) }
@@ -211,16 +214,11 @@ internal fun DshAgentActivityCard(
         targetValue = if (expanded) 180f else 0f,
         label = "agentActivityArrow",
     )
-    val transition = rememberInfiniteTransition(label = "agentActivityPulse")
-    val pulse by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "agentActivityPulseAlpha",
-    )
+    val elapsedLabel = remember(elapsedSeconds) {
+        val minutes = elapsedSeconds / 60
+        val seconds = elapsedSeconds % 60
+        if (minutes > 0) "用时 \${minutes}分\${seconds}秒" else "用时 \${seconds}秒"
+    }
 
     Column(
         modifier = Modifier
@@ -240,18 +238,18 @@ internal fun DshAgentActivityCard(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp).alpha(if (running) pulse else 1f),
+                modifier = Modifier.size(19.dp),
             )
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (running) "联网 Agent 正在工作" else "联网活动记录",
+                    text = "联网活动记录",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    text = "${steps.size} 个活动步骤",
+                    text = "\${steps.size} 个活动步骤 · $elapsedLabel",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -272,22 +270,56 @@ internal fun DshAgentActivityCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 40.dp, end = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
+                    .padding(start = 40.dp, end = 14.dp, bottom = 13.dp, top = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                steps.forEachIndexed { index, step ->
+                steps.forEach { step ->
                     Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            text = if (running && index == steps.lastIndex) "◌" else "✓",
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.width(17.dp),
-                        )
-                        Text(
-                            text = step,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Box(
+                            modifier = Modifier.size(18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when {
+                                step.status == "running" && running -> CircularProgressIndicator(
+                                    modifier = Modifier.size(13.dp),
+                                    strokeWidth = 1.7.dp,
+                                )
+                                step.status == "completed" -> Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                else -> Text(
+                                    when (step.status) {
+                                        "failed" -> "!"
+                                        "cancelled" -> "–"
+                                        else -> "·"
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = step.title,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            )
+                            if (step.detail.isNotBlank()) {
+                                Text(
+                                    text = step.detail,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 3,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -319,11 +351,11 @@ internal fun DshStreamingAssistantRow(
             }
         } else {
             SelectionContainer {
-                MarkdownText(
-                    markdown = content,
+                // Stream as plain text; parse the full Markdown after completion.
+                Text(
+                    text = content,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
-                    onCopyCode = onCopy,
                 )
             }
         }
