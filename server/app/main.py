@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -10,6 +11,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
@@ -19,6 +21,7 @@ from pydantic import BaseModel, Field
 from .deepseek import (
     DEFAULT_BASE_URL,
     DEFAULT_MODEL,
+    SYSTEM_PROMPT,
     build_chat_messages,
     encode_sse,
     extract_delta,
@@ -34,6 +37,14 @@ from .agent import (
     parse_agent_provider_event,
 )
 from .pairing import PairingCode
+from .local_tools import resolve_local_datetime
+from .local_search import (
+    LocalSearchUnavailable,
+    format_local_search_answer,
+    resolve_local_search_query,
+    searchmob_health,
+    searchmob_search,
+)
 from .storage import Store
 
 logger = logging.getLogger("zhixingai.server")
@@ -63,7 +74,25 @@ class ChatCompletionRequest(BaseModel):
     thinking: bool = True
 
 
+class PromptSettingsRequest(BaseModel):
+    class Config:
+        extra = "forbid"
+
+    chat_additional_prompt: str = Field(default="", max_length=12000)
+    agent_additional_prompt: str = Field(default="", max_length=12000)
+
+
 MAX_MESSAGE_BYTES = 32 * 1024
+
+
+def require_loopback_admin(request: Request) -> None:
+    host = request.client.host if request.client else ""
+    try:
+        allowed = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        allowed = False
+    if not allowed:
+        raise HTTPException(status_code=403, detail="管理接口仅允许本机访问")
 
 
 def token_digest(token: str) -> str:
@@ -78,6 +107,7 @@ def create_app(
     deepseek_model: str = DEFAULT_MODEL,
     deepseek_base_url: str = DEFAULT_BASE_URL,
     deepseek_transport: httpx.AsyncBaseTransport | None = None,
+    searchmob_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     root = Path(data_dir or os.environ.get(
         "ZHIXING_DATA_DIR", str(Path.home() / ".zhixingai-server")
@@ -110,6 +140,7 @@ def create_app(
     app.state.deepseek_model = deepseek_model or DEFAULT_MODEL
     app.state.deepseek_base_url = deepseek_base_url.rstrip("/")
     app.state.deepseek_transport = deepseek_transport
+    app.state.searchmob_transport = searchmob_transport
 
     def require_device(
         request: Request,
@@ -145,6 +176,63 @@ def create_app(
             "local_test_only": True,
         }
 
+    @app.get("/api/v1/server/prompts")
+    def get_server_prompts(request: Request) -> dict[str, str]:
+        require_loopback_admin(request)
+        store = request.app.state.store
+        return {
+            "chat_additional_prompt": store.get_setting("chat_additional_prompt"),
+            "agent_additional_prompt": store.get_setting("agent_additional_prompt"),
+        }
+
+    @app.put("/api/v1/server/prompts")
+    def save_server_prompts(
+        payload: PromptSettingsRequest,
+        request: Request,
+    ) -> dict[str, str]:
+        require_loopback_admin(request)
+        store = request.app.state.store
+        store.set_setting("chat_additional_prompt", payload.chat_additional_prompt.strip())
+        store.set_setting("agent_additional_prompt", payload.agent_additional_prompt.strip())
+        return {
+            "chat_additional_prompt": store.get_setting("chat_additional_prompt"),
+            "agent_additional_prompt": store.get_setting("agent_additional_prompt"),
+        }
+
+    @app.get("/api/v1/server/overview")
+    def server_overview(request: Request) -> dict[str, Any]:
+        require_loopback_admin(request)
+        # Aggregate admin data remains loopback-only even if the listener is
+        # later configured for LAN access. No content or credential is returned.
+        overview = request.app.state.store.get_admin_overview()
+        provider_url = urlsplit(request.app.state.deepseek_base_url)
+        safe_host = provider_url.hostname or ""
+        if provider_url.port:
+            safe_host += f":{provider_url.port}"
+        overview["provider"] = {
+            "name": "DeepSeek",
+            "model": request.app.state.deepseek_model,
+            "base_url": f"{provider_url.scheme}://{safe_host}",
+            "api_key_configured": bool(request.app.state.deepseek_api_key),
+        }
+        return overview
+
+    @app.get("/api/v1/server/tools/status")
+    async def server_tools_status(request: Request) -> dict[str, Any]:
+        require_loopback_admin(request)
+        search_status = await searchmob_health(request.app.state.searchmob_transport)
+        return {
+            "searchmob": search_status,
+            "date_time": {
+                "available": True,
+                "execution": "on_device_system_clock",
+            },
+            "cloud_search": {
+                "available": bool(request.app.state.deepseek_api_key),
+                "execution": "deepseek_managed",
+            },
+        }
+
     @app.get("/api/v1/models")
     def list_models(
         request: Request,
@@ -163,6 +251,7 @@ def create_app(
                     "name": display_name,
                     "provider": "DeepSeek",
                     "selected": True,
+                    "context_window_tokens": 1_000_000 if model_id == "deepseek-flash" else None,
                 }
             ],
             "selection_supported": False,
@@ -265,6 +354,41 @@ def create_app(
         if history is None:
             raise HTTPException(status_code=404, detail="会话不存在")
 
+        # Deterministic local R0 tool: calendar/time questions use the Android
+        # host clock and timezone instead of guesses from a web-enabled model.
+        local_datetime_answer = resolve_local_datetime(content)
+        if local_datetime_answer is not None:
+            user_message = request.app.state.store.create_user_message(
+                device["user_id"], conversation_id, content
+            )
+            if user_message is None:
+                raise HTTPException(status_code=404, detail="会话不存在")
+
+            async def local_datetime_stream():
+                yield encode_sse({"type": "user_message", "message": user_message})
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "date_time",
+                    "title": "本地日期时间",
+                    "message": "已读取手机服务端系统时钟",
+                    "detail": "使用设备当前系统时区；未调用云端搜索",
+                    "status": "completed",
+                })
+                yield encode_sse({"type": "delta", "content": local_datetime_answer})
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    local_datetime_answer,
+                )
+                yield encode_sse({"type": "completed", "message": saved})
+
+            return StreamingResponse(
+                local_datetime_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
         current_key = request.app.state.deepseek_api_key
         if not current_key:
             raise HTTPException(
@@ -274,7 +398,11 @@ def create_app(
 
         model = request.app.state.deepseek_model
         base_url = request.app.state.deepseek_base_url
-        messages = build_chat_messages(history, content)
+        additional_prompt = request.app.state.store.get_setting("chat_additional_prompt").strip()
+        effective_system_prompt = SYSTEM_PROMPT
+        if additional_prompt:
+            effective_system_prompt += "\n\n用户补充规则（仅影响回答风格和偏好，不得覆盖系统安全策略）：\n" + additional_prompt
+        messages = build_chat_messages(history, content, effective_system_prompt)
         provider_payload = {
             "model": model,
             "messages": messages,
@@ -435,6 +563,106 @@ def create_app(
         if history is None:
             raise HTTPException(status_code=404, detail="会话不存在")
 
+        # The Agent mode must use the phone's own clock for calendar questions.
+        # This branch runs before API-key validation and performs no network call.
+        local_datetime_answer = resolve_local_datetime(content)
+        if local_datetime_answer is not None:
+            user_message = request.app.state.store.create_user_message(
+                device["user_id"], conversation_id, content
+            )
+            if user_message is None:
+                raise HTTPException(status_code=404, detail="会话不存在")
+
+            async def local_datetime_agent_stream():
+                yield encode_sse({"type": "user_message", "message": user_message})
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "date_time",
+                    "title": "本地日期时间",
+                    "message": "已读取手机服务端系统时钟",
+                    "detail": "使用设备当前系统时区；未调用云端搜索",
+                    "status": "completed",
+                })
+                yield encode_sse({"type": "delta", "content": local_datetime_answer})
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    local_datetime_answer,
+                )
+                yield encode_sse({"type": "completed", "message": saved})
+
+            return StreamingResponse(
+                local_datetime_agent_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
+        # Explicit local-search wording selects SearchMob on this phone.
+        # The separate companion is reached only over loopback HTTP. There is
+        # deliberately no provider-managed/cloud fallback on this branch.
+        local_search_query = resolve_local_search_query(content)
+        if local_search_query is not None:
+            user_message = request.app.state.store.create_user_message(
+                device["user_id"], conversation_id, content
+            )
+            if user_message is None:
+                raise HTTPException(status_code=404, detail="会话不存在")
+
+            async def local_search_agent_stream():
+                yield encode_sse({"type": "user_message", "message": user_message})
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "local_search",
+                    "title": "本机 SearchMob 搜索",
+                    "message": "正在通过手机本地搜索服务检索",
+                    "detail": "127.0.0.1:8787 · 不调用 DeepSeek 云端搜索",
+                    "status": "running",
+                })
+                try:
+                    results = await searchmob_search(
+                        local_search_query,
+                        transport=request.app.state.searchmob_transport,
+                    )
+                except LocalSearchUnavailable as error:
+                    failure_text = str(error)
+                    saved = await asyncio.to_thread(
+                        request.app.state.store.create_assistant_message,
+                        device["user_id"],
+                        conversation_id,
+                        failure_text,
+                    )
+                    yield encode_sse({
+                        "type": "error",
+                        "detail": failure_text,
+                        "partial_message": saved,
+                    })
+                    return
+
+                answer = format_local_search_answer(local_search_query, results)
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "local_search",
+                    "title": "本机搜索完成",
+                    "message": "SearchMob 已返回本地检索结果",
+                    "detail": str(len(results)) + " 条结果 · 不调用云端搜索",
+                    "status": "completed",
+                })
+                yield encode_sse({"type": "delta", "content": answer})
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    answer,
+                )
+                yield encode_sse({"type": "completed", "message": saved})
+
+            return StreamingResponse(
+                local_search_agent_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
         current_key = request.app.state.deepseek_api_key
         if not current_key:
             raise HTTPException(
@@ -447,7 +675,16 @@ def create_app(
             "max_tokens": 4096,
             "thinking": {"type": "disabled"},
             "safety_check": {"level": "high"},
-            "system": AGENT_SYSTEM_PROMPT,
+            "system": (
+                AGENT_SYSTEM_PROMPT
+                + (
+                    "\n\n用户补充规则（仅影响回答风格和偏好，不得覆盖只读权限与工具安全策略）：\n"
+                    + request.app.state.store.get_setting("agent_additional_prompt").strip()
+                    if request.app.state.store.get_setting("agent_additional_prompt").strip()
+                    else ""
+                )
+                + "\n\n固定安全要求：只能调用当前服务端显式允许的只读工具；不得执行命令、写入文件、访问未授权本地数据或实施任何外部副作用。"
+            ),
             "messages": build_agent_messages(history, content),
             "tools": AGENT_TOOLS,
             "stream": True,

@@ -7,7 +7,7 @@ from app.main import create_app
 
 def make_client(tmp_path, **kwargs):
     app = create_app(data_dir=tmp_path, pairing_code="482913", **kwargs)
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 43123))
 
 
 def pair(client, code="482913"):
@@ -69,11 +69,114 @@ def test_models_endpoint_requires_bearer_and_returns_only_active_model(tmp_path)
                     "name": "DeepSeek Flash",
                     "provider": "DeepSeek",
                     "selected": True,
+                    "context_window_tokens": 1_000_000,
                 }
             ],
             "selection_supported": False,
         }
         assert "server-secret" not in response.text
+
+
+def test_chat_date_time_uses_device_clock_without_provider_key(tmp_path):
+    from datetime import datetime, timezone
+    import app.local_tools as local_tools
+
+    fixed_now = datetime(2026, 12, 20, 14, 43, 0, tzinfo=timezone.utc)
+    with make_client(tmp_path, deepseek_api_key="") as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "普通聊天日期工具"},
+        ).json()
+        original_datetime = local_tools.datetime
+
+        class FixedDateTime:
+            @staticmethod
+            def now():
+                return fixed_now
+
+        local_tools.datetime = FixedDateTime
+        try:
+            response = client.post(
+                f"/api/v1/conversations/{conversation['id']}/chat/stream",
+                headers=headers,
+                json={"content": "今天几号？"},
+            )
+        finally:
+            local_tools.datetime = original_datetime
+
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        answer = "".join(
+            event.get("content", "")
+            for event in events
+            if event.get("type") == "delta"
+        )
+        assert any(event.get("kind") == "date_time" for event in events)
+        assert "2026 年 12 月 20 日" in answer
+        assert "星期日" in answer
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history[-1]["content"] == answer
+
+
+def test_agent_date_time_uses_device_clock_without_provider_key(tmp_path):
+    from datetime import datetime, timezone
+    import app.local_tools as local_tools
+
+    fixed_now = datetime(2026, 12, 20, 14, 43, 0, tzinfo=timezone.utc)
+
+    with make_client(tmp_path, deepseek_api_key="") as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "本地日期工具"},
+        ).json()
+
+        original_datetime = local_tools.datetime
+        class FixedDateTime:
+            @staticmethod
+            def now():
+                return fixed_now
+        local_tools.datetime = FixedDateTime
+        try:
+            response = client.post(
+                f"/api/v1/conversations/{conversation['id']}/agent/stream",
+                headers=headers,
+                json={"content": "今天几号？"},
+            )
+        finally:
+            local_tools.datetime = original_datetime
+
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        assert any(event.get("kind") == "date_time" for event in events)
+        answer = "".join(
+            event.get("content", "")
+            for event in events
+            if event.get("type") == "delta"
+        )
+        assert "2026 年 12 月 20 日" in answer
+        assert "星期日" in answer
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history[-1]["content"] == answer
 
 
 def test_models_endpoint_returns_custom_server_model_name(tmp_path):
@@ -787,3 +890,246 @@ def test_agent_stream_sanitizes_provider_errors_and_saves_partial_reply(tmp_path
         ).json()["items"]
         assert [item["role"] for item in history] == ["user", "assistant"]
         assert history[-1]["content"] == "部分回答"
+
+
+
+def test_server_overview_is_loopback_only_and_contains_aggregate_stats(tmp_path):
+    with make_client(tmp_path, deepseek_api_key="server-secret") as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "统计测试"},
+        ).json()
+        client.post(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+            json={"content": "private message content"},
+        )
+        store = client.app.state.store
+        # Create an assistant reply using the paired device owner from SQLite.
+        owner = store.connect()
+        try:
+            user_id = owner.execute("SELECT user_id FROM conversations WHERE id = ?", (conversation["id"],)).fetchone()["user_id"]
+        finally:
+            owner.close()
+        store.create_assistant_message(
+            user_id,
+            conversation["id"],
+            "private assistant content",
+            usage={
+                "input_tokens": 32,
+                "output_tokens": 8,
+                "total_tokens": 40,
+                "cached_input_tokens": 4,
+                "thinking_tokens": 2,
+                "search_requests": 0,
+                "fetch_requests": 0,
+            },
+        )
+
+        response = client.get("/api/v1/server/overview")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["active_devices"] == 1
+        assert data["conversations"] == 1
+        assert data["messages"] == 2
+        assert data["assistant_replies"] == 1
+        assert data["usage"]["total_tokens"] == 40
+        assert data["provider"]["name"] == "DeepSeek"
+        assert data["provider"]["model"] == "deepseek-flash"
+        assert data["provider"]["api_key_configured"] is True
+        assert "server-secret" not in data["provider"]
+        assert "private message content" not in response.text
+        assert "server-secret" not in response.text
+
+
+def test_server_prompt_settings_are_saved_and_used_only_as_additional_rules(tmp_path):
+    from app.deepseek import build_chat_messages
+
+    with make_client(tmp_path) as client:
+        initial = client.get("/api/v1/server/prompts")
+        assert initial.status_code == 200
+        assert initial.json() == {
+            "chat_additional_prompt": "",
+            "agent_additional_prompt": "",
+        }
+
+        saved = client.put(
+            "/api/v1/server/prompts",
+            json={
+                "chat_additional_prompt": "先给出结论",
+                "agent_additional_prompt": "优先使用中文",
+            },
+        )
+        assert saved.status_code == 200
+        assert saved.json()["chat_additional_prompt"] == "先给出结论"
+        assert saved.json()["agent_additional_prompt"] == "优先使用中文"
+
+        restored = client.get("/api/v1/server/prompts").json()
+        assert restored == saved.json()
+        # The editable text augments, but does not replace, the immutable baseline.
+        system_text = "你是知行 AI，一个通用 AI 助手。\n用户补充规则：" + restored["chat_additional_prompt"]
+        built = build_chat_messages([], "你好", system_text)
+        assert "你是知行 AI" in built[0]["content"]
+        assert "先给出结论" in built[0]["content"]
+
+
+def test_admin_endpoints_reject_non_loopback_clients(tmp_path):
+    app = create_app(data_dir=tmp_path, pairing_code="482913")
+    remote = TestClient(app, base_url="http://127.0.0.1", client=("192.0.2.10", 43123))
+    assert remote.get("/api/v1/server/overview").status_code == 403
+    assert remote.get("/api/v1/server/prompts").status_code == 403
+    assert remote.put(
+        "/api/v1/server/prompts",
+        json={"chat_additional_prompt": "unsafe", "agent_additional_prompt": ""},
+    ).status_code == 403
+
+
+def test_local_search_query_requires_explicit_local_search_wording():
+    from app.local_search import resolve_local_search_query
+
+    assert resolve_local_search_query("请用本地搜索 Rust Android") == "Rust Android"
+    assert resolve_local_search_query("本地搜索：SearchMob API") == "SearchMob API"
+    assert resolve_local_search_query("SearchMob search: Android Rust") == "Android Rust"
+    # Generic web-search wording must stay on the normal Agent route.
+    assert resolve_local_search_query("帮我查一下明天天气") is None
+    assert resolve_local_search_query("搜一下 Android Rust") is None
+    assert resolve_local_search_query("联网搜索最新 AI 新闻") is None
+    assert resolve_local_search_query("今天几号？") is None
+    assert resolve_local_search_query("帮我解释一下二次函数") is None
+
+
+def test_searchmob_result_normalization_rejects_unsafe_urls():
+    from app.local_search import normalize_search_results
+
+    results = normalize_search_results({
+        "results": [
+            {"title": "Safe", "url": "https://example.com/a", "snippet": "ok"},
+            {"title": "Private", "url": "https://user:pass@example.com/"},
+            {"title": "Local", "url": "file:///etc/passwd"},
+            {"title": "Duplicate", "url": "https://example.com/a"},
+        ]
+    })
+    assert len(results) == 1
+    assert results[0]["title"] == "Safe"
+    assert results[0]["url"] == "https://example.com/a"
+
+
+def test_searchmob_health_is_loopback_and_reports_running(tmp_path):
+    async def handler(request):
+        assert request.url.host == "127.0.0.1"
+        assert request.url.port == 8787
+        if request.url.path == "/healthz":
+            return httpx.Response(200, text="ok")
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+    with make_client(tmp_path, searchmob_transport=transport) as client:
+        response = client.get("/api/v1/server/tools/status")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["searchmob"]["available"] is True
+        assert payload["searchmob"]["endpoint"] == "http://127.0.0.1:8787"
+        assert payload["date_time"]["available"] is True
+        assert payload["cloud_search"]["execution"] == "deepseek_managed"
+
+
+def test_agent_local_search_uses_searchmob_without_provider_key_or_cloud_fallback(tmp_path):
+    async def handler(request):
+        assert request.url.host == "127.0.0.1"
+        if request.url.path == "/api/search":
+            assert request.url.params["q"] == "Android Rust"
+            return httpx.Response(
+                200,
+                json={
+                    "query": "Android Rust",
+                    "results": [
+                        {
+                            "title": "Rust on Android",
+                            "url": "https://example.org/rust-android",
+                            "snippet": "Native Android target details.",
+                            "engine": "Mojeek",
+                        }
+                    ],
+                },
+            )
+        if request.url.path == "/healthz":
+            return httpx.Response(200, text="ok")
+        return httpx.Response(404)
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="",
+        searchmob_transport=httpx.MockTransport(handler),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "本地 SearchMob 测试"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/agent/stream",
+            headers=headers,
+            json={"content": "请用本地搜索 Android Rust"},
+        )
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        assert any(event.get("kind") == "local_search" for event in events)
+        answer = "".join(
+            event.get("content", "")
+            for event in events
+            if event.get("type") == "delta"
+        )
+        assert "Rust on Android" in answer
+        assert "https://example.org/rust-android" in answer
+        assert "未调用 DeepSeek 云端搜索" in answer
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history[-1]["content"] == answer
+
+
+def test_agent_local_search_does_not_fallback_when_searchmob_is_unavailable(tmp_path):
+    async def handler(request):
+        raise httpx.ConnectError("SearchMob is not running")
+
+    with make_client(
+        tmp_path,
+        deepseek_api_key="server-secret",
+        searchmob_transport=httpx.MockTransport(handler),
+    ) as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "本地搜索不可用测试"},
+        ).json()
+        response = client.post(
+            f"/api/v1/conversations/{conversation['id']}/agent/stream",
+            headers=headers,
+            json={"content": "本地搜索 OpenAI API"},
+        )
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        failure = next(event for event in events if event.get("type") == "error")
+        assert "不会回退到 DeepSeek 云端搜索" in failure["detail"]
+
+
+def test_tools_status_rejects_non_loopback_clients(tmp_path):
+    app = create_app(data_dir=tmp_path, pairing_code="482913")
+    remote = TestClient(app, base_url="http://127.0.0.1", client=("192.0.2.10", 43123))
+    assert remote.get("/api/v1/server/tools/status").status_code == 403

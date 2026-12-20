@@ -662,6 +662,11 @@ internal fun DshWorkspaceScreen(
                                     .onFailure { pageError = "当前设备没有可用的语音输入服务。" }
                             },
                         )
+                        DshUsageContextPanel(
+                            messages = messages,
+                            draft = draft,
+                            contextWindowTokens = serverModels.firstOrNull { it.selected }?.contextWindowTokens,
+                        )
                     }
                 },
                 containerColor = MaterialTheme.colorScheme.surface,

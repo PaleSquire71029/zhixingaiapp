@@ -1,6 +1,6 @@
 # 本地 Agent 工具清单与执行规范
 
-> 状态：规划中。S-010 仍是 provider-managed 搜索；本文件描述目标工具系统，不表示其中任一工具已经交付。
+> 状态更新（2026-12-20）：date_time R0 本地工具和通过独立 SearchMob 伴侣应用执行的基础 web_search 已在候选分支实现；本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。本文件其余工具表仍是计划。
 
 ## 1. 目标
 
@@ -13,7 +13,7 @@
 | web_search | 按查询词、语言和时间范围检索公开网页 | 手机服务端本地搜索引擎 | R1 | P0 |
 | web_fetch | 读取公开网页并提取正文 / 元信息 | 手机服务端 | R1 | P0 |
 | calculator | 基础算术 / 常见科学表达式求值 | 本地确定性解析器 | R0 | P0 |
-| date_time | 本地日期 / 时间、时区查询、日期差和日期加减 | Android / Python 标准库 | R0 | P0 |
+| date_time | 本地日期 / 时间、时区查询、日期差和日期加减 | Android / Python 标准库 | R0 | P0（已实现基础日期 / 时间查询） |
 | unit_convert | 长度、质量、温度、面积、体积、速度、数据单位等换算 | 本地确定性映射 | R0 | P0 |
 | file_read | 读取用户从系统文件选择器主动选择的文件 | Android 文件选择器 + 服务端私有缓存 | R2 | P0 |
 | file_search | 在当前用户已授权的文件集合中查找文本 | 服务端受限文件集合 | R2 | P0 |
@@ -130,3 +130,31 @@
 ## 11. 验收原则
 
 每种工具分别测试正常输入、边界输入、恶意参数、超时、取消、权限拒绝和过大结果。工具调用不能污染普通聊天；S-010 路径在本地 Agent 通过验收前保持可用。工具规划和代码交付需分开标注。
+
+## 12. 已实现工具状态（2026-12-20）
+
+| 工具 | 当前执行位置 | 状态 |
+|---|---|---|
+| date_time | Android 服务端 Python 标准库读取本地系统时钟 / 时区 | 已实现基础今天 / 相对日期 / 星期 / 当前时间查询；普通聊天和 Agent 都可使用 |
+| deepseek_web_search | DeepSeek 托管 | 现有云端路径，非本地 |
+| deepseek_read_url | DeepSeek 托管 | 现有云端路径，非本地 |
+| web_search（本地） | 独立 SearchMob Android 伴侣应用，通过 127.0.0.1:8787 API | 基础桥接已实现；需用户另装 / 启动 SearchMob；显式本地搜索触发；不可用时不回退云端 |
+| web_fetch（本地） | 手机服务端 | 未实现；需受控 SSRF / DNS / 重定向 / robots / 超时与预算策略 |
+
+
+## 13. 2026-12-20 SearchMob 接入状态补充
+
+本地 `web_search` 基础路径现已接入，但当前还不是通用 Agent Tool Registry：
+
+- 通过 SearchMob 独立 Android 应用的 loopback API 执行；应用需另行安装并启动，知行 APK 不包含 SearchMob。
+- 用户明确输入“本地搜索：关键词”“本机搜索：关键词”或“SearchMob search:”时触发；泛化“帮我查一下 / 搜一下 / 联网搜索”不会触发本地路由。当前服务端直接格式化返回检索结果，不再交给模型做多步工具编排。
+- SearchMob 不可用或请求失败会明确返回错误，不静默回退到 DeepSeek。
+- 普通 Agent 请求仍使用 DeepSeek 托管的 web_search / read_url。
+- 尚未实现本地网页正文读取 web_fetch、模型自动选择本地 / 云端工具、通用注册表 schema / 权限 / 预算 / 审批 / 取消 / 审计等能力。
+- CI 中搜索请求使用 MockTransport 测试，不等于真实手机上 SearchMob 的运行和联网结果已经验收。
+
+### 路由误接管防护
+
+- SearchMob 本地路由严格要求显式“本地 / 本机 / SearchMob”前缀。
+- “帮我查一下”“搜一下”“联网搜索”等普通用语留在常规 Agent 路径，防止用户没有指定本机执行位置时被强制切换。
+- 对应正反例已加入 `test_local_search_query_requires_explicit_local_search_wording`。

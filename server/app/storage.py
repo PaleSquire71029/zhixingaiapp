@@ -81,6 +81,12 @@ class Store:
 
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
                     ON messages(conversation_id, created_at);
+
+                CREATE TABLE IF NOT EXISTS service_settings (
+                    setting_key TEXT PRIMARY KEY,
+                    setting_value TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             # Existing databases are upgraded in place; conversation history stays intact.
@@ -243,6 +249,89 @@ class Store:
                 item["usage"] = parsed_usage
             messages.append(item)
         return messages
+
+    def get_setting(self, key: str, default: str = "") -> str:
+        with self.session() as connection:
+            row = connection.execute(
+                "SELECT setting_value FROM service_settings WHERE setting_key = ?",
+                (key,),
+            ).fetchone()
+        return str(row["setting_value"]) if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        now = utc_now()
+        with self.session() as connection:
+            connection.execute(
+                """INSERT INTO service_settings(setting_key, setting_value, updated_at)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(setting_key) DO UPDATE SET
+                       setting_value = excluded.setting_value,
+                       updated_at = excluded.updated_at""",
+                (key, value, now),
+            )
+
+    def get_admin_overview(self) -> dict[str, Any]:
+        """Return aggregate operational data only; never return messages or secrets."""
+        with self.session() as connection:
+            devices = connection.execute(
+                "SELECT COUNT(*) AS value FROM paired_devices WHERE revoked_at IS NULL"
+            ).fetchone()["value"]
+            conversations = connection.execute(
+                "SELECT COUNT(*) AS value FROM conversations"
+            ).fetchone()["value"]
+            messages = connection.execute(
+                "SELECT COUNT(*) AS value FROM messages"
+            ).fetchone()["value"]
+            replies = connection.execute(
+                """SELECT created_at, usage_json FROM messages
+                   WHERE role = 'assistant'
+                   ORDER BY created_at DESC LIMIT 20"""
+            ).fetchall()
+            reply_count = connection.execute(
+                "SELECT COUNT(*) AS value FROM messages WHERE role = 'assistant'"
+            ).fetchone()["value"]
+
+        totals = {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "cached_input_tokens": 0,
+            "thinking_tokens": 0,
+            "search_requests": 0,
+            "fetch_requests": 0,
+        }
+        recent: list[dict[str, Any]] = []
+        for row in replies:
+            try:
+                usage = json.loads(row["usage_json"] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                usage = {}
+            if not isinstance(usage, dict):
+                usage = {}
+            normalized: dict[str, int] = {}
+            for key in totals:
+                value = usage.get(key, 0)
+                normalized[key] = value if isinstance(value, int) and value >= 0 else 0
+                totals[key] += normalized[key]
+            recent.append({
+                "created_at": row["created_at"],
+                "usage": normalized if any(normalized.values()) else None,
+            })
+
+        try:
+            database_size = self.database_path.stat().st_size
+        except OSError:
+            database_size = 0
+
+        return {
+            "active_devices": int(devices),
+            "conversations": int(conversations),
+            "messages": int(messages),
+            "assistant_replies": int(reply_count),
+            "usage": totals,
+            "recent_replies": recent,
+            "database_size_bytes": database_size,
+        }
 
     def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
         with self.session() as connection:

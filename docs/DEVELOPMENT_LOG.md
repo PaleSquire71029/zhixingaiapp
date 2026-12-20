@@ -724,3 +724,41 @@
 - main 合并后 workflow 正在独立复核；真机验收仍待用户完成。
 
 - main 合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6` 的 Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693 均 success。
+
+### S-012 — 本地日期工具、Token / 上下文面板与后台管理结构改版
+
+- 日期：2026-12-20
+- 分支：feat/local-date-context-admin-v2，未合并。
+- 目标：修正“今天几号”使用模型猜测日期；将 Token 用量 / 上下文窗口独立显示在 Composer 下方；把服务端 UI 按旧版知行 AI 管理后台结构重做；核实手机本地搜索是否真实集成。
+- 服务端修改：新增 server/app/local_tools.py；普通聊天与 Agent 路由都在 API Key 校验前处理 date_time；日期 / 相对日 / 星期 / 时钟取自当前设备本地时区。
+- 模型契约：/api/v1/models 对 deepseek-flash 声明 1,000,000 token 上下文窗口；未知模型不猜测容量。
+- 客户端修改：新增 DshUsageContextPanel，放在 composer 下方；显示真实 Provider usage 累计、输入 / 输出 / 缓存 / 思考 Token；上下文占用基于最近 40 条消息和草稿估算，并展示预计剩余容量。
+- 管理台修改：五个分区总览 / 模型API / 提示词Agent / 调用记录 / 安全备份；SQLite 新增 service_settings 存储普通聊天和 Agent 补充提示词；新增管理 overview / prompts API 和 loopback 403 guard；UI 显示当前 Provider / 模型 / Base URL / Key 配置状态，但不回显密钥。
+- 安全：即使服务之后配置为 LAN listener，管理概览和提示词接口仍拒绝非 loopback 来源；Base URL 输出只保留 scheme / hostname / port，不暴露 URL userinfo。
+- 本地搜索核验：当前代码仅有 DeepSeek 云端托管 deepseek_web_search / deepseek_read_url；本地网页搜索尚未集成。RustXNG v0.41.0 许可 AGPL-3.0-or-later；Android NDK 原生编译探针正在执行，许可证审查未完成前不打包。
+- CI 已知结果：Server Tests #50594868542 success；Android Server App CI #50594868570 success；Android Client CI #50594754584 success。更晚的 loopback 403 / 版本号提交正在重跑，最终状态需以最新 SHA 运行记录为准。
+- 版本候选：客户端 0.5.9 / versionCode 14；服务端 0.4.3 / versionCode 7。
+- 真机验收：待完成构建、安装和用户确认；不能用 CI 代替手机体验验证。
+
+
+### S-013 — SearchMob 本机搜索桥接与候选构建验收
+
+- 日期：2026-12-20
+- 分支：`feat/local-date-context-admin-v2`。
+- 目标：在已完成的本地日期工具、Token / 上下文面板和服务端管理后台之上，交付可被知行 Agent 显式调用的手机本地网页搜索。
+- 修改文件：`server/app/local_search.py`、`server/app/main.py`、`server/tests/test_api.py`、服务端 Android Manifest / MainActivity，以及 README、状态、路线图和交接文档。
+- 实现：知行服务端通过 `127.0.0.1:8787` 调用独立 SearchMob 伴侣应用的 `/healthz` 和 `/api/search?q=`；对明确的“本地搜索 / 本机搜索”前缀触发；结果限制数量、长度、URL scheme / userinfo 并去重。
+- 执行边界：本地搜索失败时返回清晰错误，不回退到 DeepSeek 云端；普通 Agent 请求仍保留原 DeepSeek 托管搜索 / 读取路径。SearchMob 不随知行 APK 分发，需用户单独安装并启动；上游版本 v26.11.02，AGPL-3.0。当前无本地 web_fetch、通用 Tool Registry 或模型自主编排。
+- 同步修正：Android 管理台可检测 SearchMob，并打开已安装的 `org.searchmob` 或上游发布页。服务端本机管理 API 仍 loopback-only。
+- 验证：Server Tests #50596380199 success（48 passed）；Android Client CI #50595148318 success；Android Server App CI #50596476614 success；RustXNG v0.41.0 Android ARM64 NDK probe #50595466811 success，产物为 Android aarch64 ELF，37,757,792 bytes。RustXNG 只是编译探针，未打入 APK / 未用于本地搜索运行时。
+- APK Artifacts：客户端 ID 17353601546，ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`；服务端 ID 17354086246，ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`。链接见 README / 交接单。
+- 真机验收：未完成。CI 中 SearchMob 使用 MockTransport，仍需目标手机安装三项 APK / 应用后验证真实查询与服务运行。
+- 遗留问题：本地 web_fetch、通用 Tool Registry、模型自动编排、SearchMob 不可用提示的体验细化，以及真机搜索验收。
+- 下一步：创建 PR；PR checks 全部通过后合并 main，再进行目标手机验收。
+
+#### S-013 后续修正 — 将本地搜索路由限定为明确选择
+
+- 日期：2026-12-20
+- 复核发现：最初前缀解析同时接受“帮我查一下 / 搜一下 / 联网搜索”等泛化表达，可能将用户未指定本机执行位置的普通请求转入 SearchMob。
+- 修改：删除泛化前缀，只保留明确的“本地搜索 / 本机搜索 / SearchMob search”表达；更新回归测试，确认“帮我查一下明天天气”“搜一下 Android Rust”“联网搜索最新 AI 新闻”均不会被本地路由接管。
+- 结果：用户明确选择本地 SearchMob 时才调用本机服务；其余普通 Agent 请求仍保留原云端路径。PR #4 最新 Server Tests 必须覆盖本次修改。

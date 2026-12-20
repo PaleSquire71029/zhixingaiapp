@@ -499,6 +499,156 @@ internal fun DshMobileComposer(
 }
 
 @Composable
+internal fun DshUsageContextPanel(
+    messages: List<ChatMessage>,
+    draft: String,
+    contextWindowTokens: Long?,
+) {
+    val scheme = MaterialTheme.colorScheme
+    // The server currently sends at most the latest 40 messages to the model.
+    // Estimate the same visible history plus the unsent draft; tokenization and
+    // hidden system/tool prompt overhead remain approximate and are labelled.
+    val conversationText = remember(messages, draft) {
+        messages.takeLast(40).joinToString("\n") { it.content } + "\n" + draft
+    }
+    val estimatedTokens = remember(conversationText) {
+        if (conversationText.isBlank()) 0L else {
+            val cjk = conversationText.count { ch ->
+                ch.code in 0x3400..0x4DBF ||
+                    ch.code in 0x4E00..0x9FFF ||
+                    ch.code in 0xF900..0xFAFF
+            }
+            val other = conversationText.length - cjk
+            (cjk + (other + 3) / 4 + 64).toLong()
+        }
+    }
+    val inputTokens = remember(messages) {
+        messages.mapNotNull { it.usage }.sumOf { it.inputTokens.toLong() }
+    }
+    val outputTokens = remember(messages) {
+        messages.mapNotNull { it.usage }.sumOf { it.outputTokens.toLong() }
+    }
+    val totalTokens = inputTokens + outputTokens
+    val usageRecords = remember(messages) { messages.count { it.usage != null } }
+    val capacity = contextWindowTokens?.takeIf { it > 0L }
+    val remainingTokens = capacity?.let { (it - estimatedTokens).coerceAtLeast(0L) }
+    val cachedTokens = remember(messages) {
+        messages.mapNotNull { it.usage }.sumOf { it.cachedInputTokens.toLong() }
+    }
+    val thinkingTokens = remember(messages) {
+        messages.mapNotNull { it.usage }.sumOf { it.thinkingTokens.toLong() }
+    }
+    val ratio = if (capacity != null) {
+        (estimatedTokens.toFloat() / capacity.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SimpleChatSpace.Screen, vertical = 5.dp)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(20.dp))
+            .background(scheme.surface, RoundedCornerShape(20.dp))
+            .padding(horizontal = 15.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "上下文占用",
+                color = scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (capacity != null) "${(ratio * 100).toInt()}%" else "容量未知",
+                color = scheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(scheme.surfaceContainerHighest),
+        ) {
+            if (capacity != null && ratio > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(ratio)
+                        .height(8.dp)
+                        .background(scheme.primary, CircleShape),
+                )
+            }
+        }
+        Text(
+            if (capacity != null) {
+                formatUsageNumber(estimatedTokens) + " / " + formatUsageNumber(capacity) + " tokens（估算）"
+            } else {
+                formatUsageNumber(estimatedTokens) + " tokens（估算）；当前模型未声明上下文容量"
+            },
+            color = scheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (remainingTokens != null) {
+            UsageStatRow(
+                label = "预计剩余容量",
+                value = formatUsageNumber(remainingTokens) + " tokens",
+                scheme = scheme,
+            )
+        }
+
+        HorizontalDivider(color = SimpleChatPalette.Divider, thickness = 1.dp)
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "对话统计",
+                color = scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (usageRecords > 0) "真实 usage" else "暂无计费数据",
+                color = scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        UsageStatRow("累计 Token 用量", formatUsageNumber(totalTokens) + " tokens", scheme)
+        UsageStatRow("输入 / 输出", formatUsageNumber(inputTokens) + " / " + formatUsageNumber(outputTokens), scheme)
+        UsageStatRow("缓存 / 思考", formatUsageNumber(cachedTokens) + " / " + formatUsageNumber(thinkingTokens), scheme)
+        UsageStatRow("消息条数", messages.size.toString() + " 条", scheme)
+        Text(
+            "用量为已保存回复的真实 Provider usage；上下文按最近 40 条可见消息粗略估算，不含隐藏系统 / 工具提示词。",
+            color = scheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun UsageStatRow(
+    label: String,
+    value: String,
+    scheme: androidx.compose.material3.ColorScheme,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text(value, color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+private fun formatUsageNumber(value: Long): String = "%,d".format(value)
+
+@Composable
 private fun ComposerSettingsPanel(
     useAgent: Boolean,
     thinkingEnabled: Boolean,

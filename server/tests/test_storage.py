@@ -81,3 +81,47 @@ def test_existing_database_migrates_reasoning_column_without_losing_history(tmp_
     restored = store.get_messages("user-1", "conversation-1")
     assert restored is not None
     assert restored[-1]["usage"] == usage
+
+
+
+def test_admin_overview_counts_and_usage_are_aggregated_without_content(tmp_path):
+    store = Store(tmp_path / "overview.sqlite3")
+    store.create_device("user-1", "device-1", "token-digest", "phone")
+    conversation = store.create_conversation("user-1", "会话")
+    store.create_user_message("user-1", conversation["id"], "秘密用户内容")
+    store.create_assistant_message(
+        "user-1",
+        conversation["id"],
+        "秘密助手内容",
+        usage={
+            "input_tokens": 100,
+            "output_tokens": 20,
+            "total_tokens": 120,
+            "cached_input_tokens": 10,
+            "thinking_tokens": 5,
+            "search_requests": 2,
+            "fetch_requests": 1,
+        },
+    )
+
+    overview = store.get_admin_overview()
+    assert overview["active_devices"] == 1
+    assert overview["conversations"] == 1
+    assert overview["messages"] == 2
+    assert overview["assistant_replies"] == 1
+    assert overview["usage"]["total_tokens"] == 120
+    assert overview["usage"]["input_tokens"] == 100
+    assert overview["recent_replies"][0]["usage"]["output_tokens"] == 20
+    assert "content" not in overview["recent_replies"][0]
+    assert overview["database_size_bytes"] > 0
+
+
+def test_service_prompt_settings_survive_store_restart(tmp_path):
+    database = tmp_path / "settings.sqlite3"
+    first = Store(database)
+    assert first.get_setting("chat_additional_prompt") == ""
+    first.set_setting("chat_additional_prompt", "回答先给结论")
+    first.set_setting("agent_additional_prompt", "优先简洁")
+    second = Store(database)
+    assert second.get_setting("chat_additional_prompt") == "回答先给结论"
+    assert second.get_setting("agent_additional_prompt") == "优先简洁"

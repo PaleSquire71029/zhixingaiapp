@@ -17,10 +17,11 @@ MAX_HISTORY_MESSAGES = 40
 def build_chat_messages(
     history: list[dict[str, Any]],
     latest_content: str,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> list[dict[str, str]]:
     """Build a bounded OpenAI-compatible conversation without client-supplied roles."""
     messages: list[dict[str, str]] = [
-        {"role": "system", "content": SYSTEM_PROMPT}
+        {"role": "system", "content": system_prompt}
     ]
     for item in history[-MAX_HISTORY_MESSAGES:]:
         role = item.get("role")

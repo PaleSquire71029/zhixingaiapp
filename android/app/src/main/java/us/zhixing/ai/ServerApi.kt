@@ -52,11 +52,19 @@ data class ChatMessage(
     val usage: TokenUsage? = null,
 )
 
+data class ServerProviderInfo(
+    val name: String,
+    val model: String,
+    val baseUrl: String,
+    val apiKeyConfigured: Boolean,
+)
+
 data class ServerModel(
     val id: String,
     val name: String,
     val provider: String,
     val selected: Boolean,
+    val contextWindowTokens: Long? = null,
 )
 
 interface ChatStreamListener {
@@ -341,6 +349,8 @@ object ServerApi {
                 name = item.optString("name").ifBlank { id },
                 provider = item.optString("provider"),
                 selected = item.optBoolean("selected", false),
+                contextWindowTokens = item.optLong("context_window_tokens", 0L)
+                    .takeIf { it > 0L },
             )
         }
     }
