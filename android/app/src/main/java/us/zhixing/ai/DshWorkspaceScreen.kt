@@ -87,6 +87,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -176,7 +177,16 @@ internal fun DshWorkspaceScreen(
     var showSettings by remember { mutableStateOf(false) }
 
     val selectedConversation = conversations.firstOrNull { it.id == selectedId }
-    val streamingLength = streamingContent.length + streamingReasoning.length
+    val finalAgentAnswer = remember(messages, sending, agentSteps) {
+        if (
+            !sending &&
+            agentSteps.isNotEmpty() &&
+            messages.lastOrNull()?.role == "assistant"
+        ) messages.lastOrNull() else null
+    }
+    val visibleMessages = remember(messages, finalAgentAnswer?.id) {
+        messages.filterNot { it.id == finalAgentAnswer?.id }
+    }
 
     suspend fun refreshList() {
         try {
@@ -302,8 +312,12 @@ internal fun DshWorkspaceScreen(
 
     LaunchedEffect(messagesLoading, selectedId) {
         if (!messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
+            // Wait for the newly selected conversation to be measured, then position once.
+            withFrameNanos { }
+            // Initial history positioning is immediate. Animated scrolling is reserved for
+            // explicit user actions; it must not compete with a newly measured message list.
             val count = listState.layoutInfo.totalItemsCount
-            if (count > 0) listState.animateScrollToItem(count - 1)
+            if (count > 0) listState.scrollToItem(count - 1)
         }
     }
 
@@ -333,14 +347,10 @@ internal fun DshWorkspaceScreen(
 
     LaunchedEffect(messages.size, agentSteps.size) {
         if (followOutput) {
-            delay(24)
-            val count = listState.layoutInfo.totalItemsCount
-            if (count > 0) listState.animateScrollToItem(count - 1)
-        }
-    }
-
-    LaunchedEffect(streamingLength) {
-        if (sending && followOutput) {
+            // Wait for the inserted message / activity item to enter LazyColumn before
+            // positioning. Stream text growth does not change the anchor and never triggers
+            // another scroll operation.
+            withFrameNanos { }
             val count = listState.layoutInfo.totalItemsCount
             if (count > 0) listState.scrollToItem(count - 1)
         }
@@ -709,23 +719,19 @@ internal fun DshWorkspaceScreen(
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
-                                // Keep an Agent's final answer after its activity timeline.
-                                // During generation it is a streaming item after the same card.
-                                val finalAgentAnswer = if (
-                                    !sending &&
-                                    agentSteps.isNotEmpty() &&
-                                    messages.lastOrNull()?.role == "assistant"
-                                ) messages.lastOrNull() else null
+                                // Keep stable message identities and content types so a
+                                // streaming-row update does not invalidate unrelated message layouts.
                                 items(
-                                    messages.filterNot { it.id == finalAgentAnswer?.id },
+                                    items = visibleMessages,
                                     key = { it.id },
+                                    contentType = { message -> message.role.lowercase() },
                                 ) { message ->
                                     DshMobileMessageItem(message = message) { copied ->
                                         clipboard.setText(AnnotatedString(copied))
                                     }
                                 }
                                 if (agentSteps.isNotEmpty()) {
-                                    item(key = "agent-activity") {
+                                    item(key = "agent-activity", contentType = "agent-activity") {
                                         DshAgentActivityCard(
                                             steps = agentSteps,
                                             running = sending,
@@ -734,7 +740,7 @@ internal fun DshWorkspaceScreen(
                                     }
                                 }
                                 if (sending) {
-                                    item(key = "streaming-assistant") {
+                                    item(key = "streaming-assistant", contentType = "streaming-assistant") {
                                         DshStreamingAssistantRow(
                                             content = streamingContent,
                                             reasoning = streamingReasoning,
@@ -743,13 +749,13 @@ internal fun DshWorkspaceScreen(
                                         }
                                     }
                                 } else if (finalAgentAnswer != null) {
-                                    item(key = "agent-final-answer") {
+                                    item(key = "agent-final-answer", contentType = "assistant") {
                                         DshMobileMessageItem(message = finalAgentAnswer) { copied ->
                                             clipboard.setText(AnnotatedString(copied))
                                         }
                                     }
                                 }
-                                item(key = "tail") { Spacer(Modifier.height(5.dp)) }
+                                item(key = "tail", contentType = "spacer") { Spacer(Modifier.height(5.dp)) }
                             }
                         }
                     }

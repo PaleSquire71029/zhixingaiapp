@@ -193,3 +193,11 @@
 - 统计 / 上下文面板改为默认隐藏；可从顶栏更多菜单开启 / 关闭，面板内也可隐藏；偏好记在本机。
 - Android Client CI #50602746843 success；Artifact ID 17356650816，ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`。
 - 真机验收待完成。聊天卡顿属于下一步 S-015，不标记为已解决。
+
+
+## 2026-12-20 — S-015 聊天流式 / 列表性能重构（开发中）
+
+- 候选分支：`perf/chat-stable-stream-list`。
+- 删除每个流式文本批次触发的滚动操作；结构性消息 / Agent 步骤插入后才定位一次。
+- LazyColumn 补齐稳定 contentType，使用 message ID key，并缓存过滤后的消息列表。
+- Android CI / PR checks 和真机性能验收待完成；不把代码改动直接标记为“卡顿已解决”。

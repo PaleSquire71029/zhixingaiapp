@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：S-015 聊天列表 / 流式性能重构。PR #5 已合并至 main（`14735c00b0fc902db9bc6e0d166107e5cd496f56`），统计 / 上下文面板现在默认隐藏且可持久化开关；PR #5 Android CI 已通过，设备验收待完成。
+> 当前唯一接续点：完成 S-015 聊天列表 / 流式性能重构的 Android CI 与 PR；代码已在 `perf/chat-stable-stream-list` 候选分支。核心改动是去除每批 SSE 文本更新触发的滚动操作，并为 LazyColumn 消息 / Agent / 流式项声明稳定 contentType。设备性能验收仍待完成。
 
 ## 仓库与版本
 
@@ -217,3 +217,15 @@
 - Artifact ID 17356650816，16,785,113 bytes；ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`；[下载客户端 Debug APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50602746843/artifacts/17356650816)。
 - 真机验收：未完成；需要确认默认隐藏、开关两种路径、重启后偏好保持。当前版本号仍为 0.5.9 / versionCode 14，下一次完整聊天性能版本再统一递增。
 - 下一步唯一入口：S-015，修复流式增量每 80ms 触发列表滚动的问题，并移植 SimpleChat 的稳定锚点 / contentType / 长消息性能策略。
+
+
+## S-015 候选实现（2026-12-20）
+
+- 分支：`perf/chat-stable-stream-list`，基于已合并 S-014 的 main。
+- 删除 `LaunchedEffect(streamingLength)`；80ms SSE UI 批次更新不再单独触发 `scrollToItem`。
+- 消息 / Agent 活动结构性插入时才在下一帧执行一次非动画定位；首次载入历史亦使用即时定位。
+- 用户主动拖动后暂停自动跟随；回到底部后恢复；显式“回到底部”按钮仍使用动画。
+- LazyColumn 消息项使用 message ID key + role contentType；Agent、流式助手、最终答案和尾部 spacer 均指定 contentType。
+- 缓存最终 Agent 答案剔除后的消息列表，避免每次流式状态重组都重新 filter。
+- 当前状态：代码候选已提交；Android CI / PR 检查待验证，真机滚动 / 长回答性能待用户验收。
+- 下一步：完成 S-015 CI / PR；再按重构计划 S-016 补全聊天 UI 的搜索、长消息与交互能力。

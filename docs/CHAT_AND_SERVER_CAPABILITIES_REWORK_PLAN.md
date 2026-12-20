@@ -163,3 +163,13 @@
 - Android Client CI #50602746843 success；Artifact ID 17356650816；ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`。
 - 统计面板默认隐藏，顶栏菜单 / 面板内均可关闭，偏好保存在本地。
 - 真机验收待完成；此步骤不修复聊天流式卡顿。
+
+
+## S-015 实施记录（2026-12-20）
+
+- `DshWorkspaceScreen.kt` 删除根据 `streamingLength` 每批执行的滚动 effect。
+- 流式文本继续按约 80ms 合并更新，但消息增量不再直接触发列表滚动。
+- 只有 messages 数量 / Agent activity 步骤数量变化时才触发一次结构性定位；等待下一帧后使用非动画滚动。
+- 首次加载历史消息同样改为非动画定位；用户显式点击“回到底部”保留动画。
+- LazyColumn item 声明 contentType；消息 ID 作为稳定 key；最终 Agent 答案与过滤后的消息集合使用 remember。
+- 当前状态：候选分支代码已提交，Android CI / PR checks 和真机性能验收待完成。

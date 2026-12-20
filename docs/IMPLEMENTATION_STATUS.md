@@ -467,3 +467,15 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Android Client CI #50602746843：单元测试、Debug APK 构建及 Artifact 上传 success。
 - [ ] 真机验收：默认隐藏、菜单打开 / 关闭、面板内隐藏、App 重启后偏好保持。
 - 下一步 S-015：聊天列表 / 流式增量 / 滚动性能重构。
+
+
+## S-015 — 聊天列表 / 流式更新性能（开发分支，CI 待验证）
+
+- [x] 移除随每个流式文字长度变化触发的 `scrollToItem` effect。
+- [x] 只在消息 / Agent 活动结构性新增时定位列表；改用下一帧后的一次非动画定位。
+- [x] 首次载入会话历史改为非动画定位；“回到底部”按钮保留明确的动画动作。
+- [x] LazyColumn 消息、Agent 活动、流式助手、最终答案和尾项均指定 contentType；消息 key 保留 message ID。
+- [x] 缓存过滤后的消息列表，避免流式重组期间反复创建过滤结果。
+- [ ] Android Client CI / PR checks。
+- [ ] 真机验收：长回答持续生成时视口不抖动；手动上滑不被抢回；回到底部功能正常；列表滚动流畅。
+- 遗留：超长 Markdown 消息分页 / 代码块交互与更完整 SimpleChat 消息操作属于 S-016。
