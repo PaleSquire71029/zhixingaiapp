@@ -83,6 +83,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
@@ -325,6 +327,8 @@ internal fun DshMobileComposer(
     val scheme = MaterialTheme.colorScheme
     val canSend = draft.isNotBlank() && !sending
     val modeActive = useAgent || thinkingEnabled
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     var settingsExpanded by remember { mutableStateOf(false) }
 
     BackHandler(enabled = settingsExpanded) {
@@ -411,7 +415,14 @@ internal fun DshMobileComposer(
                                 if (modeActive) scheme.primary else scheme.outline,
                                 SimpleChatPillShape,
                             )
-                            .clickable { settingsExpanded = !settingsExpanded }
+                            .clickable {
+                                val opening = !settingsExpanded
+                                if (opening) {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }
+                                settingsExpanded = opening
+                            }
                             .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -565,7 +576,9 @@ private fun ComposerSettingsPanel(
                     value = sliderPosition,
                     onValueChange = { sliderPosition = it },
                     onValueChangeFinished = {
-                        if (!useAgent && !sending) onSetThinking(sliderPosition >= 0.5f)
+                        val enabled = sliderPosition >= 0.5f
+                        if (!useAgent && !sending) onSetThinking(enabled)
+                        sliderPosition = if (enabled) 1f else 0f
                     },
                     enabled = !useAgent && !sending,
                     valueRange = 0f..1f,
@@ -722,7 +735,7 @@ private fun ComposerModeChoice(
 }
 
 /**
- * SimpleChat-style floating menu card shared by the top-bar overflow and composer mode menu.
+ * SimpleChat-style floating menu card used by the top-bar overflow menu.
  * Avoids Material3 DropdownMenu's default tonal grey panel and oversized item layout.
  */
 @Composable

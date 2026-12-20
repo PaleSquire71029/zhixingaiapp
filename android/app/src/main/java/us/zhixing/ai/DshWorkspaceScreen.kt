@@ -217,9 +217,12 @@ internal fun DshWorkspaceScreen(
     }
 
     LaunchedEffect(baseUrl, token) {
+        refreshModels()
+    }
+
+    LaunchedEffect(baseUrl, token) {
         conversationsLoading = true
         pageError = null
-        refreshModels()
         refreshList()
         if (selectedId == null && pageError == null) {
             if (conversations.isNotEmpty()) {
