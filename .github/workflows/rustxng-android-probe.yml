@@ -1,0 +1,65 @@
+name: RustXNG Android ARM64 Compatibility Probe
+
+on:
+  push:
+    paths:
+      - ".github/workflows/rustxng-android-probe.yml"
+      - "docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-aarch64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+      - name: Install pinned NDK
+        run: sdkmanager "ndk;27.2.12479018"
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Pin RustXNG source
+        run: |
+          git clone --depth 1 --branch v0.41.0 https://github.com/RustXNG/RustXNG.git rustxng
+          git -C rustxng rev-parse HEAD | tee rustxng-source.txt
+      - name: Configure Android NDK linker
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
+          test -x "$LINKER"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$LINKER" >> "$GITHUB_ENV"
+          echo "CC_aarch64_linux_android=$LINKER" >> "$GITHUB_ENV"
+          echo "AR_aarch64_linux_android=$TOOLCHAIN/llvm-ar" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+      - name: Build RustXNG for Android ARM64
+        working-directory: rustxng
+        env:
+          CARGO_TERM_COLOR: always
+        run: cargo build --release --locked --target aarch64-linux-android --bin rustxng
+      - name: Verify Android ELF and report binary size
+        working-directory: rustxng
+        run: |
+          set -euo pipefail
+          BINARY="target/aarch64-linux-android/release/rustxng"
+          mkdir -p ../probe-output
+          file "$BINARY" | tee ../probe-output/rustxng-android-file.txt
+          file "$BINARY" | grep -q "ARM aarch64"
+          stat -c "binary_bytes=%s" "$BINARY" | tee ../probe-output/rustxng-android-size.txt
+          sha256sum "$BINARY" | tee ../probe-output/rustxng-android-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustxng-android-arm64-probe-v0.41.0
+          path: |
+            rustxng/target/aarch64-linux-android/release/rustxng
+            rustxng-source.txt
+            probe-output/*
+          if-no-files-found: error
+          retention-days: 7
