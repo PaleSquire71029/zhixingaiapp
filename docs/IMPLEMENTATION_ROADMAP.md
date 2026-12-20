@@ -273,3 +273,23 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - SearchMob 桥接现在位于 main；显式本地搜索路由有普通用语不误接管的回归测试。
 - 下一阶段重点：用户设备安装、UI / Token / 上下文 / 管理台 / 本地日期与真实搜索验收；之后再做本地 web_fetch 和通用 Tool Registry。
 - main 合并后的 Server Tests #50600521762、Android Client #50600521790、Android Server App #50600521799 均 success；RustXNG 可选探针 #50600521789 仍在运行。真机验收仍待用户完成。
+
+
+---
+
+## 当前重构阶段（2026-12-20）
+
+完整范围见 [CHAT_AND_SERVER_CAPABILITIES_REWORK_PLAN.md](CHAT_AND_SERVER_CAPABILITIES_REWORK_PLAN.md)。
+
+| 步骤 | 交付 | 状态 |
+|---|---|---|
+| S-014 | 统计面板默认隐藏、持久化开关、面板内隐藏入口 | 代码已在 `feat/chat-server-rework`；CI / 真机待验收 |
+| S-015 | SimpleChat 参考式稳定列表锚点、节流 / 后台计算、长消息渲染和滚动性能 | 待开始 |
+| S-016 | 聊天交互、Markdown、选择 / 搜索、Composer 和宽屏布局补全 | 规划中 |
+| S-017 | 把 SearchMob 搜索核心内置到图形化服务端 APK，统一由现有前台服务管理 | 规划中，AGPL-3.0 源码 / 授权声明须保留 |
+| S-018 | 本地网页正文提取与 SSRF 安全 | 规划中 |
+| S-019 | DeepSeek Tool Calls 驱动的通用 Tool Registry / Agent 执行循环 | 规划中 |
+| S-020 | calculator / date_time / unit_convert / 文件与数据工具 | 规划中 |
+| S-021 | 服务端工具控制、调用审计、备份恢复与诊断 | 规划中 |
+
+**当前唯一下一步：完成 S-014 CI / PR，并为真机验收准备明确步骤；随后只进入 S-015。**

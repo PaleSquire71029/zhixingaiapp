@@ -774,3 +774,23 @@
 - 下载链接见 README.md 和 docs/NEXT_SESSION_HANDOFF.md。
 - main push 独立复核工作流 #50600521762 / #50600521790 / #50600521799 / #50600521789 已触发。
 - 真机验收：未完成；目标设备需安装两端 APK 与独立 SearchMob，执行真实查询与 UI / Token / 上下文 / 管理页检查。
+
+
+### S-014 — 统计 / 上下文面板可关闭与显示偏好持久化
+
+- 日期：2026-12-20
+- 分支：`feat/chat-server-rework`（基于 main `53550c2b86aa999a0bb18a645bcd7c59aa5f1151`）。
+- 目标：根据用户 0.5.9 真机截图，移除统计大卡默认占位，并提供可持久化开关。
+- 修改文件：
+  - 新增 `android/app/src/main/java/us/zhixing/ai/ChatUiPreferences.kt`。
+  - 修改 `android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt`。
+  - 修改 `android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt`。
+- 实现：
+  - 默认隐藏面板；不因空对话或新安装占用 bottomBar 空间。
+  - 顶栏更多菜单增加“用量与上下文面板”开关，显示当前开启 / 关闭状态。
+  - 偏好单独存储在本机 `zhixing_ai_chat_ui` SharedPreferences，不写入服务器、不改变 SQLite schema。
+  - 面板标题行提供“隐藏”按钮；关闭后条件分支不再组合该面板，因此不会留下空白高度。
+- 验证：代码与调用点已核对；Android Client CI / PR checks 尚待执行。
+- 真机验收：未完成；需确认默认隐藏、菜单开关、面板内隐藏及重启后偏好保持。
+- 遗留问题：上下文估算仍为简化估算；S-015 将独立处理列表流式性能，不把此次面板开关标记为性能修复。
+- 下一步：通过 CI 后进入 S-015 聊天列表 / SSE 流式性能重构。

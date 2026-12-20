@@ -444,3 +444,14 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 客户端 Artifact 17355152872；服务端 Artifact 17356125093；链接与 SHA-256 见 README。
 - [x] 合并后 main push 的 Server Tests #50600521762、Android Client #50600521790、Android Server App #50600521799 均 success；额外 RustXNG 兼容性探针 #50600521789 仍在运行。
 - [ ] 目标手机端到端验收；本地 web_fetch、通用 Tool Registry 和模型自主编排仍未实现。
+
+
+## S-014 — 统计 / 上下文面板开关（开发分支，CI 待验证）
+
+- [x] 面板默认隐藏；新安装与没有旧偏好的设备不再占据聊天底部空间。
+- [x] 顶栏更多菜单新增“用量与上下文面板”开关，并显示当前状态。
+- [x] 显示状态写入本机 SharedPreferences；不修改服务端数据或会话结构。
+- [x] 面板内部提供“隐藏”入口；关闭后整个面板从 bottomBar 移除，不保留占位。
+- [ ] Android Client CI / PR checks。
+- [ ] 目标手机验收：首次打开默认不显示；开启后显示；菜单关闭和面板内隐藏均生效；重启后偏好保持。
+- 下一步：S-015 聊天列表、流式更新和滚动性能重构。

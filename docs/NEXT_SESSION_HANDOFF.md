@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：PR #4 已合并至 main（`52d1bc2ead4df654eae59bf3799c1953e00282c7`），客户端 0.5.9 / 服务端 0.4.3 的 PR 专属 CI 与 APK 构建均通过。下一步是用户安装两端 APK 和独立 SearchMob 后进行目标手机验收。
+> 当前唯一接续点：执行重构计划 S-014。统计 / 上下文面板已在开发分支改为默认隐藏、可从顶栏更多菜单持久化开关，并提供面板内隐藏入口；需要完成 Android CI、PR 和设备验收。随后按计划推进聊天列表 / 流式性能重构 S-015。
 
 ## 仓库与版本
 
@@ -196,3 +196,13 @@
 - PR 最终 Android Server App CI [#50600351911](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911)：success；Artifact ID 17356125093，ZIP SHA-256 `95759effe6d790bc8cb3a3913fe740a7a6e6ea790b887c4606f0c56359ebeb94`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911/artifacts/17356125093)。
 - main 合并后 push workflows #50600521762 / #50600521790 / #50600521799 / #50600521789 已触发；需以各自最终状态作为 main 独立复核，不替代 PR checks。
 - 下一步：安装客户端 0.5.9、服务端 0.4.3 和 SearchMob v26.11.02，在手机上验收聊天 UI、Token / 上下文面板、五区后台、日期工具、本地搜索 health 与真实联网查询。SearchMob HTTP CI 使用 MockTransport，不能代替设备端到端验收。
+
+
+## 当前重构分支（2026-12-20）
+
+- 主分支稳定基线仍为客户端 0.5.9 / 服务端 0.4.3，合并提交 `52d1bc2ead4df654eae59bf3799c1953e00282c7`；不覆盖该基线。
+- 新分支：`feat/chat-server-rework`，从 main 创建；完整规划见 [docs/CHAT_AND_SERVER_CAPABILITIES_REWORK_PLAN.md](CHAT_AND_SERVER_CAPABILITIES_REWORK_PLAN.md)。
+- S-014 已写入候选代码：默认不显示统计面板；顶栏更多菜单可开启 / 关闭；偏好保存在本机 SharedPreferences；面板自身有“隐藏”入口；关闭后不再占用 bottomBar 空间。
+- 当前 S-014 状态：代码已提交到开发分支，Android CI / PR 检查待执行；真机验收未完成。
+- S-015 是下一步：修正每个流式批次都触发列表滚动、列表多余动画和消息类型复用；采用 SimpleChat 的稳定锚点 / contentType / 后台节流思路，保留知行 ServerApi / SSE / SQLite。
+- 更大的计划：S-016 聊天 UI 补全、S-017 内置 SearchMob 搜索核心、S-018 web_fetch、S-019 Tool Registry、S-020 本地 R0 / 文件工具、S-021 服务端控制台功能完善。每一步有独立验收，禁止无限拆小步骤。
