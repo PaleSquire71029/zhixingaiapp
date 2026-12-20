@@ -1,6 +1,6 @@
 # SimpleChat Android v1.1.3 UI 适配记录
 
-> 当前状态：客户端 0.5.6 延续 SimpleChat v1.1.3 主聊天视觉基线；底部模式菜单已改为 Composer 内联布局以避免遮挡 Agent 活动卡片。Android Client CI 与目标手机验收待完成。
+> 当前状态：客户端 0.5.6 延续 SimpleChat v1.1.3 主聊天视觉基线；底部模式菜单已改为 Composer 内联布局以避免遮挡 Agent 活动卡片。Android Client Run #50585349367 已通过；目标手机验收待用户确认。
 
 ## 上游项目与版本
 
@@ -78,4 +78,6 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 - 菜单与模式胶囊左边缘对齐；按钮支持切换展开 / 收起。
 - 返回键关闭菜单；输入框重新获得焦点时自动关闭菜单，避免键盘打开后菜单残留。
 - IME 仍由 adjustResize 和 Compose navigationBarsPadding / imePadding 处理。Compose Insets modifier 自动跟随 IME Insets 动画；未增加手动 WindowInsets 动画进度或键盘高度偏移。
-- 当前状态：代码已提交至修复分支，CI / APK 待完成；真机验收待用户确认。
+- Android Client Run #50585349367：success；单测、Debug APK 构建和 Artifact 上传通过。
+- APK Artifact ID：17349557205；SHA-256：2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- 当前状态：代码已提交至修复分支；真机验收待用户确认。

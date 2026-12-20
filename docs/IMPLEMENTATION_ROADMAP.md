@@ -201,6 +201,6 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [x] 菜单参与 Composer 布局，保留 Agent 活动卡片与三个模式选项。
 - [x] 复核 `adjustResize` + `navigationBarsPadding()` + `imePadding()`；使用 Compose 自动 IME Insets 动画，不再叠加手动偏移。
 - [x] 客户端版本 0.5.6 / versionCode 11。
-- [ ] Android Client CI 单测 / Debug APK / Artifact。
+- [x] Android Client Run #50585349367：单测、Debug APK 构建与 Artifact 上传成功；Artifact ID 17349557205，SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6。
 - [ ] 目标手机验收：菜单与活动卡片不重叠、输入栏与键盘上下沿同步、横屏及窄屏无溢出。
 - 本交付完成并真机确认后，再恢复本地搜索与通用 Agent 工具规划；不拆分无必要的连续微步骤。

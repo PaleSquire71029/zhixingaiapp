@@ -9,9 +9,13 @@
 
 - **Android 客户端：0.5.6 / versionCode 11**
 - **图形化 Android 服务端：0.4.0**
-- **Android Client CI：待本轮 0.5.6 分支构建。**
+- **Android Client CI：[#50585349367](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367)，success。**
+- 已通过：:app:testDebugUnitTest、:app:assembleDebug、APK Artifact 上传。
+- APK Artifact：zhixing-ai-debug-apk，ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
+- [下载 0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)
 - 本轮代码：模式菜单从独立 Popup 改为 Composer 内参与测量的布局；输入框重新获得焦点时关闭菜单；返回键可收起菜单。
 - 本轮保留 0.5.5 的 adjustResize、navigationBarsPadding 与 imePadding，不叠加手动键盘高度偏移。
+- CI 成功仅表示单测 / 编译 / 打包成功；目标手机菜单 / IME 验收仍待用户确认。
 
 ## 0.5.5 — 修复菜单外观与键盘输入位置
 
@@ -122,5 +126,8 @@
 - 菜单左边缘与 32dp 设置按钮后的模式胶囊对齐；保留普通对话、联网 Agent、深度思考三个选项及原有回调。
 - 系统返回键收起菜单；输入框重新获得焦点时自动收起菜单。
 - 保留 `adjustResize`、`navigationBarsPadding()`、`imePadding()`。Compose Insets padding modifiers 会跟随 IME Insets 动画；不再增加第二套手动键盘偏移。
-- 本轮 CI 与 APK：待 Android Client 工作流完成后回填。
+- Android Client Run #50585349367：success；已通过 :app:testDebugUnitTest、:app:assembleDebug 与 Artifact 上传。
+- APK Artifact：ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
+- [下载 0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- 真机验收：待用户确认，CI 不等于真机通过。
 - 真机验收：待用户安装 0.5.6 后确认。0.5.5 Artifact 仍是复现旧问题的版本。

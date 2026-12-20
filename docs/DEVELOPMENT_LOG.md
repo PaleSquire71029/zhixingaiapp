@@ -649,3 +649,14 @@
 - 自动化验证：本提交触发 Android Client CI；结果待回填。
 - APK：待 CI Artifact 上传后回填链接与 SHA-256。
 - 真机验收：待用户安装 0.5.6，重点查看模式菜单与 Agent 活动卡片 / 输入框不再重叠，以及 IME 开合动画。
+
+
+#### 0.5.6 自动化验证结果回填（2026-12-20）
+
+- 最终 Android 代码提交：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33。
+- Android Client Run #50585349367：success。
+- :app:testDebugUnitTest、:app:assembleDebug、zhixing-ai-debug-apk Artifact 上传均成功。
+- Artifact ID：17349557205；大小：16,739,671 bytes；SHA-256：2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期：2026-12-27T05:21:23Z。
+- 下载：[0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- PR #1 已创建，基于相同 Android 代码提交；CI 结果对应最终代码 SHA，不使用中间提交的构建记录。
+- 真机验收仍待用户完成：模式菜单是否真实腾出空间、Agent 活动卡是否完整、输入栏随 IME 动画是否自然。

@@ -351,6 +351,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 加入返回键关闭菜单；输入框获得焦点时关闭菜单。
 - [x] 复核 Insets 路径：Manifest 继续使用 `adjustResize`，bottomBar 继续使用 `navigationBarsPadding().imePadding()`；不叠加手动 IME 高度偏移。
 - [x] 客户端版本升级为 0.5.6 / versionCode 11；服务端保持 0.4.0。
-- [ ] Android Client CI：`:app:testDebugUnitTest`、`:app:assembleDebug` 与 APK Artifact 待完成。
+- [x] Android Client Run #50585349367 success：:app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传均通过。
+- [x] APK Artifact：ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
 - [ ] 用户在目标 Android 手机上验收菜单不遮挡 Agent / 输入框，以及键盘开合时输入栏位置。
 - [ ] 真机确认通过前，不将 S-011 聊天 UI 整体验收为完成；不提前启动本地搜索 / Tool Registry 新主题。

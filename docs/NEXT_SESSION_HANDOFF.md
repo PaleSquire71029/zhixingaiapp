@@ -7,7 +7,7 @@
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
 - Android 客户端：0.5.6 / versionCode 11（分支构建中）。
 - 图形化 Android 服务端：0.4.0。
-- 本轮代码提交：c3dcbdbb9eb320407ad3c067044683f231083a46。
+- 模式菜单修复代码提交：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33；本次交接文档更新另有后续提交。
 - 服务端 API、SQLite schema、配对协议、Keystore token、普通 / Agent SSE 与 DeepSeek Key 保管没有变化；升级客户端不需要升级服务端、清库或重新配对。
 
 ## 0.5.5 自动化验证与 APK
@@ -73,11 +73,14 @@
 - 代码修复：删除 `DshMobileComposer` 的模式 `Popup(alignment = Alignment.BottomStart)`，改为 Composer Column 内的 `AnimatedVisibility` 菜单行。展开时真实增加底部栏高度，Scaffold 聊天视口随之缩小，不再以窗口浮层覆盖 Agent 卡片 / 输入编辑区。
 - 模式菜单仍包含普通对话、联网 Agent、深度思考；保留原有状态和回调。模式入口可开 / 关切换，系统返回键可关闭；输入框重新获得焦点时关闭菜单。
 - Insets 复核：保留 Manifest `adjustResize` 和 bottomBar `navigationBarsPadding().imePadding()`。官方 Compose Insets padding modifiers 会随着 IME Insets 自动动画；不额外叠加手动键盘高度计算。
-- 自动化：待 Android CI 执行 `:app:testDebugUnitTest` 与 `:app:assembleDebug`，Artifact 生成后回填 Run / Artifact / SHA-256。
+- Android Client Run #50585349367：success；:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传均通过。
+- APK Artifact：zhixing-ai-debug-apk，ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
+- 下载：[0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- PR #1：[fix(android): keep mode menu inside measured composer layout](https://github.com/PaleSquire71029/zhixingaiapp/pull/1)，待合并。
 - 真机验收清单：
   1. Agent 活动卡片紧贴输入栏时展开模式菜单，确认菜单占据自己的布局高度，不覆盖活动卡片或文本输入框。
   2. 软键盘收起时打开菜单，确认三个选项完整可见且菜单左边缘与模式胶囊对齐。
   3. 软键盘打开时点模式入口，确认输入栏位于键盘上方；切换菜单后键盘没有跳动 / 遮挡。
   4. 从菜单进入输入框，菜单应自动收起；系统返回键也可收起菜单。
   5. 切换三种模式后发送消息，确认原普通聊天 / Agent / 深度思考逻辑正常。
-- 当前阶段状态：代码已提交到修复分支；CI / APK 和目标手机验收尚未标记完成。
+- 当前阶段状态：代码已提交到修复分支，最终提交 1af84f2 的 CI 与 APK 已完成；目标手机验收仍待用户确认。
