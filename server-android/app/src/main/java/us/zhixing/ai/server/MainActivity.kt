@@ -72,7 +72,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -247,7 +246,31 @@ private fun ServerConsole() {
     var promptsLoading by remember { mutableStateOf(false) }
     var promptsSaving by remember { mutableStateOf(false) }
     var promptsFeedback by remember { mutableStateOf<String?>(null) }
+    var adminOverview by remember { mutableStateOf<ServerAdminOverview?>(null) }
+    var overviewLoading by remember { mutableStateOf(false) }
+    var overviewError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    fun refreshAdminOverview() {
+        if (state.phase != ServerPhase.RUNNING) {
+            overviewError = "服务运行后才能读取统计。"
+            adminOverview = null
+            return
+        }
+        scope.launch {
+            overviewLoading = true
+            overviewError = null
+            try {
+                adminOverview = withContext(Dispatchers.IO) {
+                    fetchServerAdminOverview(state.baseUrl)
+                }
+            } catch (error: Exception) {
+                overviewError = error.message ?: "读取服务统计失败。"
+            } finally {
+                overviewLoading = false
+            }
+        }
+    }
     val editable = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
 
     fun refreshPrompts() {
