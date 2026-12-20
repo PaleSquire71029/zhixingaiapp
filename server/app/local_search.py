@@ -19,11 +19,14 @@ class LocalSearchUnavailable(RuntimeError):
 def resolve_local_search_query(message: str) -> str | None:
     cleaned = " ".join((message or "").strip().split())
     folded = cleaned.casefold()
+    # Only an explicit local-engine choice may divert a request away from the
+    # normal cloud Agent. Generic wording such as "帮我查一下" must not hijack
+    # ordinary search intent.
     prefixes = (
-        "请用本地搜索", "请使用本地搜索", "用本地搜索", "使用本地搜索", "本地搜索",
-        "用本机搜索", "本机搜索", "searchmob搜索", "帮我搜索一下", "帮我搜索",
-        "搜索一下", "搜一下", "帮我查一下", "帮我查", "查一下", "联网搜索",
-        "search for ", "look up ",
+        "请帮我使用本地搜索", "请帮我用本地搜索",
+        "请使用本地搜索", "请用本地搜索", "使用本地搜索", "用本地搜索", "本地搜索",
+        "请使用本机搜索", "请用本机搜索", "使用本机搜索", "用本机搜索", "本机搜索",
+        "searchmob搜索", "searchmob search:", "local search:",
     )
     for prefix in prefixes:
         if folded.startswith(prefix.casefold()):
