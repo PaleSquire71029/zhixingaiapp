@@ -7,21 +7,26 @@
 
 ## 当前版本
 
-- **本轮候选 Android 客户端：0.5.9 / versionCode 14**
-- **本轮候选图形化 Android 服务端：0.4.3 / versionCode 7**
-- main 基线仍是客户端 0.5.8 / 服务端 0.4.2；本轮尚未合并。
-- **PR #3 Server Tests：[#50591057283](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057283)，success。**
-- **PR #3 Android Client CI：[#50591057282](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282)，success。**
-- **PR #3 Android Server App CI：[#50591057249](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249)，success。**
-- 客户端 Artifact：ID 17351294481，16,771,348 bytes；ZIP SHA-256 `9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`。
-- 服务端 Artifact：ID 17352215254，29,898,074 bytes；ZIP SHA-256 `885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`。
-- 客户端 APK：17,253,399 bytes；SHA-256 `1fedf329224200f393c4be7fe540091857510628c5de25d08fa4bcee1998403d`。
-- 服务端 APK：48,037,105 bytes；SHA-256 `201172a4f5e3b8d737bd800a22342eccb10031c6cf08297c9ac109ecd9c799d9`。
-- [下载 0.5.8 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282/artifacts/17351294481)
-- [下载 0.4.2 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249/artifacts/17352215254)
-- PR #3 已于 2026-12-20 合并至 main；合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
-- 本轮修复 Agent 活动时间线、答案位置跳动、滚动跟随和流式渲染卡顿；新增真实 Token usage 持久化，并完成服务端四页管理台。
-- 真机验收仍待用户确认；CI 通过不代表手机上已验收。
+- **候选客户端：0.5.9 / versionCode 14；候选图形化服务端：0.4.3 / versionCode 7。**
+- 当前分支：`feat/local-date-context-admin-v2`；候选代码与三项 CI 均已通过，PR 尚待创建 / 合并。main 基线仍为客户端 0.5.8、服务端 0.4.2。
+- Server Tests [#50596380199]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199 )：**success，48 passed**。
+- Android Client CI [#50595148318]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318 )：**success**，单元测试 / Debug APK / Artifact 上传通过。
+- Android Server App CI [#50596476614]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614 )：**success**，服务端测试 / Gradle 单测 / Debug APK / Artifact 上传通过。
+- RustXNG Android ARM64 探针 [#50595466811]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811 )：**success**；仅验证了可编译性，不表示 RustXNG 已集成到知行。
+- 客户端 Artifact：ID `17353601546`，16,782,373 bytes；ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`。
+- 服务端 Artifact：ID `17354086246`，29,956,769 bytes；ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`。
+- [下载 0.5.9 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318/artifacts/17353601546)
+- [下载 0.4.3 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614/artifacts/17354086246)
+- 两个 Artifact 当前预计保留至 **2026-12-27 UTC**，具体以 GitHub 页面显示为准。
+- **目标手机验收仍未完成**；CI 成功不等于设备上已验证。
+
+## 本地搜索状态（2026-12-20）
+
+- `web_search` 基础本地路径已实现：知行 Android 服务端通过 `http://127.0.0.1:8787` 调用独立 SearchMob 伴侣应用的 `/healthz` 与 `/api/search?q=`。
+- SearchMob 不随知行 APK 打包；需要另行安装并启动：[SearchMob v26.11.02 发布页](https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02)。包名为 `org.searchmob`，上游许可证 AGPL-3.0。
+- 在知行 Agent 中使用明确前缀，例如“本地搜索：Android 本地 AI”，会走 SearchMob，并将结果直接展示。服务不可用、请求失败或没有结果时明确反馈，**不会自动回退到 DeepSeek 云端搜索**。
+- 非明确指定本地搜索的普通 Agent 请求仍可使用原来的 DeepSeek 托管搜索 / 读取工具；其执行位置仍是云端。
+- **尚未完成：** 本地 `web_fetch` / 网页正文读取、通用 Tool Registry、模型自动选择并编排本地工具、搜索真实公网源与目标手机端到端验收。SearchMob 自身是本地运行的元搜索服务，但查询仍需联网访问公开搜索源，并非离线搜索。
 
 ## 0.5.5 — 修复菜单外观与键盘输入位置
 
@@ -67,16 +72,16 @@
 
 ## 还未实现的主要能力
 
-- 手机服务端本地执行的 web_search / web_fetch 搜索工具。
+- 本地网页正文读取 web_fetch、通用 Tool Registry 与 Agent 自动编排；SearchMob 本地 web_search 基础路径已接入。
 - 通用 Tool Registry、AgentRun / AgentStep 持久化、工具权限 / 审批 / 审计。
-- 基础计算、日期时间、单位换算。
+- 基础计算、单位换算；date_time 已实现基础本机日期 / 时间查询。
 - 用户主动选择文件后的读取 / 搜索，以及 CSV / JSON / XLSX 数据分析。
 - 更完整的服务端管理能力：提示词版本、调用记录 / 图表、安全撤销与备份恢复 API、聚合用量统计。当前已实现四页基础管理台（总览 / 模型 / 工具 / 管理），但上述高级数据页和持久化功能仍未完成。
 - LaTeX 渲染、多 Provider 模型选择、附件、服务端聚合 Token / 耗时趋势；单条回复的真实 Token 用量已实现。
 - DeepSeek ASR / TTS 语音通话、Pad 双栏 / 三栏布局。
 - Windows 7 64 位完整服务端部署体验。
 
-**搜索状态特别说明：** 目前 Agent 联网搜索能够使用，但执行位置仍在 DeepSeek 云端，不是手机本地搜索。RustXNG 等候选仍处于兼容性 / 许可证评估阶段，不能视为已集成。本地工具通过验收前保留 S-010 现有路径，不静默伪装成本地搜索。
+**搜索状态特别说明：** 当前既保留 DeepSeek 云端 Agent 搜索，也已接入独立 SearchMob 本机搜索；两条路径有明确执行位置标识。本机搜索需单独安装 SearchMob，输入“本地搜索：关键词”显式触发。未实现的本地网页读取与通用工具编排仍不宣称完成。
 
 ## 当前唯一接续点
 
@@ -162,13 +167,11 @@
 - Android Server App CI #50591247693：success。
 - 三项 workflow 的 head SHA 均为 main 合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
 
-## 0.5.9 / 0.4.3 — 本地日期工具、上下文面板与管理后台改版（开发分支）
+## 0.5.9 / 0.4.3 — 最新候选状态（2026-12-20）
 
-- 本轮分支：feat/local-date-context-admin-v2；候选版本：Android Client 0.5.9 / versionCode 14，Android Server 0.4.3 / versionCode 7。
-- 本地 date_time：普通聊天和 Agent 对明确日期 / 时间问题使用手机服务端系统时钟与系统时区；不请求 DeepSeek、不依赖 API Key；相对日期和星期由本地计算。
-- Token / 上下文面板：在输入 Composer 正下方独立展示；Provider usage 显示真实累计输入 / 输出 / 缓存 / 思考 Token；上下文容量由模型元数据提供，DeepSeek Flash 声明 1,000,000 token。当前占用基于最近 40 条消息与草稿估算，并明确注明不含隐藏系统 / 工具提示词。
-- 服务端后台：按旧版知行 AI 后端的分区重做为总览、模型/API、提示词/Agent、调用记录、安全备份；总览与调用记录展示 SQLite 真实统计，模型/API 显示安全的 Provider 元数据；提示词可编辑并持久化到 SQLite。
-- 管理总览 / 提示词 API 显式仅允许 loopback；即使以后把服务监听改为局域网地址，也不会开放远端管理请求。
-- 本地 web_search / web_fetch 仍未实现。当前 deepseek_web_search 与 deepseek_read_url 明确属于 DeepSeek 云端托管工具，不冒充本地搜索。
-- RustXNG v0.41.0 Android ARM64 NDK 交叉编译探针：[工作流](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50594868534) 正在验证；候选许可证为 AGPL-3.0-or-later，未完成许可证评估前不随 APK 分发。
-- 本分支尚未完成最终 CI 与 APK 打包，未合并 main；真机验收也未开始。
+- 日期 / 时间：普通聊天与 Agent 的明确日期问题由服务端本机时钟和系统时区回答，不依赖模型猜测或 API Key。
+- Token / 上下文：输入栏下方独立面板展示真实 Provider usage（输入 / 输出 / 缓存 / 思考）；上下文占用与剩余容量为最近 40 条消息和草稿的估算值，明确标注不含隐藏提示词。
+- 服务端管理台：总览、模型/API、提示词/Agent、调用记录、安全备份五区；提示词补充规则持久化至 SQLite。管理 API 只允许 loopback 请求；远端请求返回 403；Provider 凭据不回传。
+- 本地搜索：SearchMob 伴侣应用桥接和 Agent 显式本地搜索入口已实现；查询失败不回退云端。SearchMob 需用户另行安装 / 启动。
+- 验证：Server Tests 48 passed；Android Client CI、Android Server App CI、RustXNG ARM64 编译探针均 success。
+- 当前候选 PR 尚未创建 / 合并；两端 APK Artifact 已生成。真机验收待完成。
