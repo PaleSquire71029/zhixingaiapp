@@ -1,6 +1,7 @@
 package us.zhixing.ai
 
 import android.content.Intent
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +18,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,6 +102,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import us.zhixing.ai.ui.components.DshSmallIconButton
@@ -150,12 +155,17 @@ internal fun DshWorkspaceScreen(
     }
     var streamingContent by remember { mutableStateOf("") }
     var streamingReasoning by remember { mutableStateOf("") }
+    val streamContentBuffer = remember { MutableStateFlow("") }
+    val streamReasoningBuffer = remember { MutableStateFlow("") }
     var thinkingEnabled by remember { mutableStateOf(true) }
     var useAgent by remember { mutableStateOf(false) }
     var serverModels by remember { mutableStateOf<List<ServerModel>>(emptyList()) }
     var modelsLoading by remember { mutableStateOf(false) }
     var modelsError by remember { mutableStateOf<String?>(null) }
-    var agentSteps by remember { mutableStateOf<List<String>>(emptyList()) }
+    var agentSteps by remember { mutableStateOf<List<AgentActivityStep>>(emptyList()) }
+    var agentStartedAtMillis by remember { mutableStateOf(0L) }
+    var agentElapsedSeconds by remember { mutableStateOf(0) }
+    var followOutput by remember { mutableStateOf(true) }
     var pageError by remember { mutableStateOf<String?>(null) }
     var unauthorized by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
@@ -272,27 +282,62 @@ internal fun DshWorkspaceScreen(
         }
     }
 
-    val followTail by remember {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            if (info.totalItemsCount == 0) return@derivedStateOf true
-            val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
-            val itemsBelowFold = info.totalItemsCount - 1 - last.index
-            if (itemsBelowFold > 1) return@derivedStateOf false
-            val overflow = (last.offset + last.size) - info.viewportEndOffset
-            overflow <= info.viewportSize.height / 2
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) followOutput = false
         }
     }
 
-    LaunchedEffect(messages.size, agentSteps.size, sending) {
-        val count = listState.layoutInfo.totalItemsCount
-        if (count > 0 && (sending || messages.isNotEmpty())) {
-            listState.animateScrollToItem(count - 1)
+    LaunchedEffect(atBottom) {
+        if (atBottom) followOutput = true
+    }
+
+    LaunchedEffect(selectedId) {
+        followOutput = true
+        listState.scrollToItem(0)
+    }
+
+    LaunchedEffect(messagesLoading, selectedId) {
+        if (!messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
+            val count = listState.layoutInfo.totalItemsCount
+            if (count > 0) listState.animateScrollToItem(count - 1)
+        }
+    }
+
+    // Batch deltas so the UI doesn't recompose for every tiny SSE chunk.
+    LaunchedEffect(sending) {
+        if (sending) {
+            while (sending) {
+                delay(80)
+                val nextContent = streamContentBuffer.value
+                val nextReasoning = streamReasoningBuffer.value
+                if (nextContent != streamingContent) streamingContent = nextContent
+                if (nextReasoning != streamingReasoning) streamingReasoning = nextReasoning
+            }
+        }
+    }
+
+    LaunchedEffect(sending, agentStartedAtMillis, useAgent) {
+        if (sending && useAgent && agentStartedAtMillis > 0L) {
+            while (sending) {
+                agentElapsedSeconds = ((SystemClock.elapsedRealtime() - agentStartedAtMillis) / 1000L)
+                    .toInt()
+                    .coerceAtLeast(0)
+                delay(1000)
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size, agentSteps.size) {
+        if (followOutput) {
+            delay(24)
+            val count = listState.layoutInfo.totalItemsCount
+            if (count > 0) listState.animateScrollToItem(count - 1)
         }
     }
 
     LaunchedEffect(streamingLength) {
-        if (sending && followTail) {
+        if (sending && followOutput) {
             val count = listState.layoutInfo.totalItemsCount
             if (count > 0) listState.scrollToItem(count - 1)
         }
@@ -361,7 +406,16 @@ internal fun DshWorkspaceScreen(
         draft = ""
         streamingContent = ""
         streamingReasoning = ""
-        agentSteps = if (useAgent) listOf("正在准备联网 Agent…") else emptyList()
+        streamContentBuffer.value = ""
+        streamReasoningBuffer.value = ""
+        followOutput = atBottom
+        agentStartedAtMillis = if (useAgent) SystemClock.elapsedRealtime() else 0L
+        agentElapsedSeconds = 0
+        agentSteps = if (useAgent) {
+            listOf(AgentActivityStep("agent", "准备联网 Agent", status = "running"))
+        } else {
+            emptyList()
+        }
 
         val listener = object : ChatStreamListener {
             override fun onUserMessage(message: ChatMessage) {
@@ -373,21 +427,21 @@ internal fun DshWorkspaceScreen(
             }
 
             override fun onDelta(content: String) {
-                scope.launch {
-                    if (selectedId == conversationId) streamingContent += content
-                }
+                streamContentBuffer.update { it + content }
             }
 
             override fun onReasoning(content: String) {
-                scope.launch {
-                    if (selectedId == conversationId) streamingReasoning += content
-                }
+                streamReasoningBuffer.update { it + content }
             }
 
             override fun onStatus(status: String) {
+                // Legacy status event; structured activity is handled through onActivity.
+            }
+
+            override fun onActivity(activity: AgentActivityStep) {
                 scope.launch {
-                    if (selectedId == conversationId && agentSteps.lastOrNull() != status) {
-                        agentSteps = (agentSteps + status).takeLast(8)
+                    if (selectedId == conversationId && agentSteps.lastOrNull() != activity) {
+                        agentSteps = agentSteps + activity
                     }
                 }
             }
@@ -397,8 +451,8 @@ internal fun DshWorkspaceScreen(
                     if (selectedId == conversationId) {
                         sending = false
                         streamCall = null
-                        streamingContent = ""
-                        streamingReasoning = ""
+                        streamingContent = streamContentBuffer.value
+                        streamingReasoning = streamReasoningBuffer.value
                         stopRequested = false
                         refreshMessages(conversationId)
                         refreshList()
@@ -411,8 +465,8 @@ internal fun DshWorkspaceScreen(
                     if (selectedId != conversationId) return@launch
                     sending = false
                     streamCall = null
-                    streamingContent = ""
-                    streamingReasoning = ""
+                    streamingContent = streamContentBuffer.value
+                    streamingReasoning = streamReasoningBuffer.value
                     if (stopRequested) {
                         pageError = null
                         stopRequested = false
@@ -624,7 +678,11 @@ internal fun DshWorkspaceScreen(
                                 }
                                 if (agentSteps.isNotEmpty()) {
                                     item(key = "agent-activity") {
-                                        DshAgentActivityCard(steps = agentSteps, running = sending)
+                                        DshAgentActivityCard(
+                                            steps = agentSteps,
+                                            running = sending,
+                                            elapsedSeconds = agentElapsedSeconds,
+                                        )
                                     }
                                 }
                                 if (sending) {
@@ -643,7 +701,7 @@ internal fun DshWorkspaceScreen(
                     }
 
                     AnimatedVisibility(
-                        visible = !atBottom && messages.isNotEmpty() && !(sending && followTail),
+                        visible = !atBottom && messages.isNotEmpty() && !(sending && followOutput),
                         enter = fadeIn() + scaleIn(initialScale = 0.85f),
                         exit = fadeOut() + scaleOut(targetScale = 0.85f),
                         modifier = Modifier
@@ -658,7 +716,10 @@ internal fun DshWorkspaceScreen(
                                 .clickable {
                                     scope.launch {
                                         val count = listState.layoutInfo.totalItemsCount
-                                        if (count > 0) listState.animateScrollToItem(count - 1)
+                                        if (count > 0) {
+                                            followOutput = true
+                                            listState.animateScrollToItem(count - 1)
+                                        }
                                     }
                                 },
                             contentAlignment = Alignment.Center,
