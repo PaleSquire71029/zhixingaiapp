@@ -146,3 +146,12 @@
 - SearchMob Android（AGPL-3.0）：https://github.com/FlintWave/SearchMob
 - DeepSeek Tool Calls：https://api-docs.deepseek.com/guides/tool_calls/
 - DeepSeek Chat Completions tool schema：https://api-docs.deepseek.com/api/create-chat-completion/
+
+
+## S-014 实施记录（2026-12-20）
+
+- 已新增 `ChatUiPreferences`，使用客户端独立 SharedPreferences 保存统计面板显示偏好；默认值为 `false`。
+- `DshWorkspaceScreen` 顶栏更多菜单增加显示 / 隐藏开关；偏好变更即时应用并持久化。
+- `DshUsageContextPanel` 增加面板内“隐藏”动作；隐藏后条件组合整个面板，bottomBar 不留占位。
+- 修改文件：`ChatUiPreferences.kt`、`DshWorkspaceScreen.kt`、`DshMobileUi.kt`。
+- 当前状态：已写入候选分支；CI 与目标手机验收待完成。S-014 不宣称解决 S-015 的聊天卡顿。
