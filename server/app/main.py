@@ -184,10 +184,13 @@ def create_app(
         # message content, identifiers, credentials or device tokens.
         overview = request.app.state.store.get_admin_overview()
         provider_url = urlsplit(request.app.state.deepseek_base_url)
+        safe_host = provider_url.hostname or ""
+        if provider_url.port:
+            safe_host += f":{provider_url.port}"
         overview["provider"] = {
             "name": "DeepSeek",
             "model": request.app.state.deepseek_model,
-            "base_url": f"{provider_url.scheme}://{provider_url.netloc}",
+            "base_url": f"{provider_url.scheme}://{safe_host}",
             "api_key_configured": bool(request.app.state.deepseek_api_key),
         }
         return overview
