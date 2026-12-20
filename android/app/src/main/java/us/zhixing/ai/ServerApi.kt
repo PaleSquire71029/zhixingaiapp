@@ -52,6 +52,13 @@ data class ChatMessage(
     val usage: TokenUsage? = null,
 )
 
+data class ServerProviderInfo(
+    val name: String,
+    val model: String,
+    val baseUrl: String,
+    val apiKeyConfigured: Boolean,
+)
+
 data class ServerModel(
     val id: String,
     val name: String,

@@ -104,6 +104,10 @@ private data class ServerAdminOverview(
     val totalTokens: Long,
     val databaseSizeBytes: Long,
     val recentReplies: List<AdminRecentReply>,
+    val providerName: String,
+    val providerModel: String,
+    val providerBaseUrl: String,
+    val providerApiKeyConfigured: Boolean,
 )
 
 private fun fetchServerAdminOverview(baseUrl: String): ServerAdminOverview {
@@ -121,6 +125,7 @@ private fun fetchServerAdminOverview(baseUrl: String): ServerAdminOverview {
         }
         val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         val usage = payload.optJSONObject("usage") ?: JSONObject()
+        val provider = payload.optJSONObject("provider") ?: JSONObject()
         val recentArray = payload.optJSONArray("recent_replies")
         val recent = buildList {
             if (recentArray != null) {
@@ -146,6 +151,10 @@ private fun fetchServerAdminOverview(baseUrl: String): ServerAdminOverview {
             totalTokens = usage.optLong("total_tokens"),
             databaseSizeBytes = payload.optLong("database_size_bytes"),
             recentReplies = recent,
+            providerName = provider.optString("name", "DeepSeek"),
+            providerModel = provider.optString("model", "deepseek-flash"),
+            providerBaseUrl = provider.optString("base_url"),
+            providerApiKeyConfigured = provider.optBoolean("api_key_configured"),
         )
     } finally {
         connection.disconnect()
@@ -480,6 +489,9 @@ private fun ServerConsole() {
                         },
                     )
                     ConsoleTab.MODEL -> ModelPage(
+                        providerName = adminOverview?.providerName ?: "DeepSeek",
+                        providerModel = adminOverview?.providerModel ?: "deepseek-flash",
+                        providerBaseUrl = adminOverview?.providerBaseUrl.orEmpty(),
                         keyConfigured = keyConfigured,
                         apiKeyDraft = apiKeyDraft,
                         onApiKeyChange = { apiKeyDraft = it },
@@ -651,6 +663,9 @@ private fun OverviewPage(
 
 @Composable
 private fun ModelPage(
+    providerName: String,
+    providerModel: String,
+    providerBaseUrl: String,
     keyConfigured: Boolean,
     apiKeyDraft: String,
     onApiKeyChange: (String) -> Unit,
@@ -658,14 +673,15 @@ private fun ModelPage(
     onSave: () -> Unit,
     onClear: () -> Unit,
 ) {
-    ConsoleCard("DeepSeek 模型配置") {
+    ConsoleCard("模型与 API") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("DeepSeek Flash", color = ConsoleInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text("deepseek-flash", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+                Text(providerName, color = ConsoleInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(providerModel, color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
             }
             StatePill("当前模型", ConsoleBlue)
         }
+        InfoRow("API Base URL", providerBaseUrl.ifBlank { "服务启动后读取" })
         ConsoleDivider()
         Text(
             if (keyConfigured) "API Key 已通过 Android Keystore + AES-GCM 加密保存" else "尚未配置 API Key",

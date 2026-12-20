@@ -886,6 +886,10 @@ def test_server_overview_is_loopback_only_and_contains_aggregate_stats(tmp_path)
         assert data["messages"] == 2
         assert data["assistant_replies"] == 1
         assert data["usage"]["total_tokens"] == 40
+        assert data["provider"]["name"] == "DeepSeek"
+        assert data["provider"]["model"] == "deepseek-flash"
+        assert data["provider"]["api_key_configured"] is True
+        assert "server-secret" not in data["provider"]
         assert "private message content" not in response.text
         assert "server-secret" not in response.text
 

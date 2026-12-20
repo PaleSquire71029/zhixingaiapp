@@ -10,6 +10,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
@@ -181,7 +182,15 @@ def create_app(
         # This unauthenticated aggregate endpoint is available only because the
         # Android and Termux launchers bind Uvicorn to 127.0.0.1. It returns no
         # message content, identifiers, credentials or device tokens.
-        return request.app.state.store.get_admin_overview()
+        overview = request.app.state.store.get_admin_overview()
+        provider_url = urlsplit(request.app.state.deepseek_base_url)
+        overview["provider"] = {
+            "name": "DeepSeek",
+            "model": request.app.state.deepseek_model,
+            "base_url": f"{provider_url.scheme}://{provider_url.netloc}",
+            "api_key_configured": bool(request.app.state.deepseek_api_key),
+        }
+        return overview
 
     @app.get("/api/v1/models")
     def list_models(
