@@ -373,7 +373,7 @@ internal fun DshWorkspaceScreen(
             listState.animateScrollToItem(targetIndex)
             highlightedSearchMessageId = targetId
             pendingSearchMessageId = null
-        } else if (messages.isNotEmpty()) {
+        } else {
             pendingSearchMessageId = null
             pageError = "该搜索结果已不在当前会话中。"
         }
@@ -406,6 +406,7 @@ internal fun DshWorkspaceScreen(
             messageSearchError = null
             return
         }
+        messageSearchResults = emptyList()
         messageSearchJob = scope.launch {
             messageSearchLoading = true
             messageSearchError = null
