@@ -840,3 +840,21 @@
 - 真机验收：未完成；需长回答、Agent 多步、手动上滑 / 回到底部测试。
 - 遗留问题：超长 Markdown 分段、完整消息动作、会话全文搜索和宽屏 UI 仍属于 S-016。
 - 下一步：S-016 聊天界面补全。
+
+
+### S-016 第一批 — 消息分享与长代码块折叠（候选）
+
+- 日期：2026-12-20
+- 分支：`feat/chat-message-actions`。
+- 目标：在现有 SimpleChat / DSH 视觉基线上补齐有真实系统动作的消息操作，并减少长代码块占据长页面。
+- 修改文件：`android/app/src/main/java/us/zhixing/ai/DshMobileUi.kt`、`DshWorkspaceScreen.kt`、`ui/markdown/MarkdownRenderer.kt`。
+- 实现：
+  - 用户消息操作区新增系统分享按钮，原复制与时间显示保留。
+  - 助手回复新增系统分享按钮，原复制和 usage 信息保留。
+  - Android ACTION_SEND + 系统 chooser 分享单条消息文本；失败时显示页面错误，不伪造成功。
+  - Markdown fenced code block 超过 18 行默认折叠为 18 行，提供“展开全部 / 收起”。
+  - 折叠态只对可见部分执行代码高亮；复制仍使用完整代码，HTML 预览仍只在闭合且可预览时显示。
+- 验证：待 Android Client CI / PR checks。
+- 真机验收：待验证分享面板、复制、长代码块展开和滚动稳定性。
+- 遗留：会话全文搜索、宽屏双栏、超长普通 Markdown 分段阅读仍未完成。
+- 下一步：通过 CI 后继续 S-016 剩余聊天界面能力，不暴露未实现的重生成 / 编辑 / 附件入口。
