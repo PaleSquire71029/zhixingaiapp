@@ -1,6 +1,6 @@
 # 本地搜索、SimpleChat 风格聊天 UI 与服务端体验规划
 
-> 文档日期：2026-12-19。S-009 普通聊天和 S-010 云端托管搜索已可用；本地搜索、通用工具注册表、DSH 风格聊天页和新服务端管理台均未实现。
+> 文档日期：2026-12-20。S-009 普通聊天与 S-010 DeepSeek 云端托管搜索已可用；本地 date_time 工具已实现；手机本地网页搜索与通用 Tool Registry 尚未实现；客户端 Token / 上下文面板和服务端五区后台已在 0.5.9 / 0.4.3 候选分支开发。
 
 > 最新执行状态覆盖（2026-12-19）：客户端 0.5.4 已按用户设备实际安装的 Pokanshuu/Simple-Chat v1.1.3 移植主聊天视觉基线，Android Client CI #50504042488 已通过；目标手机视觉 / 交互验收尚未完成。本地搜索与通用 Tool Registry 仍未实现。当前唯一接续点以 docs/NEXT_SESSION_HANDOFF.md 为准；本文件中早期 S-011 的本地工具规划不表示本地搜索已经集成。
 
@@ -147,3 +147,10 @@ S-011 验证 RustXNG Android 兼容性 / 许可证，冻结 Tool Registry 和首
 - 搜索备选：[HuyPP03/websift](https://github.com/HuyPP03/websift)（MIT）。
 - 官方模型工具调用协议：[DeepSeek Tool Calls](https://api-docs.deepseek.com/guides/tool_calls/)。
 - 当前旧版知行 AI 管理台参考：PaleSquire71029/calculator 仓库中的 ai-admin.html。
+
+## 10. 2026-12-20 执行状态更新
+
+- 本地 date_time：已在服务端实现；普通聊天 / Agent 对明确日期 / 时间问题都在 API Key 校验前读取手机服务端时钟与时区。它是 R0 确定性工具，不访问网络。
+- web_search / web_fetch：仍未在手机本地实现。现有 Agent 使用 deepseek_web_search / deepseek_read_url，执行位置在 DeepSeek 云端。
+- RustXNG v0.41.0：Cargo.toml 声明 Rust 1.89 与 AGPL-3.0-or-later；GitHub 官方 Release 有 aarch64-unknown-linux-gnu，而没有 aarch64-linux-android 预编译资产。Android NDK 交叉编译探针由仓库 CI 独立验证。即使编译通过，也必须先完成 AGPL 许可证评估、Android 运行时集成、启动/停止、健康检查、索引与真实搜索源测试后才能视为“本地搜索已集成”。
+- 服务端后台现已采用旧管理后台同类分区：总览 / 模型API / 提示词Agent / 调用记录 / 安全备份。统计来源是实际 SQLite 数据；没有失败请求 / TPS / 延迟日志时仍不显示虚假数字。

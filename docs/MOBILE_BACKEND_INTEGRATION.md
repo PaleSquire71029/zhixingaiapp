@@ -1,6 +1,6 @@
 # Android 与后端接入契约
 
-> 日期：2026-12-20；当前契约：v1 配对 / 会话 + P2 普通聊天 SSE + S-010 只读联网 Agent SSE + 0.4.1 模型元数据 + 0.5.8 逐条 usage；语音仍为后续阶段。
+> 日期：2026-12-20；候选契约：v1 配对 / 会话 + P2 普通聊天 SSE + S-010 Agent SSE + 0.5.9 模型上下文元数据 / 逐条 usage / 本地 date_time + 0.4.3 后台管理接口；main 仍维持 0.5.8 / 0.4.2。语音仍为后续阶段。
 
 ## 1. 当前测试拓扑
 
@@ -249,3 +249,23 @@ Assistant 历史消息在有真实 Provider usage 时额外返回：
 - 逐条用量可在客户端回复下方查看。服务端聚合请求 / 费用 / 延迟趋势尚未实现，管理台显示“暂无统计”。
 
 协议依据：DeepSeek 官方 [Anthropic API Streaming and Token Usage](https://api-docs.deepseek.com/guides/anthropic_api/)、[Web Tools Usage](https://api-docs.deepseek.com/guides/web_tools/) 和 [Messages API reference](https://api-docs.deepseek.com/zh-cn/api/create-message/)。
+
+## 14. 本地日期工具、上下文容量与后台管理 API（候选 0.5.9 / 0.4.3）
+
+### 本地 date_time
+
+- 普通聊天与 Agent 的明确日期 / 时间意图都会先调用服务端 resolve_local_datetime；分支发生在 API Key 校验之前，不向 DeepSeek 发请求。
+- 通过设备系统时区返回“今天 / 明天 / 昨天 / 后天 / 星期几 / 当前时间”。
+- 普通聊天 / Agent 仍用既有 SSE 事件序列；stage 的 kind=date_time 标明本地时钟执行。
+- 非日期意图不接管；“明天天气”仍走现有 Agent 联网流程。
+
+### 模型上下文窗口
+
+GET /api/v1/models 的 item 对 deepseek-flash 附加 context_window_tokens: 1000000。未知模型可返回 null；客户端不得猜测容量。
+
+### 管理 API
+
+- GET /api/v1/server/overview：SQLite 真实设备 / 会话 / 消息 / 回复数、累计 Provider usage、数据库大小、最近回复摘要、Provider 名称 / 模型 / 脱敏 Base URL / Key configured 布尔值。
+- GET /api/v1/server/prompts 与 PUT /api/v1/server/prompts：读取 / 保存 chat_additional_prompt 和 agent_additional_prompt，写入 SQLite service_settings，单项最大 12,000 字符。
+- 以上后台接口显式要求 request client IP 为 loopback；非本机来源 HTTP 403，即使以后把 Uvicorn listener 改为 LAN 也不开放。
+- Provider Base URL 只回传 scheme / hostname / port，不返回 userinfo、密码或 API Key。
