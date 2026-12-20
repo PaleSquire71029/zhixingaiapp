@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -967,6 +968,7 @@ internal fun SimpleChatPopupItem(
 internal fun DshMobileMessageItem(
     message: ChatMessage,
     onCopy: (String) -> Unit,
+    onShare: (String) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     if (message.role.equals("user", ignoreCase = true)) {
@@ -1014,6 +1016,16 @@ internal fun DshMobileMessageItem(
                             size = 32.dp,
                             iconSize = 17.dp,
                         )
+                        DshSmallIconButton(
+                            icon = Icons.Outlined.Share,
+                            contentDescription = "分享消息",
+                            onClick = {
+                                onShare(message.content)
+                                actionsVisible = false
+                            },
+                            size = 32.dp,
+                            iconSize = 17.dp,
+                        )
                     }
                 }
             }
@@ -1049,6 +1061,11 @@ internal fun DshMobileMessageItem(
                         icon = Icons.Outlined.ContentCopy,
                         contentDescription = "复制回复",
                         onClick = { onCopy(message.content) },
+                    )
+                    DshSmallIconButton(
+                        icon = Icons.Outlined.Share,
+                        contentDescription = "分享回复",
+                        onClick = { onShare(message.content) },
                     )
                 }
                 message.usage?.let { usage ->
