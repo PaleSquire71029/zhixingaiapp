@@ -147,8 +147,14 @@
 本地 `web_search` 基础路径现已接入，但当前还不是通用 Agent Tool Registry：
 
 - 通过 SearchMob 独立 Android 应用的 loopback API 执行；应用需另行安装并启动，知行 APK 不包含 SearchMob。
-- 用户明确输入“本地搜索：关键词”或其他受支持前缀时触发；当前服务端直接格式化返回检索结果，不再交给模型做多步工具编排。
+- 用户明确输入“本地搜索：关键词”“本机搜索：关键词”或“SearchMob search:”时触发；泛化“帮我查一下 / 搜一下 / 联网搜索”不会触发本地路由。当前服务端直接格式化返回检索结果，不再交给模型做多步工具编排。
 - SearchMob 不可用或请求失败会明确返回错误，不静默回退到 DeepSeek。
 - 普通 Agent 请求仍使用 DeepSeek 托管的 web_search / read_url。
 - 尚未实现本地网页正文读取 web_fetch、模型自动选择本地 / 云端工具、通用注册表 schema / 权限 / 预算 / 审批 / 取消 / 审计等能力。
 - CI 中搜索请求使用 MockTransport 测试，不等于真实手机上 SearchMob 的运行和联网结果已经验收。
+
+### 路由误接管防护
+
+- SearchMob 本地路由严格要求显式“本地 / 本机 / SearchMob”前缀。
+- “帮我查一下”“搜一下”“联网搜索”等普通用语留在常规 Agent 路径，防止用户没有指定本机执行位置时被强制切换。
+- 对应正反例已加入 `test_local_search_query_requires_explicit_local_search_wording`。
