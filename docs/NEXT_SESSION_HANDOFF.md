@@ -176,15 +176,15 @@
 ### 候选分支最终 CI / APK
 
 - PR #4 最终 Server Tests [#50600351976](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351976)：success，48 passed，包含普通搜索表达不触发本地路由的回归断言。
-- Android Client CI [#50595148318](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318)：success；客户端 Artifact ID 17353601546，ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318/artifacts/17353601546)。
+- Android Client CI [#50600351974](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974)：success；客户端 Artifact ID 17355152872，ZIP SHA-256 `2640c701932b29387ab4034e7634c3bdd41b0cc431a4a07e96755d1a43c4d7d1`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974/artifacts/17355152872)。
 - Android Server App CI [#50596476614](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614)：success；服务端 Artifact ID 17354086246，ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614/artifacts/17354086246)。
 - RustXNG v0.41.0 Android ARM64 探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811)：success；ELF 64-bit ARM aarch64，Android 24，二进制 37,757,792 bytes。它仅为独立编译探针，不是当前运行时搜索实现，也未随 APK 发布。
-- PR：待从 `feat/local-date-context-admin-v2` 创建并运行 PR checks。
+- PR #4 已于 2026-12-20 squash merge 至 main；合并提交 `52d1bc2ead4df654eae59bf3799c1953e00282c7`。
 - 真机验收：待用户安装客户端 0.5.9、服务端 0.4.3 与 SearchMob 后验证面板布局、Token / 上下文数值、管理台、日期、搜索服务状态及真实搜索查询。CI 测试中的 SearchMob HTTP 是 MockTransport，不等同真实手机端到端验收。
 
 ### 下一步唯一接续点
 
-创建并检查 PR；PR CI 全部成功后合并 main。之后以用户实际安装和截图反馈完成真机验收，不提前宣称本地搜索整体完成。
+安装客户端 0.5.9、服务端 0.4.3 与 SearchMob v26.11.02，在目标手机验收 UI、Token / 上下文、服务端后台、日期和本地搜索真实查询；本地 web_fetch 和通用 Tool Registry 留作后续独立里程碑。
 
 
 ## PR #4 合并与最终 Artifact（2026-12-20）

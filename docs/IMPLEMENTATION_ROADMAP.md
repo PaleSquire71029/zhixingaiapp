@@ -272,4 +272,4 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 最终 APK Artifact：客户端 17355152872，服务端 17356125093；下载地址与 ZIP SHA-256 见 README。
 - SearchMob 桥接现在位于 main；显式本地搜索路由有普通用语不误接管的回归测试。
 - 下一阶段重点：用户设备安装、UI / Token / 上下文 / 管理台 / 本地日期与真实搜索验收；之后再做本地 web_fetch 和通用 Tool Registry。
-- main 合并后的 push 工作流仍需独立复核；即使通过也不等于真机验收。
+- main 合并后的 Server Tests #50600521762、Android Client #50600521790、Android Server App #50600521799 均 success；RustXNG 可选探针 #50600521789 仍在运行。真机验收仍待用户完成。

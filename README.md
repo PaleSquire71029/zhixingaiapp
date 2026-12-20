@@ -18,7 +18,7 @@
 - [下载 0.5.9 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974/artifacts/17355152872)
 - [下载 0.4.3 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911/artifacts/17356125093)
 - 两个 Artifact 当前预计保留至 **2026-12-27 UTC**，以 GitHub 页面显示为准。
-- main 合并后自动触发的 push 复核：Server Tests [#50600521762](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521762)、Android Client [#50600521790](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521790)、Android Server App [#50600521799](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521799)、RustXNG 探针 [#50600521789](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521789) 已触发；这些是合并后 main 的独立复核，不是设备验收。
+- main 合并提交的 push 复核：Server Tests [#50600521762](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521762)、Android Client [#50600521790](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521790)、Android Server App [#50600521799](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521799) 均 success；额外 RustXNG 探针 [#50600521789](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521789) 仍在运行。
 - **目标手机验收仍未完成**；CI 成功不等于设备上已验证。
 
 ## 本地搜索状态（2026-12-20）
@@ -144,7 +144,7 @@
 - 真机验收：待用户确认，CI 不等于真机通过。
 - 真机验收：待用户安装 0.5.6 后确认。0.5.5 Artifact 仍是复现旧问题的版本。
 
-## 当前 UI 开发：SimpleChat 参考式聊天设置面板（开发中）
+## 历史 UI 开发：SimpleChat 参考式聊天设置面板（0.5.7 已完成代码）
 
 用户希望把模式按钮展开内容做成参考右图的独立面板：输入卡在上方，设置卡在下方。面板包含普通对话 / 联网 Agent、思考滑杆、模型区域和刷新入口。
 

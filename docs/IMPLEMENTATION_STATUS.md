@@ -414,7 +414,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 ## 0.5.9 / 0.4.3 实现（已合并 main；真机待验收）
 
 - [x] 普通聊天和 Agent 的日期 / 时间问题使用手机服务端本地系统时钟与时区；在 API Key 检查前执行。
-- [x] 新增 date_time 单测和 Agent API 测试；普通聊天日期 API 测试已加入最新提交，待本轮 Server Tests 复核。
+- [x] 新增 date_time 单测和 Agent API 测试；普通聊天日期 API 测试通过 PR #4 Server Tests（48 passed）。
 - [x] DeepSeek Flash 模型元数据声明 1,000,000 token 上下文容量；自定义未知模型不猜值。
 - [x] Composer 下方独立 Token / 上下文面板：真实 usage 累计、输入 / 输出 / 缓存 / 思考、最近 40 条上下文占用估算、预计剩余容量。
 - [x] 服务端管理台改为总览 / 模型API / 提示词Agent / 调用记录 / 安全备份五分区。
@@ -442,5 +442,5 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] main 包含客户端 0.5.9 / versionCode 14 和服务端 0.4.3 / versionCode 7。
 - [x] Server Tests #50600351976：48 passed；Client #50600351974、Server App #50600351911 均 success。
 - [x] 客户端 Artifact 17355152872；服务端 Artifact 17356125093；链接与 SHA-256 见 README。
-- [ ] 合并后 main push 独立工作流最终复核。
+- [x] 合并后 main push 的 Server Tests #50600521762、Android Client #50600521790、Android Server App #50600521799 均 success；额外 RustXNG 兼容性探针 #50600521789 仍在运行。
 - [ ] 目标手机端到端验收；本地 web_fetch、通用 Tool Registry 和模型自主编排仍未实现。
