@@ -1,6 +1,6 @@
 # SimpleChat Android v1.1.3 UI 适配记录
 
-> 当前状态：客户端 0.5.5 已接入 SimpleChat v1.1.3 的主聊天视觉基线，并统一顶部 / 模式浮层及 IME 输入栏定位；Android Client CI #50505688066 通过。目标手机视觉 / 键盘行为验收待完成。
+> 当前状态：客户端 0.5.6 延续 SimpleChat v1.1.3 主聊天视觉基线；底部模式菜单已改为 Composer 内联布局以避免遮挡 Agent 活动卡片。Android Client Run #50585349367 已通过；目标手机验收待用户确认。
 
 ## 上游项目与版本
 
@@ -68,3 +68,16 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 ## 0.5.5 真机截图复核（2026-12-20）
 
 目标手机截图显示模式菜单浮层虽然已采用统一样式，但会遮挡 Composer 上方的 Agent 活动卡片。定位：`DshMobileComposer` 内部的模式 Popup 采用 `Alignment.BottomStart`，在底部胶囊上方展开；Popup 不占用 `Scaffold` 的布局空间，聊天列表不会自动为其让位。该问题属于实际布局 / 可用性缺陷，不能以 Popup 阴影或层级样式修饰代替修复。后续需保留所有菜单项和 Agent 活动内容，调整浮层呈现与聊天内容的空间关系，并在 IME 打开 / 关闭两种状态下检查锚点和 Insets。0.5.5 原 CI 结果不代表此问题已修复。
+
+
+## 0.5.6 模式菜单与输入栏布局修复（2026-12-20）
+
+0.5.5 真机截图确认底部模式 Popup 向上覆盖 Agent 活动卡片，并侵入输入栏可用空间。0.5.6 不再用独立 Popup 承载底部菜单，而是在 Composer 的 Column 中插入 AnimatedVisibility 菜单行。菜单展开后，Composer / Scaffold bottomBar 高度真实增加，聊天 LazyColumn 得到相应缩小的视口；Agent 内容仍保留在列表中，不会被菜单窗口盖住。
+
+- 模式菜单仍为 SimpleChatPopupCard / SimpleChatPopupItem 风格，宽 176dp，普通对话 / 联网 Agent / 深度思考三项保留。
+- 菜单与模式胶囊左边缘对齐；按钮支持切换展开 / 收起。
+- 返回键关闭菜单；输入框重新获得焦点时自动关闭菜单，避免键盘打开后菜单残留。
+- IME 仍由 adjustResize 和 Compose navigationBarsPadding / imePadding 处理。Compose Insets modifier 自动跟随 IME Insets 动画；未增加手动 WindowInsets 动画进度或键盘高度偏移。
+- Android Client Run #50585349367：success；单测、Debug APK 构建和 Artifact 上传通过。
+- APK Artifact ID：17349557205；SHA-256：2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- 当前状态：代码已提交至修复分支；真机验收待用户确认。

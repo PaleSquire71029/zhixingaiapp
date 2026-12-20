@@ -7,15 +7,15 @@
 
 ## 当前版本
 
-- **Android 客户端：0.5.5 / versionCode 10**
+- **Android 客户端：0.5.6 / versionCode 11**
 - **图形化 Android 服务端：0.4.0**
-- **Android Client CI：[#50505688066](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066)，success**
-- 已通过：:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传和 CI cleanup。
-- APK Artifact：zhixing-ai-debug-apk，ID 17316512899，16,738,880 bytes；SHA-256 8b7231caafefc42ee8dae0b11b6ce547cf2396461bb90588bde484964ef3e6dc；保留至 2026-12-26 UTC。
-
-[下载 0.5.5 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50505688066/artifacts/17316512899)
-
-0.5.5 修复聊天页两个弹出菜单的样式，并补上输入法弹出时输入栏的窗口避让；服务端 API、SQLite、配对、SSE 和 Key 管理不变，已配对服务端 0.4.0 无需升级或重配。CI 通过不等于目标手机键盘行为已验收。
+- **Android Client CI：[#50585349367](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367)，success。**
+- 已通过：:app:testDebugUnitTest、:app:assembleDebug、APK Artifact 上传。
+- APK Artifact：zhixing-ai-debug-apk，ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
+- [下载 0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)
+- 本轮代码：模式菜单从独立 Popup 改为 Composer 内参与测量的布局；输入框重新获得焦点时关闭菜单；返回键可收起菜单。
+- 本轮保留 0.5.5 的 adjustResize、navigationBarsPadding 与 imePadding，不叠加手动键盘高度偏移。
+- CI 成功仅表示单测 / 编译 / 打包成功；目标手机菜单 / IME 验收仍待用户确认。
 
 ## 0.5.5 — 修复菜单外观与键盘输入位置
 
@@ -74,9 +74,7 @@
 
 ## 当前唯一接续点
 
-先在目标 Android 手机上安装 0.5.4 客户端，验收单行顶栏、空态、用户气泡、底部输入面板、模式胶囊、语音 / 发送按钮，以及仍保留的抽屉、Markdown、reasoning、Agent 和键盘避让。提供首页与实际对话截图后再修正。不要把 CI 当作手机验收。
-
-完成这轮真实设备验收后，再以 docs/LOCAL_SEARCH_AND_WHITE_UI_PLAN.md 与 docs/LOCAL_AGENT_TOOLS_PLAN.md 为依据，继续手机本地搜索和通用工具系统；不提前拆成连续微步骤。
+先安装 0.5.6 修复版，重点确认模式菜单展开后是否真实推动 Composer / Scaffold 重新布局，Agent 活动卡片不再被菜单盖住；再检查键盘打开 / 收起时输入栏与菜单的位置和动画。CI 构建通过后仍须由用户在目标手机验收。完成前不启动本地搜索或 Agent Tool Registry 新主题。
 
 ## 跨会话开发入口
 
@@ -119,3 +117,17 @@
 ## 0.5.5 目标手机反馈（2026-12-20）
 
 用户提供的 0.5.5 真机截图显示：模式菜单虽然已采用 SimpleChat 浮层外观，但菜单展开时会覆盖 Agent 活动卡片区域。该现象不是 CI 能检测的编译问题，而是 Popup 在底部 Composer 锚点上方展开时，与聊天内容视口发生视觉遮挡。当前不标记菜单布局验收通过，也不把现有 0.5.5 APK 当作本轮修复版。下一步应调整模式菜单的呈现位置 / 内容区避让关系，并同时检查键盘弹出状态下 Popup 锚点坐标与窗口 Insets；完成后重新跑 Android 单测和 APK 构建，再由用户真机确认。
+
+
+## 0.5.6 — 模式菜单参与 Composer 布局（2026-12-20）
+
+- 移除底部模式按钮的独立 `Popup` 窗口，菜单改为 Composer 内部的 `AnimatedVisibility` 内容。
+- 菜单展开时增加 bottomBar 实际测量高度，`Scaffold` 同步缩小聊天视口；Agent 活动卡片不会再被菜单作为独立浮层覆盖。
+- 菜单左边缘与 32dp 设置按钮后的模式胶囊对齐；保留普通对话、联网 Agent、深度思考三个选项及原有回调。
+- 系统返回键收起菜单；输入框重新获得焦点时自动收起菜单。
+- 保留 `adjustResize`、`navigationBarsPadding()`、`imePadding()`。Compose Insets padding modifiers 会跟随 IME Insets 动画；不再增加第二套手动键盘偏移。
+- Android Client Run #50585349367：success；已通过 :app:testDebugUnitTest、:app:assembleDebug 与 Artifact 上传。
+- APK Artifact：ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
+- [下载 0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- 真机验收：待用户确认，CI 不等于真机通过。
+- 真机验收：待用户安装 0.5.6 后确认。0.5.5 Artifact 仍是复现旧问题的版本。

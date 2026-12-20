@@ -1,6 +1,6 @@
 # 知行 AI：当前实现状态
 
-> 最后更新：2026-12-19。状态只记录已提交代码与已验证事实，不把计划当作完成。
+> 最后更新：2026-12-20。状态只记录已提交代码与已验证事实，不把计划当作完成。
 
 ## 已实现并提交
 
@@ -340,3 +340,18 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 用户目标手机验收；CI 通过不等于真机验收。
 
 当前 0.5.5 APK Artifact #50505688066 / ID 17316512899 是问题复现版本，不能标记为本轮修复版。
+
+
+## S-011 后续修复 — 0.5.6 模式菜单布局与 IME 协调（代码已提交，CI / 真机待验收）
+
+- [x] 根据 0.5.5 真机截图确认模式 Popup 覆盖 Agent 活动卡片。
+- [x] 移除 Composer 模式菜单的独立 `Popup`，改为 Composer 内部参与测量的 `AnimatedVisibility` 行。
+- [x] 菜单展开时 bottomBar 实际增高，Scaffold 为聊天内容缩小视口；不隐藏 Agent 活动卡片、不删减菜单项。
+- [x] 保留普通对话、联网 Agent、深度思考三种选项和既有回调。
+- [x] 加入返回键关闭菜单；输入框获得焦点时关闭菜单。
+- [x] 复核 Insets 路径：Manifest 继续使用 `adjustResize`，bottomBar 继续使用 `navigationBarsPadding().imePadding()`；不叠加手动 IME 高度偏移。
+- [x] 客户端版本升级为 0.5.6 / versionCode 11；服务端保持 0.4.0。
+- [x] Android Client Run #50585349367 success：:app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传均通过。
+- [x] APK Artifact：ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
+- [ ] 用户在目标 Android 手机上验收菜单不遮挡 Agent / 输入框，以及键盘开合时输入栏位置。
+- [ ] 真机确认通过前，不将 S-011 聊天 UI 整体验收为完成；不提前启动本地搜索 / Tool Registry 新主题。

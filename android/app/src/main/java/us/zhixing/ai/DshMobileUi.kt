@@ -1,5 +1,6 @@
 package us.zhixing.ai
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -58,14 +59,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -75,9 +75,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
@@ -318,6 +316,10 @@ internal fun DshMobileComposer(
     val modeActive = useAgent || thinkingEnabled
     var modeMenuExpanded by remember { mutableStateOf(false) }
 
+    BackHandler(enabled = modeMenuExpanded) {
+        modeMenuExpanded = false
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = scheme.background,
@@ -362,11 +364,52 @@ internal fun DshMobileComposer(
                         keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
                         singleLine = false,
                         maxLines = 6,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp, max = 160.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 26.dp, max = 160.dp)
+                            .onFocusChanged { focusState ->
+                                if (focusState.isFocused) modeMenuExpanded = false
+                            },
                     )
                 }
 
                 Spacer(Modifier.height(12.dp))
+
+                AnimatedVisibility(visible = modeMenuExpanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // The settings action is 32dp wide and the action-row gap is 8dp.
+                        // Align the menu's leading edge with the mode pill below.
+                        Spacer(Modifier.width(32.dp))
+                        SimpleChatPopupCard(modifier = Modifier.width(176.dp)) {
+                            SimpleChatPopupItem(
+                                label = "普通对话",
+                                height = 52.dp,
+                                onClick = { onSelectNormal(); modeMenuExpanded = false },
+                            )
+                            SimpleChatPopupItem(
+                                label = "联网 Agent",
+                                height = 52.dp,
+                                onClick = { onSelectAgent(); modeMenuExpanded = false },
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                color = SimpleChatPalette.Divider,
+                                thickness = 1.dp,
+                            )
+                            SimpleChatPopupItem(
+                                label = "深度思考",
+                                icon = Icons.Outlined.Psychology,
+                                trailingLabel = if (thinkingEnabled) "开启" else "关闭",
+                                enabled = !useAgent && !sending,
+                                height = 52.dp,
+                                onClick = { onToggleThinking(); modeMenuExpanded = false },
+                            )
+                        }
+                    }
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -381,65 +424,29 @@ internal fun DshMobileComposer(
                         outline = scheme.outline,
                     )
 
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .height(32.dp)
-                                .clip(SimpleChatPillShape)
-                                .background(if (modeActive) scheme.secondaryContainer else Color.Transparent)
-                                .border(1.dp, if (modeActive) scheme.primary else scheme.outline, SimpleChatPillShape)
-                                .clickable { modeMenuExpanded = true }
-                                .padding(horizontal = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AutoAwesome,
-                                contentDescription = "对话模式",
-                                tint = if (modeActive) scheme.primary else scheme.onSurface,
-                                modifier = Modifier.size(17.dp),
-                            )
-                            Icon(
-                                imageVector = Icons.Outlined.ExpandMore,
-                                contentDescription = "展开模式",
-                                tint = if (modeActive) scheme.primary else scheme.onSurface,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                        if (modeMenuExpanded) {
-                            Popup(
-                                alignment = Alignment.BottomStart,
-                                offset = IntOffset(0, with(LocalDensity.current) { (-8).dp.roundToPx() }),
-                                onDismissRequest = { modeMenuExpanded = false },
-                                properties = PopupProperties(focusable = true),
-                            ) {
-                                SimpleChatPopupCard(modifier = Modifier.width(176.dp)) {
-                                    SimpleChatPopupItem(
-                                        label = "普通对话",
-                                        height = 52.dp,
-                                        onClick = { onSelectNormal(); modeMenuExpanded = false },
-                                    )
-                                    SimpleChatPopupItem(
-                                        label = "联网 Agent",
-                                        height = 52.dp,
-                                        onClick = { onSelectAgent(); modeMenuExpanded = false },
-                                    )
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 12.dp),
-                                        color = SimpleChatPalette.Divider,
-                                        thickness = 1.dp,
-                                    )
-                                    SimpleChatPopupItem(
-                                        label = "深度思考",
-                                        icon = Icons.Outlined.Psychology,
-                                        trailingLabel = if (thinkingEnabled) "开启" else "关闭",
-                                        enabled = !useAgent && !sending,
-                                        height = 52.dp,
-                                        onClick = { onToggleThinking(); modeMenuExpanded = false },
-                                    )
-                                }
-                            }
-                        }
+                    Row(
+                        modifier = Modifier
+                            .height(32.dp)
+                            .clip(SimpleChatPillShape)
+                            .background(if (modeActive) scheme.secondaryContainer else Color.Transparent)
+                            .border(1.dp, if (modeActive) scheme.primary else scheme.outline, SimpleChatPillShape)
+                            .clickable { modeMenuExpanded = !modeMenuExpanded }
+                            .padding(horizontal = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = "对话模式",
+                            tint = if (modeActive) scheme.primary else scheme.onSurface,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.ExpandMore,
+                            contentDescription = "展开模式",
+                            tint = if (modeActive) scheme.primary else scheme.onSurface,
+                            modifier = Modifier.size(14.dp),
+                        )
                     }
 
                     Spacer(Modifier.weight(1f))
