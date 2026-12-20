@@ -411,6 +411,8 @@ internal fun DshWorkspaceScreen(
         followOutput = atBottom
         agentStartedAtMillis = if (useAgent) SystemClock.elapsedRealtime() else 0L
         agentElapsedSeconds = 0
+        // A newly submitted prompt starts a new tail-follow session.
+        followOutput = true
         agentSteps = if (useAgent) {
             listOf(AgentActivityStep("agent", "准备联网 Agent", status = "running"))
         } else {
@@ -441,7 +443,9 @@ internal fun DshWorkspaceScreen(
             override fun onActivity(activity: AgentActivityStep) {
                 scope.launch {
                     if (selectedId == conversationId && agentSteps.lastOrNull() != activity) {
-                        agentSteps = agentSteps + activity
+                        agentSteps = agentSteps.map { step ->
+                            if (step.status == "running") step.copy(status = "completed") else step
+                        } + activity
                     }
                 }
             }
@@ -453,6 +457,9 @@ internal fun DshWorkspaceScreen(
                         streamCall = null
                         streamingContent = streamContentBuffer.value
                         streamingReasoning = streamReasoningBuffer.value
+                        agentSteps = agentSteps.map { step ->
+                            if (step.status == "running") step.copy(status = "completed") else step
+                        }
                         stopRequested = false
                         refreshMessages(conversationId)
                         refreshList()
@@ -467,6 +474,11 @@ internal fun DshWorkspaceScreen(
                     streamCall = null
                     streamingContent = streamContentBuffer.value
                     streamingReasoning = streamReasoningBuffer.value
+                    agentSteps = agentSteps.map { step ->
+                        if (step.status == "running") {
+                            step.copy(status = if (stopRequested) "cancelled" else "failed")
+                        } else step
+                    }
                     if (stopRequested) {
                         pageError = null
                         stopRequested = false
