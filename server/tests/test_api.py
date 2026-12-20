@@ -69,11 +69,63 @@ def test_models_endpoint_requires_bearer_and_returns_only_active_model(tmp_path)
                     "name": "DeepSeek Flash",
                     "provider": "DeepSeek",
                     "selected": True,
+                    "context_window_tokens": 1_000_000,
                 }
             ],
             "selection_supported": False,
         }
         assert "server-secret" not in response.text
+
+
+def test_agent_date_time_uses_device_clock_without_provider_key(tmp_path):
+    from datetime import datetime, timezone
+    import app.local_tools as local_tools
+
+    fixed_now = datetime(2026, 12, 20, 14, 43, 0, tzinfo=timezone.utc)
+
+    with make_client(tmp_path, deepseek_api_key="") as client:
+        token = pair(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        conversation = client.post(
+            "/api/v1/conversations",
+            headers=headers,
+            json={"title": "本地日期工具"},
+        ).json()
+
+        original_datetime = local_tools.datetime
+        class FixedDateTime:
+            @staticmethod
+            def now():
+                return fixed_now
+        local_tools.datetime = FixedDateTime
+        try:
+            response = client.post(
+                f"/api/v1/conversations/{conversation['id']}/agent/stream",
+                headers=headers,
+                json={"content": "今天几号？"},
+            )
+        finally:
+            local_tools.datetime = original_datetime
+
+        assert response.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data:")
+        ]
+        assert any(event.get("kind") == "date_time" for event in events)
+        answer = "".join(
+            event.get("content", "")
+            for event in events
+            if event.get("type") == "delta"
+        )
+        assert "2026 年 12 月 20 日" in answer
+        assert "星期日" in answer
+        history = client.get(
+            f"/api/v1/conversations/{conversation['id']}/messages",
+            headers=headers,
+        ).json()["items"]
+        assert history[-1]["content"] == answer
 
 
 def test_models_endpoint_returns_custom_server_model_name(tmp_path):

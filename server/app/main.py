@@ -34,6 +34,7 @@ from .agent import (
     parse_agent_provider_event,
 )
 from .pairing import PairingCode
+from .local_tools import resolve_local_datetime
 from .storage import Store
 
 logger = logging.getLogger("zhixingai.server")
@@ -163,6 +164,7 @@ def create_app(
                     "name": display_name,
                     "provider": "DeepSeek",
                     "selected": True,
+                    "context_window_tokens": 1_000_000 if model_id == "deepseek-flash" else None,
                 }
             ],
             "selection_supported": False,
@@ -264,6 +266,41 @@ def create_app(
         )
         if history is None:
             raise HTTPException(status_code=404, detail="会话不存在")
+
+        # Deterministic local R0 tool: calendar/time questions use the Android
+        # host clock and timezone instead of guesses from a web-enabled model.
+        local_datetime_answer = resolve_local_datetime(content)
+        if local_datetime_answer is not None:
+            user_message = request.app.state.store.create_user_message(
+                device["user_id"], conversation_id, content
+            )
+            if user_message is None:
+                raise HTTPException(status_code=404, detail="会话不存在")
+
+            async def local_datetime_stream():
+                yield encode_sse({"type": "user_message", "message": user_message})
+                yield encode_sse({
+                    "type": "stage",
+                    "kind": "date_time",
+                    "title": "本地日期时间",
+                    "message": "已读取手机服务端系统时钟",
+                    "detail": "使用设备当前系统时区；未调用云端搜索",
+                    "status": "completed",
+                })
+                yield encode_sse({"type": "delta", "content": local_datetime_answer})
+                saved = await asyncio.to_thread(
+                    request.app.state.store.create_assistant_message,
+                    device["user_id"],
+                    conversation_id,
+                    local_datetime_answer,
+                )
+                yield encode_sse({"type": "completed", "message": saved})
+
+            return StreamingResponse(
+                local_datetime_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
 
         current_key = request.app.state.deepseek_api_key
         if not current_key:

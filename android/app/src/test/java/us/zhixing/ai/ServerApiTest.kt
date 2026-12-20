@@ -46,7 +46,7 @@ class ServerApiTest {
             handler = {
                 MockResponse(
                     200,
-                    """{"items":[{"id":"deepseek-flash","name":"DeepSeek Flash","provider":"DeepSeek","selected":true}],"selection_supported":false}"""
+                    """{"items":[{"id":"deepseek-flash","name":"DeepSeek Flash","provider":"DeepSeek","selected":true,"context_window_tokens":1000000}],"selection_supported":false}"""
                 )
             }
         ) { baseUrl ->
@@ -61,6 +61,7 @@ class ServerApiTest {
         assertEquals("DeepSeek Flash", result.single().name)
         assertEquals("DeepSeek", result.single().provider)
         assertEquals(true, result.single().selected)
+        assertEquals(1_000_000L, result.single().contextWindowTokens)
     }
 
     @Test
