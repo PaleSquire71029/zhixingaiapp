@@ -505,8 +505,11 @@ internal fun DshUsageContextPanel(
     contextWindowTokens: Long?,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // The server currently sends at most the latest 40 messages to the model.
+    // Estimate the same visible history plus the unsent draft; tokenization and
+    // hidden system/tool prompt overhead remain approximate and are labelled.
     val conversationText = remember(messages, draft) {
-        messages.joinToString("\n") { it.content } + "\n" + draft
+        messages.takeLast(40).joinToString("\n") { it.content } + "\n" + draft
     }
     val estimatedTokens = remember(conversationText) {
         if (conversationText.isBlank()) 0L else {
@@ -528,6 +531,13 @@ internal fun DshUsageContextPanel(
     val totalTokens = inputTokens + outputTokens
     val usageRecords = remember(messages) { messages.count { it.usage != null } }
     val capacity = contextWindowTokens?.takeIf { it > 0L }
+    val remainingTokens = capacity?.let { (it - estimatedTokens).coerceAtLeast(0L) }
+    val cachedTokens = remember(messages) {
+        messages.mapNotNull { it.usage }.sumOf { it.cachedInputTokens.toLong() }
+    }
+    val thinkingTokens = remember(messages) {
+        messages.mapNotNull { it.usage }.sumOf { it.thinkingTokens.toLong() }
+    }
     val ratio = if (capacity != null) {
         (estimatedTokens.toFloat() / capacity.toFloat()).coerceIn(0f, 1f)
     } else 0f
@@ -577,13 +587,20 @@ internal fun DshUsageContextPanel(
         }
         Text(
             if (capacity != null) {
-                "${formatUsageNumber(estimatedTokens)} / ${formatUsageNumber(capacity)} tokens（估算）"
+                formatUsageNumber(estimatedTokens) + " / " + formatUsageNumber(capacity) + " tokens（估算）"
             } else {
-                "${formatUsageNumber(estimatedTokens)} tokens（估算）；当前模型未声明上下文容量"
+                formatUsageNumber(estimatedTokens) + " tokens（估算）；当前模型未声明上下文容量"
             },
             color = scheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
+        if (remainingTokens != null) {
+            UsageStatRow(
+                label = "预计剩余容量",
+                value = formatUsageNumber(remainingTokens) + " tokens",
+                scheme = scheme,
+            )
+        }
 
         HorizontalDivider(color = SimpleChatPalette.Divider, thickness = 1.dp)
 
@@ -601,9 +618,15 @@ internal fun DshUsageContextPanel(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        UsageStatRow("累计 Token 用量", "${formatUsageNumber(totalTokens)} tokens", scheme)
-        UsageStatRow("输入 / 输出", "${formatUsageNumber(inputTokens)} / ${formatUsageNumber(outputTokens)}", scheme)
-        UsageStatRow("消息条数", "${messages.size} 条", scheme)
+        UsageStatRow("累计 Token 用量", formatUsageNumber(totalTokens) + " tokens", scheme)
+        UsageStatRow("输入 / 输出", formatUsageNumber(inputTokens) + " / " + formatUsageNumber(outputTokens), scheme)
+        UsageStatRow("缓存 / 思考", formatUsageNumber(cachedTokens) + " / " + formatUsageNumber(thinkingTokens), scheme)
+        UsageStatRow("消息条数", messages.size.toString() + " 条", scheme)
+        Text(
+            "用量为已保存回复的真实 Provider usage；上下文按最近 40 条可见消息粗略估算，不含隐藏系统 / 工具提示词。",
+            color = scheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
