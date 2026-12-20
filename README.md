@@ -9,7 +9,7 @@
 
 - **候选客户端：0.5.9 / versionCode 14；候选图形化服务端：0.4.3 / versionCode 7。**
 - 当前分支：`feat/local-date-context-admin-v2`；候选代码与三项 CI 均已通过，PR 尚待创建 / 合并。main 基线仍为客户端 0.5.8、服务端 0.4.2。
-- Server Tests [#50596380199](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199)：**success，48 passed**。
+- Server Tests 基线运行 [#50596380199](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199)：success，48 passed；后续增加“普通搜索表达不触发本地路由”回归用例，PR #4 最新检查正在重跑。
 - Android Client CI [#50595148318](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318)：**success**，单元测试 / Debug APK / Artifact 上传通过。
 - Android Server App CI [#50596476614](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614)：**success**，服务端测试 / Gradle 单测 / Debug APK / Artifact 上传通过。
 - RustXNG Android ARM64 探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811)：**success**；仅验证了可编译性，不表示 RustXNG 已集成到知行。
@@ -24,7 +24,7 @@
 
 - `web_search` 基础本地路径已实现：知行 Android 服务端通过 `http://127.0.0.1:8787` 调用独立 SearchMob 伴侣应用的 `/healthz` 与 `/api/search?q=`。
 - SearchMob 不随知行 APK 打包；需要另行安装并启动：[SearchMob v26.11.02 发布页](https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02)。包名为 `org.searchmob`，上游许可证 AGPL-3.0。
-- 在知行 Agent 中使用明确前缀，例如“本地搜索：Android 本地 AI”，会走 SearchMob，并将结果直接展示。服务不可用、请求失败或没有结果时明确反馈，**不会自动回退到 DeepSeek 云端搜索**。
+- 在知行 Agent 中使用明确前缀，例如“本地搜索：Android 本地 AI”或“SearchMob search: Android”，会走 SearchMob，并将结果直接展示。泛化的“帮我查一下 / 搜一下 / 联网搜索”不会被本地搜索接管。服务不可用、请求失败或没有结果时明确反馈，**不会自动回退到 DeepSeek 云端搜索**。
 - 非明确指定本地搜索的普通 Agent 请求仍可使用原来的 DeepSeek 托管搜索 / 读取工具；其执行位置仍是云端。
 - **尚未完成：** 本地 `web_fetch` / 网页正文读取、通用 Tool Registry、模型自动选择并编排本地工具、搜索真实公网源与目标手机端到端验收。SearchMob 自身是本地运行的元搜索服务，但查询仍需联网访问公开搜索源，并非离线搜索。
 
