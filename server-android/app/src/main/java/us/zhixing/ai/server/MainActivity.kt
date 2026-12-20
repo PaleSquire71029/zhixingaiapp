@@ -153,6 +153,57 @@ private fun fetchServerAdminOverview(baseUrl: String): ServerAdminOverview {
     }
 }
 
+private data class AdminPromptSettings(
+    val chatAdditionalPrompt: String = "",
+    val agentAdditionalPrompt: String = "",
+)
+
+private fun fetchAdminPrompts(baseUrl: String): AdminPromptSettings {
+    require(baseUrl.startsWith("http://127.0.0.1:")) { "提示词管理只允许访问本机服务地址。" }
+    val connection = URL(baseUrl.trimEnd('/') + "/api/v1/server/prompts").openConnection() as HttpURLConnection
+    return try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 4000
+        connection.readTimeout = 4000
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            throw IOException("读取提示词失败（HTTP " + connection.responseCode + "）")
+        }
+        val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        AdminPromptSettings(
+            chatAdditionalPrompt = payload.optString("chat_additional_prompt"),
+            agentAdditionalPrompt = payload.optString("agent_additional_prompt"),
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun saveAdminPrompts(baseUrl: String, value: AdminPromptSettings): AdminPromptSettings {
+    require(baseUrl.startsWith("http://127.0.0.1:")) { "提示词管理只允许访问本机服务地址。" }
+    val connection = URL(baseUrl.trimEnd('/') + "/api/v1/server/prompts").openConnection() as HttpURLConnection
+    return try {
+        connection.requestMethod = "PUT"
+        connection.connectTimeout = 4000
+        connection.readTimeout = 4000
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        val body = JSONObject()
+            .put("chat_additional_prompt", value.chatAdditionalPrompt)
+            .put("agent_additional_prompt", value.agentAdditionalPrompt)
+        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            throw IOException("保存提示词失败（HTTP " + connection.responseCode + "）")
+        }
+        val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        AdminPromptSettings(
+            chatAdditionalPrompt = payload.optString("chat_additional_prompt"),
+            agentAdditionalPrompt = payload.optString("agent_additional_prompt"),
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
+
 private fun formatAdminBytes(value: Long): String = when {
     value >= 1024L * 1024L -> String.format("%.1f MB", value / (1024.0 * 1024.0))
     value >= 1024L -> String.format("%.1f KB", value / 1024.0)
@@ -191,8 +242,57 @@ private fun ServerConsole() {
     var apiKeyDraft by remember { mutableStateOf("") }
     var keyConfigured by remember { mutableStateOf(DeepSeekSecretStore.isConfigured(context)) }
     var confirmClearKey by remember { mutableStateOf(false) }
+    var chatAdditionalPrompt by remember { mutableStateOf("") }
+    var agentAdditionalPrompt by remember { mutableStateOf("") }
+    var promptsLoading by remember { mutableStateOf(false) }
+    var promptsSaving by remember { mutableStateOf(false) }
+    var promptsFeedback by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val editable = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
+
+    fun refreshPrompts() {
+        if (state.phase != ServerPhase.RUNNING) {
+            promptsFeedback = "请先启动本机服务再读取提示词。"
+            return
+        }
+        scope.launch {
+            promptsLoading = true
+            promptsFeedback = null
+            try {
+                val result = withContext(Dispatchers.IO) { fetchAdminPrompts(state.baseUrl) }
+                chatAdditionalPrompt = result.chatAdditionalPrompt
+                agentAdditionalPrompt = result.agentAdditionalPrompt
+                promptsFeedback = "已读取服务端已保存的补充规则。"
+            } catch (error: Exception) {
+                promptsFeedback = error.message ?: "读取提示词失败。"
+            } finally {
+                promptsLoading = false
+            }
+        }
+    }
+
+    fun savePrompts() {
+        if (state.phase != ServerPhase.RUNNING) {
+            promptsFeedback = "请先启动本机服务再保存提示词。"
+            return
+        }
+        scope.launch {
+            promptsSaving = true
+            promptsFeedback = null
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    saveAdminPrompts(state.baseUrl, AdminPromptSettings(chatAdditionalPrompt, agentAdditionalPrompt))
+                }
+                chatAdditionalPrompt = result.chatAdditionalPrompt
+                agentAdditionalPrompt = result.agentAdditionalPrompt
+                promptsFeedback = "保存成功；后续新请求将使用更新后的补充规则。"
+            } catch (error: Exception) {
+                promptsFeedback = error.message ?: "保存提示词失败。"
+            } finally {
+                promptsSaving = false
+            }
+        }
+    }
 
     val startServer: (Int) -> Unit = { port ->
         ServerPreferences.savePort(context, port)
@@ -240,6 +340,12 @@ private fun ServerConsole() {
             refreshAdminOverview()
         } else {
             adminOverview = null
+        }
+    }
+
+    LaunchedEffect(state.phase, state.baseUrl, selectedTab) {
+        if (state.phase == ServerPhase.RUNNING && selectedTab == ConsoleTab.AGENT) {
+            refreshPrompts()
         }
     }
 
@@ -369,6 +475,15 @@ private fun ServerConsole() {
                     ConsoleTab.AGENT -> AgentPage(
                         serverRunning = state.phase == ServerPhase.RUNNING,
                         keyConfigured = keyConfigured,
+                        chatAdditionalPrompt = chatAdditionalPrompt,
+                        agentAdditionalPrompt = agentAdditionalPrompt,
+                        promptsLoading = promptsLoading,
+                        promptsSaving = promptsSaving,
+                        promptsFeedback = promptsFeedback,
+                        onChatPromptChange = { chatAdditionalPrompt = it },
+                        onAgentPromptChange = { agentAdditionalPrompt = it },
+                        onRefreshPrompts = ::refreshPrompts,
+                        onSavePrompts = ::savePrompts,
                     )
                     ConsoleTab.RECORDS -> RecordsPage(
                         overview = adminOverview,
@@ -556,6 +671,15 @@ private fun ModelPage(
 private fun AgentPage(
     serverRunning: Boolean,
     keyConfigured: Boolean,
+    chatAdditionalPrompt: String,
+    agentAdditionalPrompt: String,
+    promptsLoading: Boolean,
+    promptsSaving: Boolean,
+    promptsFeedback: String?,
+    onChatPromptChange: (String) -> Unit,
+    onAgentPromptChange: (String) -> Unit,
+    onRefreshPrompts: () -> Unit,
+    onSavePrompts: () -> Unit,
 ) {
     ConsoleCard("Agent 与工具状态") {
         Text(
@@ -588,16 +712,69 @@ private fun AgentPage(
         )
     }
 
-    ConsoleCard("提示词与安全策略") {
-        InfoRow("普通聊天提示词", "服务端内置 · 版本控制")
-        InfoRow("Agent 提示词", "服务端内置 · 只读")
-        InfoRow("工具权限", "本地白名单策略")
-        InfoRow("任意 Shell / 文件写入", "未开放")
+    ConsoleCard("提示词补充规则") {
         Text(
-            "目前没有提示词编辑 / 版本回滚 API，因此此处不提供看似可保存、实际不生效的编辑框。后续接入持久化提示词配置后再开放编辑。",
+            "这里只编辑回答风格与偏好补充规则。系统身份、只读工具边界和权限检查仍由代码固定，不能被这里的文本关闭。",
             color = ConsoleMuted,
             style = MaterialTheme.typography.bodySmall,
         )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("普通聊天补充规则", color = ConsoleInk, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Text(chatAdditionalPrompt.length.toString() + "/12000", color = ConsoleMuted, style = MaterialTheme.typography.labelSmall)
+        }
+        OutlinedTextField(
+            value = chatAdditionalPrompt,
+            onValueChange = onChatPromptChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = serverRunning && !promptsSaving,
+            placeholder = { Text("例如：先给出结论，再列出必要步骤。") },
+            minLines = 4,
+            maxLines = 8,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Agent 补充规则", color = ConsoleInk, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Text(agentAdditionalPrompt.length.toString() + "/12000", color = ConsoleMuted, style = MaterialTheme.typography.labelSmall)
+        }
+        OutlinedTextField(
+            value = agentAdditionalPrompt,
+            onValueChange = onAgentPromptChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = serverRunning && !promptsSaving,
+            placeholder = { Text("例如：优先使用中文来源，并简要说明检索日期。") },
+            minLines = 4,
+            maxLines = 8,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onRefreshPrompts,
+                enabled = serverRunning && !promptsLoading && !promptsSaving,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(if (promptsLoading) "读取中…" else "重新读取")
+            }
+            Button(
+                onClick = onSavePrompts,
+                enabled = serverRunning && !promptsSaving && !promptsLoading,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(if (promptsSaving) "保存中…" else "保存规则")
+            }
+        }
+        if (!promptsFeedback.isNullOrBlank()) {
+            Text(
+                promptsFeedback,
+                color = if (promptsFeedback.contains("失败")) Color(0xFFB44848) else ConsoleBlue,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    ConsoleCard("工具执行边界") {
+        InfoRow("本机日期工具", "R0 · 只读系统时钟")
+        InfoRow("云端网页搜索 / 读取", "DeepSeek 托管")
+        InfoRow("任意 Shell / 文件写入", "未开放")
     }
 }
 
