@@ -411,7 +411,7 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] main 合并提交的独立 workflow 复核：Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693 均 success。
 - [ ] 目标手机真机验收；CI 成功不等于设备通过。
 
-## 0.5.9 / 0.4.3 候选实现（开发分支；等待最终 CI）
+## 0.5.9 / 0.4.3 候选实现（开发分支；主要 CI 已通过，PR 待创建）
 
 - [x] 普通聊天和 Agent 的日期 / 时间问题使用手机服务端本地系统时钟与时区；在 API Key 检查前执行。
 - [x] 新增 date_time 单测和 Agent API 测试；普通聊天日期 API 测试已加入最新提交，待本轮 Server Tests 复核。
@@ -420,6 +420,18 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 服务端管理台改为总览 / 模型API / 提示词Agent / 调用记录 / 安全备份五分区。
 - [x] 普通聊天与 Agent 补充提示词通过本机管理 API 存储在 SQLite，后续请求使用。
 - [x] 管理 API loopback guard + 远端 403 测试；Provider Base URL 不返回 userinfo / 密码 / Key。
-- [ ] RustXNG Android ARM64 原生编译探针、许可证评估与搜索源真实查询验证。
-- [ ] 最新客户端 / 服务端最终 CI、APK Artifact 与 main 合并。
+- [x] SearchMob 独立伴侣应用桥接：loopback health / query、显式本地搜索触发、无云端回退测试；SearchMob 另行安装，AGPL-3.0 上游不打包进知行 APK。
+- [x] RustXNG v0.41.0 Android ARM64 NDK 编译探针；只证明可编译，不代表集成。许可证评估未完成，不打包 RustXNG。
+- [x] Server Tests #50596380199（48 passed）、Android Client CI #50595148318、Android Server App CI #50596476614 均 success；客户端 Artifact 17353601546，服务端 Artifact 17354086246。
+- [ ] 创建 PR、复核 PR checks 并合并 main。
 - [ ] 目标手机真机验收；CI 不等于视觉 / 性能验收。
+
+
+## S-013 — SearchMob 本地搜索桥接与候选验收（2026-12-20）
+
+- [x] 本机 `web_search`：通过独立 SearchMob 应用的 `127.0.0.1:8787` loopback API；显式“本地搜索：”前缀触发。
+- [x] 健康检查 / 搜索路由 / SearchMob 结果标准化 / 不回退云端测试。
+- [x] Android 服务端管理 UI 检测 SearchMob，可打开已安装应用或发布页面。
+- [x] Server Tests 48 passed；Client / Server App CI 与 RustXNG ARM64 编译探针通过。
+- [ ] 本地 `web_fetch`、通用 Tool Registry、模型自主编排与目标手机真实联网查询验收。
+- [ ] PR / main 合并；用户安装后真机验收。
