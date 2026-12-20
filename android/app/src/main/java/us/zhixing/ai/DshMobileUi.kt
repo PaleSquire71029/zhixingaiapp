@@ -894,6 +894,34 @@ internal fun DshMobileMessageItem(
                         onClick = { onCopy(message.content) },
                     )
                 }
+                message.usage?.let { usage ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${usage.totalTokens} tokens",
+                            color = scheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "输入 ${usage.inputTokens} · 输出 ${usage.outputTokens}",
+                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        if (usage.cachedInputTokens > 0) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "缓存 ${usage.cachedInputTokens}",
+                                color = scheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

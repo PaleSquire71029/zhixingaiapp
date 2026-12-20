@@ -104,18 +104,44 @@ def parse_agent_provider_event(
                 label = "正在联网搜索"
                 if query:
                     label += f"：{query[:100]}"
-                updates.append({"type": "stage", "message": label})
+                updates.append({
+                    "type": "stage",
+                    "message": label,
+                    "kind": "search",
+                    "title": "搜索网页",
+                    "detail": query[:180] if query else "",
+                    "status": "running",
+                })
             elif action in {"open_page", "find_in_page", "read_link"}:
-                updates.append({"type": "stage", "message": "正在读取网页内容"})
+                url = tool_input.get("url", "") if isinstance(tool_input, dict) else ""
+                updates.append({
+                    "type": "stage",
+                    "message": "正在读取网页内容",
+                    "kind": "fetch",
+                    "title": "读取网页",
+                    "detail": str(url)[:180] if isinstance(url, str) else "",
+                    "status": "running",
+                })
         elif block_type == "web_search_tool_result":
             results = block.get("content")
             count = len(results) if isinstance(results, list) else 0
             updates.append({
                 "type": "stage",
                 "message": f"已获取 {count} 条搜索结果，正在整理信息",
+                "kind": "search",
+                "title": "搜索完成",
+                "detail": f"{count} 条结果",
+                "status": "completed",
             })
         elif block_type == "web_fetch_tool_result":
-            updates.append({"type": "stage", "message": "网页读取完成，正在整理信息"})
+            updates.append({
+                "type": "stage",
+                "message": "网页读取完成，正在整理信息",
+                "kind": "fetch",
+                "title": "网页读取完成",
+                "detail": "已返回网页内容",
+                "status": "completed",
+            })
 
     if event_type in {"text_delta", "content_block_delta"}:
         delta = payload.get("delta")
@@ -141,6 +167,33 @@ def parse_agent_provider_event(
         )
         if citation:
             updates.append({"type": "citation", "citation": citation})
+
+    if event_type == "message_delta":
+        usage = payload.get("usage")
+        if isinstance(usage, dict):
+            raw_input = usage.get("input_tokens", 0)
+            cached_input = usage.get("cache_read_input_tokens", 0)
+            output = usage.get("output_tokens", 0)
+            details = usage.get("output_tokens_details")
+            thinking = details.get("thinking_tokens", 0) if isinstance(details, dict) else 0
+            tool_use = usage.get("server_tool_use")
+            search_count = tool_use.get("web_search_requests", 0) if isinstance(tool_use, dict) else 0
+            fetch_count = tool_use.get("web_fetch_requests", 0) if isinstance(tool_use, dict) else 0
+            values = (raw_input, cached_input, output, thinking, search_count, fetch_count)
+            if all(isinstance(item, int) and item >= 0 for item in values):
+                total_input = raw_input + cached_input
+                updates.append({
+                    "type": "usage",
+                    "usage": {
+                        "input_tokens": total_input,
+                        "output_tokens": output,
+                        "total_tokens": total_input + output,
+                        "cached_input_tokens": cached_input,
+                        "thinking_tokens": thinking,
+                        "search_requests": search_count,
+                        "fetch_requests": fetch_count,
+                    },
+                })
 
     if event_type == "message_stop":
         updates.append({"type": "provider_completed"})

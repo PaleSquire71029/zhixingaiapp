@@ -696,3 +696,20 @@
 - 客户端 0.5.7 / versionCode 12；服务端 0.4.1 / versionCode 5。
 - Server Tests、Android Client CI、Android Server App CI 均通过；对应 APK SHA-256 与 Artifact 下载地址已在 README 和 NEXT_SESSION_HANDOFF 中记录。
 - 当前唯一未完成项：目标手机安装两端 APK 后验收视觉 / IME / 真实控件功能；CI 成功不等于真机通过。
+
+### S-011 后续修复 — 0.5.8 Agent / Token / 滚动性能与服务端管理台
+
+- 日期：2026-12-20
+- 目标：按用户 0.5.7 截图和 DSH Android 参考图，修复 Agent 活动记录、回答位置、无 Token 用量、聊天卡顿，并实际完成服务端控制台 UI。
+- 修改文件：`server/app/agent.py`、`server/app/main.py`、`server/app/deepseek.py`、`server/app/storage.py`、对应 Server Tests；Android `ServerApi.kt`、`DshWorkspaceScreen.kt`、`DshChatComponents.kt`、`DshMobileUi.kt`、旧入口 `MainActivity.kt`；服务端 App `MainActivity.kt`；客户端 / 服务端 Gradle 版本文件；本日志及状态文档。
+- 结果：
+  - Agent 活动记录显示结构化搜索 / 网页读取步骤、进行中 / 完成状态与真实耗时；最终答案保持在活动时间线之后。
+  - 用户上滑期间暂停自动跟随；回到底部时恢复；新问题开启新一轮跟随。
+  - SSE 输出约 80ms 批量刷新，生成时用轻量纯文本，回答结束后再渲染 Markdown。
+  - 从 DeepSeek 最终 usage 读取逐条 input / output / cache / thinking Token 与 Agent search / fetch 次数，持久化到 SQLite；旧库自动迁移，旧消息不补造 usage。
+  - 图形化服务端 MainActivity 改为总览 / 模型 / 工具 / 管理四个独立页面。保留旧服务生命周期、Key 加密、WakeLock、数据库导入；尚无的数据统计明确显示暂无。
+- 验证：Server Tests #50590211086 success；Android Client CI #50590597875 success；Android Server App CI #50590424652 success。
+- APK：客户端 Artifact 17352040083 / APK SHA-256 `50d0f020e62dae7b6cdf9c321ac914c26506106f300818d4d6534a1107cb130c`；服务端 Artifact 17351780721 / APK SHA-256 `6920357ad498a145bfef845d8e593bcec49eb1a1699d14f3fb5a214d2a18be25`。下载地址见 README 与 NEXT_SESSION_HANDOFF。
+- 真机验收：待用户安装 0.5.8 与 0.4.2 后确认；不得把 CI 成功当作真机流畅度 / 视觉验收。
+- 遗留问题：服务端聚合调用统计、Token 趋势、工具注册表、审批 / 审计仍未实现；本轮只完成真实逐条 Token 和四页基础管理台。
+- 下一步：目标手机验收本轮 UI / 功能，再根据截图做有证据的小范围修复。

@@ -244,6 +244,12 @@ class ServerApiTest {
             .put("role", "assistant")
             .put("content", "你好！")
             .put("reasoning_content", "先分析一下。")
+            .put("usage", JSONObject()
+                .put("input_tokens", 10)
+                .put("output_tokens", 4)
+                .put("total_tokens", 14)
+                .put("cached_input_tokens", 2)
+                .put("thinking_tokens", 1))
             .put("created_at", "later")
         val sse = buildString {
             append("data: ")
@@ -310,6 +316,8 @@ class ServerApiTest {
         assertEquals("你好！", receivedAssistant.get()?.content)
         assertEquals("先分析一下。", receivedReasoning.toString())
         assertEquals("先分析一下。", receivedAssistant.get()?.reasoning)
+        assertEquals(14, receivedAssistant.get()?.usage?.totalTokens)
+        assertEquals(2, receivedAssistant.get()?.usage?.cachedInputTokens)
         assertEquals(null, failure.get())
     }
 

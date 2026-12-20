@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -74,6 +75,7 @@ class Store:
                     role TEXT NOT NULL,
                     content TEXT NOT NULL,
                     reasoning_content TEXT NOT NULL DEFAULT '',
+                    usage_json TEXT NOT NULL DEFAULT '{}',
                     created_at TEXT NOT NULL
                 );
 
@@ -88,6 +90,10 @@ class Store:
             if "reasoning_content" not in message_columns:
                 connection.execute(
                     "ALTER TABLE messages ADD COLUMN reasoning_content TEXT NOT NULL DEFAULT ''"
+                )
+            if "usage_json" not in message_columns:
+                connection.execute(
+                    "ALTER TABLE messages ADD COLUMN usage_json TEXT NOT NULL DEFAULT '{}'"
                 )
 
     def create_device(self, user_id: str, device_id: str, token_hash: str, label: str) -> None:
@@ -175,6 +181,7 @@ class Store:
         conversation_id: str,
         content: str,
         reasoning_content: str = "",
+        usage: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """Persist a completed or interrupted assistant response for the owner."""
         message_id = str(uuid.uuid4())
@@ -190,15 +197,23 @@ class Store:
                 return None
             connection.execute(
                 """INSERT INTO messages
-                   (id, conversation_id, role, content, reasoning_content, created_at)
-                   VALUES (?, ?, 'assistant', ?, ?, ?)""",
-                (message_id, conversation_id, content, reasoning_content, now),
+                   (id, conversation_id, role, content, reasoning_content, usage_json, created_at)
+                   VALUES (?, ?, 'assistant', ?, ?, ?, ?)""",
+                (
+                    message_id,
+                    conversation_id,
+                    content,
+                    reasoning_content,
+                    json.dumps(usage or {}, ensure_ascii=False, separators=(",", ":")),
+                    now,
+                ),
             )
         return {
             "id": message_id,
             "role": "assistant",
             "content": content,
             "reasoning_content": reasoning_content,
+            "usage": usage,
             "created_at": now,
         }
 
@@ -211,12 +226,23 @@ class Store:
             if owner is None:
                 return None
             rows = connection.execute(
-                """SELECT id, role, content, reasoning_content, created_at
+                """SELECT id, role, content, reasoning_content, usage_json, created_at
                    FROM messages WHERE conversation_id = ?
                    ORDER BY created_at ASC""",
                 (conversation_id,),
             ).fetchall()
-        return [dict(row) for row in rows]
+        messages: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            raw_usage = item.pop("usage_json", "{}")
+            try:
+                parsed_usage = json.loads(raw_usage or "{}")
+            except (TypeError, json.JSONDecodeError):
+                parsed_usage = {}
+            if isinstance(parsed_usage, dict) and parsed_usage:
+                item["usage"] = parsed_usage
+            messages.append(item)
+        return messages
 
     def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
         with self.session() as connection:

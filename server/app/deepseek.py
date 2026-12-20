@@ -58,6 +58,30 @@ def extract_reasoning_delta(payload: dict[str, Any]) -> str:
     return reasoning if isinstance(reasoning, str) else ""
 
 
+def normalize_chat_usage(value: Any) -> dict[str, int] | None:
+    """Normalize DeepSeek Chat Completions usage without estimating missing counts."""
+    if not isinstance(value, dict):
+        return None
+    prompt = value.get("prompt_tokens")
+    completion = value.get("completion_tokens")
+    total = value.get("total_tokens")
+    if not all(isinstance(item, int) and item >= 0 for item in (prompt, completion, total)):
+        return None
+    prompt_details = value.get("prompt_tokens_details")
+    completion_details = value.get("completion_tokens_details")
+    cached = prompt_details.get("cached_tokens", 0) if isinstance(prompt_details, dict) else 0
+    reasoning = completion_details.get("reasoning_tokens", 0) if isinstance(completion_details, dict) else 0
+    return {
+        "input_tokens": prompt,
+        "output_tokens": completion,
+        "total_tokens": total,
+        "cached_input_tokens": cached if isinstance(cached, int) and cached >= 0 else 0,
+        "thinking_tokens": reasoning if isinstance(reasoning, int) and reasoning >= 0 else 0,
+        "search_requests": 0,
+        "fetch_requests": 0,
+    }
+
+
 def safe_upstream_error(status_code: int) -> str:
     """Return a safe user-facing summary; never echo the upstream response body."""
     if status_code == 401:

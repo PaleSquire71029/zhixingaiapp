@@ -85,7 +85,44 @@ def test_provider_events_are_converted_to_progress_and_text():
             },
         },
     )
-    assert stage == [{"type": "stage", "message": "正在联网搜索：最新消息"}]
+    assert stage == [{
+        "type": "stage",
+        "message": "正在联网搜索：最新消息",
+        "kind": "search",
+        "title": "搜索网页",
+        "detail": "最新消息",
+        "status": "running",
+    }]
     assert delta == [{"type": "delta", "content": "已整理"}]
     assert citation[0]["type"] == "citation"
     assert citation[0]["citation"]["url"] == "https://example.com/article"
+
+def test_agent_message_delta_exposes_real_usage_and_tool_counts():
+    updates = parse_agent_provider_event(
+        "message_delta",
+        {
+            "type": "message_delta",
+            "usage": {
+                "input_tokens": 120,
+                "cache_read_input_tokens": 30,
+                "output_tokens": 45,
+                "output_tokens_details": {"thinking_tokens": 8},
+                "server_tool_use": {
+                    "web_search_requests": 2,
+                    "web_fetch_requests": 1,
+                },
+            },
+        },
+    )
+    assert updates == [{
+        "type": "usage",
+        "usage": {
+            "input_tokens": 150,
+            "output_tokens": 45,
+            "total_tokens": 195,
+            "cached_input_tokens": 30,
+            "thinking_tokens": 8,
+            "search_requests": 2,
+            "fetch_requests": 1,
+        },
+    }]

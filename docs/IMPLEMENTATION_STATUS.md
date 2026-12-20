@@ -375,3 +375,32 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 目标手机验收；需安装客户端 0.5.7 和服务端 0.4.1。旧服务端 0.4.0 会提示模型接口不支持，但普通聊天不受影响。
 
 - [x] PR #2 已于 2026-12-20 squash merge 到 main，合并提交 `8b2fd9068b2be6c324c3b59f0972982cfbe6c60f`。
+
+## 0.5.8 / 0.4.2 — Agent 记录、Token usage、滚动 / 性能与服务端管理台（CI 已通过，真机待验收）
+
+### 客户端
+
+- [x] Agent 活动记录改为 DSH 风格可展开步骤时间线，区分搜索 / 网页读取和开始 / 完成状态，显示实际运行耗时。
+- [x] Agent 最终回答在活动时间线后固定渲染，完成后不再从流式区域跳回活动卡片上方。
+- [x] 用户手动上滑时暂停自动跟随，回到最底部后恢复；提交新问题时重新跟随。
+- [x] SSE 增量以约 80ms 缓冲刷新；流式期间使用轻量纯文本，完成后再渲染 Markdown。
+- [x] 从回复消息的真实 usage 显示输入 / 输出 / 缓存 / 思考 Token；没有 usage 的历史消息不估算。
+
+### 服务端与存储
+
+- [x] 读取 DeepSeek Chat Completions 最终 usage 和 Messages API 最终 message_delta usage。
+- [x] 将逐条 usage 持久化至 SQLite `usage_json`，旧数据库启动时自动加列，不清空会话 / 消息历史。
+- [x] Agent SSE 传递结构化活动元数据与实际用量；消息历史返回真实 usage 字段。
+- [x] 旧消息或没有 usage 的消息不下发 `usage: null`，保持原消息 JSON 形状。
+- [x] 服务端图形控制台改为总览 / 模型 / 工具 / 管理四个页面，保留服务生命周期、端口 / 配对码、Keystore Key、Termux 数据库导入、WakeLock 和系统设置。
+- [x] 未实现的聚合用量、延迟趋势、工具注册表和审批仍明确标记暂无 / 未开放，不伪造图表。
+
+### 自动化验证
+
+- [x] Server Tests #50590211086：success。
+- [x] Android Client CI #50590597875：success。
+- [x] Android Server App CI #50590424652：success。
+- [x] 客户端 0.5.8 / versionCode 13；服务端 0.4.2 / versionCode 6。
+- [x] 客户端 APK SHA-256：`50d0f020e62dae7b6cdf9c321ac914c26506106f300818d4d6534a1107cb130c`；Artifact ID 17352040083。
+- [x] 服务端 APK SHA-256：`6920357ad498a145bfef845d8e593bcec49eb1a1699d14f3fb5a214d2a18be25`；Artifact ID 17351780721。
+- [ ] 用户目标手机验收：活动时间线、答案位置、上滑不被拉回、流式流畅度、Token 显示和四页服务端 UI。

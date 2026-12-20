@@ -59,3 +59,25 @@ def test_existing_database_migrates_reasoning_column_without_losing_history(tmp_
     assert history is not None
     assert history[-1]["content"] == "新回答"
     assert history[-1]["reasoning_content"] == "新思考内容"
+    assert "usage" not in history[-1]
+
+    usage = {
+        "input_tokens": 120,
+        "output_tokens": 32,
+        "total_tokens": 152,
+        "cached_input_tokens": 40,
+        "thinking_tokens": 6,
+        "search_requests": 0,
+        "fetch_requests": 0,
+    }
+    saved_with_usage = store.create_assistant_message(
+        "user-1",
+        "conversation-1",
+        "带用量的回答",
+        usage=usage,
+    )
+    assert saved_with_usage is not None
+    assert saved_with_usage["usage"] == usage
+    restored = store.get_messages("user-1", "conversation-1")
+    assert restored is not None
+    assert restored[-1]["usage"] == usage

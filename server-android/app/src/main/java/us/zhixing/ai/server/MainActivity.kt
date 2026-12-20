@@ -17,16 +17,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,12 +39,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,16 +69,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val ConsoleBlue = Color(0xFF456EE8)
+private val ConsoleInk = Color(0xFF202938)
+private val ConsoleMuted = Color(0xFF718096)
+private val ConsoleLine = Color(0xFFE1E7F0)
+private val ConsoleCanvas = Color(0xFFF7F8FA)
+
+private enum class ConsoleTab(val title: String, val iconText: String) {
+    OVERVIEW("总览", "总"),
+    MODEL("模型", "模"),
+    TOOLS("工具", "工"),
+    MANAGE("管理", "管"),
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
-                    primary = Color(0xFF176D68),
-                    secondary = Color(0xFF597D99),
-                    background = Color(0xFFF2F6F7),
-                    surface = Color.White
+                    primary = ConsoleBlue,
+                    secondary = Color(0xFF6686C9),
+                    background = ConsoleCanvas,
+                    surface = Color.White,
+                    onSurface = ConsoleInk,
                 )
             ) {
                 ServerConsole()
@@ -84,6 +105,7 @@ class MainActivity : ComponentActivity() {
 private fun ServerConsole() {
     val context = LocalContext.current
     val state by ServerRuntime.state.collectAsState()
+    var selectedTab by remember { mutableStateOf(ConsoleTab.OVERVIEW) }
     var portText by remember { mutableStateOf(ServerPreferences.readPort(context).toString()) }
     var keepAwake by remember { mutableStateOf(ServerPreferences.keepCpuAwake(context)) }
     var feedback by remember { mutableStateOf<String?>(null) }
@@ -91,6 +113,7 @@ private fun ServerConsole() {
     var keyConfigured by remember { mutableStateOf(DeepSeekSecretStore.isConfigured(context)) }
     var confirmClearKey by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val editable = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
 
     val startServer: (Int) -> Unit = { port ->
         ServerPreferences.savePort(context, port)
@@ -108,7 +131,7 @@ private fun ServerConsole() {
                     runCatching { importTermuxDatabase(context, uri) }
                 }
                 feedback = result.getOrElse { error ->
-                    "导入失败：${error.message ?: "无法读取数据库文件"}"
+                    "导入失败：" + (error.message ?: "无法读取数据库文件")
                 }
             }
         }
@@ -117,11 +140,8 @@ private fun ServerConsole() {
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            portText.toIntOrNull()?.let(startServer)
-        } else {
-            feedback = "通知权限未开启。请允许通知后启动，这样才能在通知栏看到服务状态和停止入口。"
-        }
+        if (granted) portText.toIntOrNull()?.let(startServer)
+        else feedback = "通知权限未开启。请允许通知后启动服务。"
     }
 
     fun requestStart() {
@@ -131,290 +151,113 @@ private fun ServerConsole() {
             return
         }
         if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            startServer(port)
-        }
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else startServer(port)
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF2F6F7)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(
-                    "知行 AI 服务端",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF142A35)
-                )
-                Text(
-                    "本机 AI 服务控制台",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF647781)
-                )
-            }
-
-            StatusCard(state.phase, state.message)
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("服务配置", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(
-                        value = portText,
-                        onValueChange = { portText = it.filter(Char::isDigit).take(5) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("本地端口") },
-                        supportingText = { Text("默认 8765，仅监听 127.0.0.1，不开放公网。") },
-                        singleLine = true,
-                        enabled = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
+    Scaffold(
+        containerColor = ConsoleCanvas,
+        bottomBar = {
+            NavigationBar(containerColor = Color.White) {
+                ConsoleTab.values().forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Text(tab.iconText, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(tab.title) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = { requestStart() },
-                            enabled = state.phase == ServerPhase.STOPPED ||
-                                state.phase == ServerPhase.ERROR,
-                            modifier = Modifier.weight(1f)
-                        ) { Text(if (state.phase == ServerPhase.STARTING) "正在启动" else "启动服务") }
-                        OutlinedButton(
-                            onClick = { ServerForegroundService.stop(context) },
-                            enabled = state.phase == ServerPhase.RUNNING ||
-                                state.phase == ServerPhase.STARTING,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("停止服务") }
-                    }
                 }
             }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(22.dp)
+        },
+    ) { innerPadding ->
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("DeepSeek 模型配置", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (keyConfigured) "API Key 已加密保存" else "尚未配置 API Key",
-                        color = if (keyConfigured) Color(0xFF19856B) else Color(0xFFB7791F),
-                        fontWeight = FontWeight.Medium
+                        when (selectedTab) {
+                            ConsoleTab.OVERVIEW -> "服务总览"
+                            ConsoleTab.MODEL -> "模型与 API"
+                            ConsoleTab.TOOLS -> "Agent 工具"
+                            ConsoleTab.MANAGE -> "管理与备份"
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ConsoleInk,
                     )
-                    Text(
-                        "默认模型：deepseek-flash。Key 使用 Android Keystore + AES-GCM 加密，仅在服务启动时交给本机 Python 进程内存使用，不会发送给聊天客户端。",
-                        color = Color(0xFF647781),
-                        style = MaterialTheme.typography.bodySmall
+                    Text("知行 AI · 本机服务控制台", color = ConsoleMuted, style = MaterialTheme.typography.bodyMedium)
+                }
+
+                when (selectedTab) {
+                    ConsoleTab.OVERVIEW -> OverviewPage(
+                        phase = state.phase,
+                        message = state.message,
+                        baseUrl = state.baseUrl,
+                        portText = portText,
+                        onPortChange = { portText = it.filter(Char::isDigit).take(5) },
+                        editable = editable,
+                        onStart = ::requestStart,
+                        onStop = { ServerForegroundService.stop(context) },
+                        pairingCode = state.pairingCode,
+                        keyConfigured = keyConfigured,
+                        onCopy = { label, value ->
+                            copyText(context, label, value)
+                            feedback = "$label 已复制。"
+                        },
                     )
-                    OutlinedTextField(
-                        value = apiKeyDraft,
-                        onValueChange = { apiKeyDraft = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (keyConfigured) "输入新 Key 以替换" else "DeepSeek API Key") },
-                        placeholder = { Text("粘贴 API Key") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        enabled = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = {
-                                runCatching {
-                                    DeepSeekSecretStore.save(context, apiKeyDraft)
-                                }.onSuccess {
+                    ConsoleTab.MODEL -> ModelPage(
+                        keyConfigured = keyConfigured,
+                        apiKeyDraft = apiKeyDraft,
+                        onApiKeyChange = { apiKeyDraft = it },
+                        editable = editable,
+                        onSave = {
+                            runCatching { DeepSeekSecretStore.save(context, apiKeyDraft) }
+                                .onSuccess {
                                     keyConfigured = true
                                     apiKeyDraft = ""
-                                    feedback = "API Key 已加密保存。启动服务后生效。"
-                                }.onFailure { error ->
-                                    feedback = "保存失败：${error.message ?: "无法保存密钥"}"
+                                    feedback = "API Key 已通过 Android Keystore 加密保存，重启服务后生效。"
                                 }
-                            },
-                            enabled = apiKeyDraft.isNotBlank() &&
-                                (state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("安全保存") }
-                        OutlinedButton(
-                            onClick = { confirmClearKey = true },
-                            enabled = keyConfigured &&
-                                (state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("清除密钥") }
-                    }
-                    Text(
-                        if (state.phase == ServerPhase.RUNNING) {
-                            "服务正在运行。请先停止服务，再修改或清除 Key；保存后重新启动服务即可生效。"
-                        } else {
-                            "修改 / 清除 Key 前请确保服务已停止。Key 不写入 SQLite、Git 或服务端日志。"
+                                .onFailure { error -> feedback = "保存失败：" + (error.message ?: "无法保存密钥") }
                         },
-                        color = Color(0xFF71838B),
-                        style = MaterialTheme.typography.bodySmall
+                        onClear = { confirmClearKey = true },
                     )
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("数据迁移", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "可以把 Termux 里的旧 SQLite 数据库导入这里，保留原会话、设备配对关系和聊天记录。导入前必须先停止 Termux 服务。",
-                        color = Color(0xFF647781),
-                        style = MaterialTheme.typography.bodySmall
+                    ConsoleTab.TOOLS -> ToolsPage(
+                        serverRunning = state.phase == ServerPhase.RUNNING,
+                        keyConfigured = keyConfigured,
                     )
-                    OutlinedButton(
-                        onClick = {
-                            databasePicker.launch(arrayOf("*/*"))
+                    ConsoleTab.MANAGE -> ManagePage(
+                        keepAwake = keepAwake,
+                        onKeepAwakeChange = {
+                            keepAwake = it
+                            ServerPreferences.setKeepCpuAwake(context, it)
+                            if (state.phase == ServerPhase.RUNNING || state.phase == ServerPhase.STARTING) {
+                                ServerForegroundService.refreshWakeLock(context)
+                            }
                         },
-                        enabled = state.phase == ServerPhase.STOPPED ||
-                            state.phase == ServerPhase.ERROR,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("选择 Termux 数据库并导入") }
-                    Text(
-                        "在 Termux 中运行 termux-setup-storage，授权后执行：cp ~/.zhixingai-server/zhixingai.sqlite3 ~/storage/shared/Download/zhixingai.sqlite3。再从这里选择 Downloads 中的文件。导入成功后，原聊天客户端通常无需重新配对。",
-                        color = Color(0xFF71838B),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("连接信息", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        state.baseUrl,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFF176D68),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { copyText(context, "服务地址", state.baseUrl); feedback = "服务地址已复制。" },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("复制服务地址") }
-                        OutlinedButton(
-                            onClick = {
-                                val code = state.pairingCode
-                                if (!code.isNullOrBlank()) {
-                                    copyText(context, "配对码", code)
-                                    feedback = "配对码已复制。"
-                                }
-                            },
-                            enabled = state.phase == ServerPhase.RUNNING &&
-                                !state.pairingCode.isNullOrBlank(),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("复制配对码") }
-                    }
-                    if (state.phase == ServerPhase.RUNNING && !state.pairingCode.isNullOrBlank()) {
-                        Surface(
-                            color = Color(0xFFEAF5F2),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("一次性设备配对码", color = Color(0xFF41645F))
-                                Text(
-                                    state.pairingCode.orEmpty(),
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF176D68)
-                                )
-                                Text(
-                                    "有效期 5 分钟，只能使用一次。新配对码会在服务重新启动时生成。",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF647781)
-                                )
-                            }
-                        }
-                    } else {
-                        Text(
-                            "服务成功启动后，这里会显示一次性配对码。",
-                            color = Color(0xFF71838B)
-                        )
-                    }
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("后台运行", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("锁屏时保持 CPU 唤醒", fontWeight = FontWeight.Medium)
-                            Text(
-                                "仅在锁屏后仍需持续响应时开启；会增加耗电。默认关闭。",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF71838B)
-                            )
-                        }
-                        Switch(
-                            checked = keepAwake,
-                            onCheckedChange = {
-                                keepAwake = it
-                                ServerPreferences.setKeepCpuAwake(context, it)
-                                if (state.phase == ServerPhase.RUNNING || state.phase == ServerPhase.STARTING) {
-                                    ServerForegroundService.refreshWakeLock(context)
-                                }
-                            }
-                        )
-                    }
-                    Text(
-                        "启动后可以切换到其他应用。Android 前台服务通知会持续显示运行状态，并提供停止按钮。系统强制停止、重启或厂商电池管控仍可能中断服务。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF647781)
-                    )
-                    OutlinedButton(
-                        onClick = {
+                        onImportDatabase = { databasePicker.launch(arrayOf("*/*")) },
+                        importEnabled = editable,
+                        onOpenAppSettings = {
                             context.startActivity(
                                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                    .setData(Uri.parse("package:${context.packageName}"))
+                                    .setData(Uri.parse("package:" + context.packageName))
                             )
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("打开应用设置（通知 / 电池）") }
+                    )
                 }
-            }
 
-            if (!feedback.isNullOrBlank()) {
-                Text(feedback.orEmpty(), color = Color(0xFF176D68))
+                if (!feedback.isNullOrBlank()) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFEAF0FF), modifier = Modifier.fillMaxWidth()) {
+                        Text(feedback.orEmpty(), modifier = Modifier.padding(12.dp), color = ConsoleBlue, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
             }
-            Spacer(Modifier.height(8.dp))
         }
     }
 
@@ -424,21 +267,15 @@ private fun ServerConsole() {
             title = { Text("清除 DeepSeek API Key？") },
             text = { Text("清除后，普通 AI 聊天将无法生成回复，直到重新配置 Key。") },
             confirmButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        DeepSeekSecretStore.clear(context)
-                        keyConfigured = false
-                        apiKeyDraft = ""
-                        confirmClearKey = false
-                        feedback = "API Key 已从本机密钥存储中清除。"
-                    }
-                ) { Text("清除") }
+                TextButton(onClick = {
+                    DeepSeekSecretStore.clear(context)
+                    keyConfigured = false
+                    apiKeyDraft = ""
+                    confirmClearKey = false
+                    feedback = "API Key 已从本机密钥存储中清除。"
+                }) { Text("清除") }
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { confirmClearKey = false }) {
-                    Text("取消")
-                }
-            }
+            dismissButton = { TextButton(onClick = { confirmClearKey = false }) { Text("取消") } },
         )
     }
 
@@ -448,9 +285,205 @@ private fun ServerConsole() {
 }
 
 @Composable
+private fun OverviewPage(
+    phase: ServerPhase,
+    message: String,
+    baseUrl: String,
+    portText: String,
+    onPortChange: (String) -> Unit,
+    editable: Boolean,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    pairingCode: String?,
+    keyConfigured: Boolean,
+    onCopy: (String, String) -> Unit,
+) {
+    StatusCard(phase, message)
+    ConsoleCard("服务控制") {
+        OutlinedTextField(
+            value = portText,
+            onValueChange = onPortChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("本地端口") },
+            supportingText = { Text("默认 8765 · 仅监听 127.0.0.1 · 不开放公网") },
+            singleLine = true,
+            enabled = editable,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onStart, enabled = editable, modifier = Modifier.weight(1f)) { Text("启动服务") }
+            OutlinedButton(
+                onClick = onStop,
+                enabled = phase == ServerPhase.RUNNING || phase == ServerPhase.STARTING,
+                modifier = Modifier.weight(1f),
+            ) { Text("停止服务") }
+        }
+    }
+
+    ConsoleCard("连接信息") {
+        Text("服务地址", color = ConsoleMuted, style = MaterialTheme.typography.labelMedium)
+        Text(baseUrl, color = ConsoleBlue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        OutlinedButton(onClick = { onCopy("服务地址", baseUrl) }, modifier = Modifier.fillMaxWidth()) { Text("复制服务地址") }
+        ConsoleDivider()
+        Text("一次性配对码", color = ConsoleMuted, style = MaterialTheme.typography.labelMedium)
+        if (phase == ServerPhase.RUNNING && !pairingCode.isNullOrBlank()) {
+            Text(pairingCode, color = ConsoleInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("有效期 5 分钟，只能使用一次。服务重启后会生成新配对码。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { onCopy("配对码", pairingCode) }, modifier = Modifier.fillMaxWidth()) { Text("复制配对码") }
+        } else {
+            Text("服务成功启动后显示配对码。", color = ConsoleMuted)
+        }
+    }
+
+    ConsoleCard("当前配置") {
+        InfoRow("模型", "DeepSeek Flash")
+        InfoRow("API Key", if (keyConfigured) "已加密保存" else "未配置")
+        InfoRow("监听范围", "127.0.0.1")
+        InfoRow("请求统计", "暂无统计")
+        Text("逐条 Token 用量在客户端回复下方显示；服务端聚合统计尚未实现，不显示估算数字。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ModelPage(
+    keyConfigured: Boolean,
+    apiKeyDraft: String,
+    onApiKeyChange: (String) -> Unit,
+    editable: Boolean,
+    onSave: () -> Unit,
+    onClear: () -> Unit,
+) {
+    ConsoleCard("DeepSeek 模型配置") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("DeepSeek Flash", color = ConsoleInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text("deepseek-flash", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+            }
+            StatePill("当前模型", ConsoleBlue)
+        }
+        ConsoleDivider()
+        Text(
+            if (keyConfigured) "API Key 已通过 Android Keystore + AES-GCM 加密保存" else "尚未配置 API Key",
+            color = if (keyConfigured) Color(0xFF19856B) else Color(0xFFB7791F),
+            fontWeight = FontWeight.Medium,
+        )
+        OutlinedTextField(
+            value = apiKeyDraft,
+            onValueChange = onApiKeyChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(if (keyConfigured) "输入新 Key 以替换" else "DeepSeek API Key") },
+            placeholder = { Text("粘贴 API Key") },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            enabled = editable,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onSave, enabled = editable && apiKeyDraft.isNotBlank(), modifier = Modifier.weight(1f)) { Text("安全保存") }
+            OutlinedButton(onClick = onClear, enabled = editable && keyConfigured, modifier = Modifier.weight(1f)) { Text("清除密钥") }
+        }
+        Text("Key 只保存在服务端设备密钥库，服务启动时短暂进入本机 Python 进程内存，不会发送给聊天客户端。修改前请停止服务，保存后重新启动。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ToolsPage(serverRunning: Boolean, keyConfigured: Boolean) {
+    ConsoleCard("只读联网工具") {
+        Text("当前 Agent 使用 DeepSeek 服务端托管工具。工具不是在手机本地执行；这里只展示实际接入的能力，不提供尚未实现的开关。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        ToolStatusRow("网页搜索", "deepseek_web_search · 搜索网页并返回结果", serverRunning && keyConfigured)
+        ConsoleDivider()
+        ToolStatusRow("网页读取", "deepseek_read_url · 读取指定网页内容", serverRunning && keyConfigured)
+    }
+    ConsoleCard("工具执行边界") {
+        InfoRow("执行位置", "DeepSeek 服务端")
+        InfoRow("权限", "只读")
+        InfoRow("Shell / 文件写入", "未开放")
+        InfoRow("本机搜索工具", "尚未实现")
+    }
+}
+
+@Composable
+private fun ManagePage(
+    keepAwake: Boolean,
+    onKeepAwakeChange: (Boolean) -> Unit,
+    onImportDatabase: () -> Unit,
+    importEnabled: Boolean,
+    onOpenAppSettings: () -> Unit,
+) {
+    ConsoleCard("数据库迁移与备份") {
+        Text("可以从 Termux 导入旧 SQLite 数据库，保留会话、设备配对关系和聊天记录。导入前必须停止 Termux 服务。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = onImportDatabase, enabled = importEnabled, modifier = Modifier.fillMaxWidth()) { Text("选择 Termux 数据库并导入") }
+        Text("Termux 导出示例：cp ~/.zhixingai-server/zhixingai.sqlite3 ~/storage/shared/Download/zhixingai.sqlite3", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+    }
+    ConsoleCard("后台运行") {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("锁屏时保持 CPU 唤醒", color = ConsoleInk, fontWeight = FontWeight.Medium)
+                Text("仅在锁屏后仍需持续响应时开启；会增加耗电。默认关闭。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = keepAwake, onCheckedChange = onKeepAwakeChange)
+        }
+        Text("Android 前台服务通知会持续显示运行状态，并提供停止入口。系统强制停止、重启或厂商电池管控仍可能中断服务。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = onOpenAppSettings, modifier = Modifier.fillMaxWidth()) { Text("打开应用设置（通知 / 电池）") }
+    }
+    ConsoleCard("安全说明") {
+        InfoRow("默认监听", "127.0.0.1")
+        InfoRow("密钥存储", "Android Keystore · AES-GCM")
+        InfoRow("默认外部访问", "关闭")
+        Text("不将设备令牌或 API Key 放入备份、日志或客户端。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ConsoleCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, ConsoleLine.copy(alpha = 0.8f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, color = ConsoleInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ConsoleDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(ConsoleLine))
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        Text(value, color = ConsoleInk, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun StatePill(label: String, color: Color) {
+    Surface(color = color.copy(alpha = 0.1f), shape = RoundedCornerShape(50)) {
+        Text(label, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun ToolStatusRow(title: String, description: String, available: Boolean) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(10.dp).background(if (available) Color(0xFF19856B) else Color(0xFFB7791F), CircleShape))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = ConsoleInk, fontWeight = FontWeight.Medium)
+            Text(description, color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        StatePill(if (available) "可用" else "不可用", if (available) Color(0xFF19856B) else Color(0xFFB7791F))
+    }
+}
+
+@Composable
 private fun StatusCard(phase: ServerPhase, message: String) {
     val (label, tint) = when (phase) {
-        ServerPhase.STOPPED -> "已停止" to Color(0xFF71838B)
+        ServerPhase.STOPPED -> "已停止" to Color(0xFF718096)
         ServerPhase.STARTING -> "启动中" to Color(0xFFB7791F)
         ServerPhase.RUNNING -> "运行中" to Color(0xFF19856B)
         ServerPhase.STOPPING -> "停止中" to Color(0xFFB7791F)
@@ -459,27 +492,17 @@ private fun StatusCard(phase: ServerPhase, message: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, ConsoleLine),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(tint.copy(alpha = 0.14f), CircleShape)
-                    .padding(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(tint, CircleShape)
-                        .padding(5.dp)
-                )
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(38.dp).background(tint.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(10.dp).background(tint, CircleShape))
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(message, color = Color(0xFF647781), style = MaterialTheme.typography.bodyMedium)
+                Text(label, color = ConsoleInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(message, color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

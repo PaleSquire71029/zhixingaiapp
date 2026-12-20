@@ -26,12 +26,30 @@ data class Conversation(
     val updatedAt: String
 )
 
+data class TokenUsage(
+    val inputTokens: Int,
+    val outputTokens: Int,
+    val totalTokens: Int,
+    val cachedInputTokens: Int = 0,
+    val thinkingTokens: Int = 0,
+    val searchRequests: Int = 0,
+    val fetchRequests: Int = 0,
+)
+
+data class AgentActivityStep(
+    val kind: String,
+    val title: String,
+    val detail: String = "",
+    val status: String = "completed",
+)
+
 data class ChatMessage(
     val id: String,
     val role: String,
     val content: String,
     val createdAt: String,
-    val reasoning: String = ""
+    val reasoning: String = "",
+    val usage: TokenUsage? = null,
 )
 
 data class ServerModel(
@@ -46,6 +64,7 @@ interface ChatStreamListener {
     fun onDelta(content: String)
     fun onReasoning(content: String) {}
     fun onStatus(status: String) {}
+    fun onActivity(activity: AgentActivityStep) {}
     fun onCompleted(message: ChatMessage?)
     fun onFailure(error: Throwable)
 }
@@ -222,7 +241,18 @@ object ServerApi {
 
                             val event = JSONObject(data)
                             when (event.optString("type")) {
-                                "stage" -> listener.onStatus(event.optString("message"))
+                                "stage" -> {
+                                    val message = event.optString("message")
+                                    listener.onStatus(message)
+                                    listener.onActivity(
+                                        AgentActivityStep(
+                                            kind = event.optString("kind", "info"),
+                                            title = event.optString("title").ifBlank { message },
+                                            detail = event.optString("detail"),
+                                            status = event.optString("status", "completed"),
+                                        )
+                                    )
+                                }
                                 "user_message" -> {
                                     val message = event.optJSONObject("message")
                                     if (message != null) listener.onUserMessage(message.toChatMessage())
@@ -394,8 +424,25 @@ object ServerApi {
         role = optString("role", "user"),
         content = getString("content"),
         createdAt = optString("created_at"),
-        reasoning = optString("reasoning_content")
+        reasoning = optString("reasoning_content"),
+        usage = optJSONObject("usage")?.toTokenUsage(),
     )
+
+    private fun JSONObject.toTokenUsage(): TokenUsage? {
+        val input = optInt("input_tokens", -1)
+        val output = optInt("output_tokens", -1)
+        val total = optInt("total_tokens", -1)
+        if (input < 0 || output < 0 || total < 0) return null
+        return TokenUsage(
+            inputTokens = input,
+            outputTokens = output,
+            totalTokens = total,
+            cachedInputTokens = optInt("cached_input_tokens", 0).coerceAtLeast(0),
+            thinkingTokens = optInt("thinking_tokens", 0).coerceAtLeast(0),
+            searchRequests = optInt("search_requests", 0).coerceAtLeast(0),
+            fetchRequests = optInt("fetch_requests", 0).coerceAtLeast(0),
+        )
+    }
 
     private fun request(
         baseUrl: String,

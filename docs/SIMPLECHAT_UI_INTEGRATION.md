@@ -1,6 +1,6 @@
 # SimpleChat Android v1.1.3 UI 适配记录
 
-> 当前状态：客户端 0.5.7 延续 SimpleChat v1.1.3 主聊天视觉基线；模式胶囊展开独立设置卡。Android Client CI #50587966858、Server Tests #50587912376、Android Server App CI #50587912406 均通过；真机验收待用户确认。
+> 当前状态：客户端 0.5.8 延续 SimpleChat v1.1.3 视觉基线；设置面板之上新增 DSH 风格 Agent 步骤时间线、真实 Token 用量与滚动 / 流式性能修复。Android Client CI #50590597875 和 Server Tests #50590211086 通过；真机验收待用户确认。
 
 ## 上游项目与版本
 
@@ -101,3 +101,12 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 - 打开设置面板时先隐藏 IME 并清除输入焦点；再次点入输入框时面板自动关闭。
 - 自动化：Server Tests #50587912376、Android Client #50587966858、Android Server App #50587912406 均通过。
 - 真机验收：待用户安装 0.5.7 客户端与 0.4.1 服务端后确认。
+
+## 0.5.8 Agent 活动记录、答案位置与 Token 用量（2026-12-20）
+
+- Agent 活动记录改为可展开步骤时间线，显示联网搜索 / 网页读取、步骤详情、运行 / 完成状态和请求耗时。
+- Agent 最终回答始终排在活动时间线之后；流式完成切换到历史消息时不改变其相对位置。
+- 用户上滑阅读时暂停自动滚动；回到最底部后恢复；发送新问题时开始新一轮自动跟随。
+- SSE 内容约 80ms 批量刷新；流式正文用轻量文本，完成后才进入 Markdown 渲染。
+- Assistant 回复下显示后端返回的真实 Token（总数、输入 / 输出、缓存）；未提供 usage 的旧消息不显示估算数值。
+- 后端 usage 对 Agent 来自最终 `message_delta.usage`；它是整次请求的累计用量，不应再叠加 `message_start` 的初始值。
