@@ -7,7 +7,7 @@ from app.main import create_app
 
 def make_client(tmp_path, **kwargs):
     app = create_app(data_dir=tmp_path, pairing_code="482913", **kwargs)
-    return TestClient(app, base_url="http://127.0.0.1")
+    return TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 43123))
 
 
 def pair(client, code="482913"):
