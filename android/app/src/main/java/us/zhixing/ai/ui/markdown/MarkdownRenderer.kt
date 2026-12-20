@@ -346,7 +346,7 @@ fun CodeBlockCard(
         )
     }
     val lineCount = remember(code) {
-        if (code.isEmpty()) 0 else code.count { it == '\\n' } + 1
+        if (code.isEmpty()) 0 else code.count { it == '\n' } + 1
     }
     var expanded by remember(code) {
         mutableStateOf(lineCount <= CODE_BLOCK_COLLAPSE_LINES)
@@ -355,7 +355,7 @@ fun CodeBlockCard(
         if (expanded || lineCount <= CODE_BLOCK_COLLAPSE_LINES) {
             code
         } else {
-            code.lineSequence().take(CODE_BLOCK_COLLAPSE_LINES).joinToString("\\n")
+            code.lineSequence().take(CODE_BLOCK_COLLAPSE_LINES).joinToString("\n")
         }
     }
     // Highlight only the visible portion of a collapsed block. Long code remains cheap
