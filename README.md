@@ -225,3 +225,11 @@
 - 用户 / 助手消息新增系统分享；长代码块默认折叠并可展开 / 收起；完整复制保留。
 - Android Client CI #50603794769 success；Artifact ID 17356433000；ZIP SHA-256 `db589299a8b8bbc5e10b329570cae17faca6a3e00b30e8b8dbb098f7bb9560d9`。
 - 真机验收与 S-016 剩余会话搜索 / 宽屏 / 超长 Markdown 阅读仍待完成。
+
+
+## 2026-12-20 — S-016 会话全文搜索（候选开发）
+
+- 新增设备认证的消息正文搜索 API；仅返回当前用户的正文命中片段，不返回思考内容或用量字段。
+- 侧栏搜索可同时匹配会话标题与消息正文；点击命中项定位到对应消息并短暂高亮。
+- 候选分支 `feat/conversation-full-text-search`；Server Tests / Android Client CI 待验证。
+- S-016 仍未全部完成：宽屏双栏与超长普通 Markdown 分段阅读尚待开发。
