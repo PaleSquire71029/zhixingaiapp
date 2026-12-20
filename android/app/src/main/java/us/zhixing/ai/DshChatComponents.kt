@@ -217,7 +217,7 @@ internal fun DshAgentActivityCard(
     val elapsedLabel = remember(elapsedSeconds) {
         val minutes = elapsedSeconds / 60
         val seconds = elapsedSeconds % 60
-        if (minutes > 0) "用时 \${minutes}分\${seconds}秒" else "用时 \${seconds}秒"
+        if (minutes > 0) "用时 ${minutes}分${seconds}秒" else "用时 ${seconds}秒"
     }
 
     Column(
@@ -249,7 +249,7 @@ internal fun DshAgentActivityCard(
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    text = "\${steps.size} 个活动步骤 · $elapsedLabel",
+                    text = "${steps.size} 个活动步骤 · $elapsedLabel",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
