@@ -291,6 +291,7 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
                 'data: {"choices":[{"delta":{"reasoning_content":"先分析一下。"}}]}\n\n'
                 'data: {"choices":[{"delta":{"content":"你好"}}]}\n\n'
                 'data: {"choices":[{"delta":{"content":"，世界！"}}]}\n\n'
+                'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":3,"total_tokens":15,"prompt_tokens_details":{"cached_tokens":4},"completion_tokens_details":{"reasoning_tokens":1}}}\n\n'
                 'data: [DONE]\n\n'
             ).encode("utf-8"),
         )
@@ -331,6 +332,15 @@ def test_stream_chat_persists_user_and_assistant_messages(tmp_path):
         assert history[0]["content"] == "你好"
         assert history[1]["content"] == "你好，世界！"
         assert history[1]["reasoning_content"] == "先分析一下。"
+        assert history[1]["usage"] == {
+            "input_tokens": 12,
+            "output_tokens": 3,
+            "total_tokens": 15,
+            "cached_input_tokens": 4,
+            "thinking_tokens": 1,
+            "search_requests": 0,
+            "fetch_requests": 0,
+        }
         assert b"mock-deepseek-secret" not in (tmp_path / "zhixingai.sqlite3").read_bytes()
 
     request = provider_requests[0]

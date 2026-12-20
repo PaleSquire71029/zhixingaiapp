@@ -24,6 +24,7 @@ from .deepseek import (
     extract_delta,
     extract_reasoning_delta,
     safe_upstream_error,
+    normalize_chat_usage,
 )
 from .agent import (
     AGENT_SYSTEM_PROMPT,
@@ -321,6 +322,7 @@ def create_app(
         async def event_stream():
             output_parts: list[str] = []
             reasoning_parts: list[str] = []
+            usage_summary: dict[str, int] | None = None
             assistant_saved = False
 
             async def persist_partial() -> dict[str, Any] | None:
@@ -335,6 +337,7 @@ def create_app(
                     conversation_id,
                     text,
                     reasoning,
+                    usage_summary,
                 )
                 assistant_saved = saved is not None
                 return saved
@@ -355,6 +358,10 @@ def create_app(
                         chunk = json.loads(data)
                     except json.JSONDecodeError:
                         continue
+                    parsed_usage = normalize_chat_usage(chunk.get("usage"))
+                    if parsed_usage is not None:
+                        usage_summary = parsed_usage
+
                     reasoning_delta = extract_reasoning_delta(chunk)
                     if reasoning_delta:
                         reasoning_parts.append(reasoning_delta)
@@ -486,6 +493,7 @@ def create_app(
         async def agent_event_stream():
             output_parts: list[str] = []
             citations: list[dict[str, str]] = []
+            usage_summary: dict[str, int] | None = None
             assistant_saved = False
 
             async def persist_partial() -> dict[str, Any] | None:
@@ -500,6 +508,7 @@ def create_app(
                     device["user_id"],
                     conversation_id,
                     answer,
+                    usage=usage_summary,
                 )
                 assistant_saved = saved is not None
                 return saved
@@ -538,6 +547,10 @@ def create_app(
                                 if isinstance(citation, dict):
                                     citations.append(citation)
                                     yield encode_sse(update)
+                            elif update_type == "usage":
+                                value = update.get("usage")
+                                if isinstance(value, dict):
+                                    usage_summary = value
                             elif update_type == "provider_completed":
                                 completed = True
                             elif update_type == "provider_error":
