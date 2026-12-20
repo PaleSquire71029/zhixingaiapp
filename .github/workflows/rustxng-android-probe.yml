@@ -15,10 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
-      - name: Install Android NDK
-        uses: android-actions/setup-android@v3
-      - name: Install pinned NDK
-        run: sdkmanager "ndk;27.2.12479018"
+      - name: Install pinned Android NDK using runner SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "ndk;27.2.12479018"
       - name: Install Rust Android target
         uses: dtolnay/rust-toolchain@stable
         with:
