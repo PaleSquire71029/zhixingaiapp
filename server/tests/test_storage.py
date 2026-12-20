@@ -59,7 +59,7 @@ def test_existing_database_migrates_reasoning_column_without_losing_history(tmp_
     assert history is not None
     assert history[-1]["content"] == "新回答"
     assert history[-1]["reasoning_content"] == "新思考内容"
-    assert history[-1]["usage"] is None
+    assert "usage" not in history[-1]
 
     usage = {
         "input_tokens": 120,

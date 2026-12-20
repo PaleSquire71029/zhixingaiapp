@@ -239,7 +239,8 @@ class Store:
                 parsed_usage = json.loads(raw_usage or "{}")
             except (TypeError, json.JSONDecodeError):
                 parsed_usage = {}
-            item["usage"] = parsed_usage if isinstance(parsed_usage, dict) and parsed_usage else None
+            if isinstance(parsed_usage, dict) and parsed_usage:
+                item["usage"] = parsed_usage
             messages.append(item)
         return messages
 
