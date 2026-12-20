@@ -180,6 +180,7 @@ internal fun DshWorkspaceScreen(
     var messageSearchJob by remember { mutableStateOf<Job?>(null) }
     var activeMessageSearchQuery by remember { mutableStateOf("") }
     var pendingSearchMessageId by remember { mutableStateOf<String?>(null) }
+    var searchNavigationPending by remember { mutableStateOf(false) }
     var highlightedSearchMessageId by remember { mutableStateOf<String?>(null) }
     var showOverflow by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -309,17 +310,17 @@ internal fun DshWorkspaceScreen(
         }
     }
 
-    LaunchedEffect(atBottom) {
-        if (atBottom) followOutput = true
+    LaunchedEffect(atBottom, searchNavigationPending) {
+        if (atBottom && !searchNavigationPending) followOutput = true
     }
 
     LaunchedEffect(selectedId) {
-        followOutput = true
+        if (!searchNavigationPending) followOutput = true
         listState.scrollToItem(0)
     }
 
-    LaunchedEffect(messagesLoading, selectedId) {
-        if (!messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
+    LaunchedEffect(messagesLoading, selectedId, searchNavigationPending) {
+        if (!searchNavigationPending && !messagesLoading && selectedId != null && messages.isNotEmpty() && followOutput) {
             // Wait for the newly selected conversation to be measured, then position once.
             withFrameNanos { }
             // Initial history positioning is immediate. Animated scrolling is reserved for
@@ -373,8 +374,11 @@ internal fun DshWorkspaceScreen(
             listState.animateScrollToItem(targetIndex)
             highlightedSearchMessageId = targetId
             pendingSearchMessageId = null
+            searchNavigationPending = false
+            followOutput = false
         } else {
             pendingSearchMessageId = null
+            searchNavigationPending = false
             pageError = "该搜索结果已不在当前会话中。"
         }
     }
@@ -434,6 +438,8 @@ internal fun DshWorkspaceScreen(
             return
         }
         pendingSearchMessageId = result.messageId
+        searchNavigationPending = true
+        followOutput = false
         if (selectedId == conversation.id) {
             scope.launch { drawerState.close() }
         } else {
