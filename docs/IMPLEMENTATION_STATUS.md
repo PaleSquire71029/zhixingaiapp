@@ -357,3 +357,15 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 真机确认通过前，不将 S-011 聊天 UI 整体验收为完成；不提前启动本地搜索 / Tool Registry 新主题。
 
 - [x] PR #1 已于 2026-12-20 squash merge 到 main，合并提交 e2e4aa1be70d7559090e3881e8d5c2ebf15a3a81。
+
+## S-011 UI 适配 — SimpleChat 参考式聊天设置面板（开发中，2026-12-20）
+
+- [x] 根据用户提供的左右截图确认目标：独立输入卡 + 下方展开式聊天设置卡。
+- [x] 核对旧服务端能力边界：普通聊天只支持 thinking 布尔值；后端固定一个服务端模型；没有多模型切换 API。
+- [x] 设计真实能力映射：模式选择、思考关闭 / 开启、当前模型显示；不伪造 high / max 档位和多模型清单。
+- [x] Composer 输入卡与设置卡分离；设置卡使用展开 / 收起动画并参与 Scaffold bottomBar 测量。
+- [x] 模式面板打开时主动收起 IME 并清除输入焦点，输入框重新获得焦点时自动收起面板。
+- [x] 新增客户端模型 DTO 与 Bearer 认证 GET /api/v1/models。
+- [x] Android Client 目标版本升至 0.5.7 / versionCode 12；图形化服务端目标版本升至 0.4.1 / versionCode 5。
+- [ ] Server Tests、Android Client CI、Android Server App CI。
+- [ ] 目标手机验收；两端新 APK 均需安装，旧服务端版本只会提示模型接口不支持。

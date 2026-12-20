@@ -669,3 +669,12 @@
 - APK 文件：`app-debug.apk`，17,237,015 bytes；SHA-256：`7ed1c2e2477a7cf6dd1ad304bbec34a5d15510b2c667998507723311d7cb49dc`。
 - GitHub Artifact ZIP：ID 17349557205，16,739,671 bytes；SHA-256：`2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6`。
 - 用户目标手机验收未完成；不把 CI success 记为真机通过。
+
+### S-011 SimpleChat 参考式聊天设置面板（2026-12-20，开发中）
+
+- 依据：用户提供的两张真机截图，要求将左图小 Popup 改为右图输入卡下方的独立设置面板。
+- 旧后端确认：普通聊天请求只接受 `thinking: Boolean`；模型由服务端配置，客户端不传 model / API Key；没有多模型选择接口。
+- 本轮代码：Composer 两层布局；普通 / Agent 切换；真实思考二态滑杆；认证模型列表接口；客户端 0.5.7、服务端 App 0.4.1。
+- 设计约束：不将 DeepSeek 服务端默认强度伪装成 high / max；当前只展示服务端配置的单个模型，不捏造 GPT 模型或 Provider。
+- 自动化和 Artifact：待本分支各 CI 完成后回填。
+- 真机验收：待用户安装 0.5.7 与服务端 0.4.1 后确认。

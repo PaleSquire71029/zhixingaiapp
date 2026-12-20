@@ -202,3 +202,26 @@ Android / Termux 端到端闭环验收后，再制作 Windows 启动器和部署
 - 会话详情读取历史；S-009 通过 SSE 接入普通聊天，实时显示 assistant delta，提供停止按钮；S-010 增加 Agent 模式与 stage / delta 状态显示；生成结束或停止后重新读取服务端历史。
 - 受保护请求统一携带 `Authorization: Bearer <device_token>`。401 显示重新配对入口；404 提示会话不存在；连接异常与超时允许重试。
 - S-007 已由用户在目标手机验收：服务启动、配对、消息读写与聊天 App 重启恢复均正常。S-008 图形服务端已获用户可用性确认。S-009 普通聊天已由用户确认可用。S-010 用户已反馈联网搜索可用，但搜索 / URL 阅读由 DeepSeek 托管；S-011 目标是把工具执行迁到 Android 服务端本地。
+
+## 8. 认证模型信息接口（服务端 0.4.1）
+
+请求：
+
+    GET /api/v1/models
+    Authorization: Bearer <device_token>
+
+成功响应：
+
+    {
+      "items": [
+        {
+          "id": "deepseek-flash",
+          "name": "DeepSeek Flash",
+          "provider": "DeepSeek",
+          "selected": true
+        }
+      ],
+      "selection_supported": false
+    }
+
+接口只返回服务端当前配置的模型 ID、显示名和提供方，不返回 API Key、上游 URL 或其他敏感配置。当前服务端只配置一个模型，暂不支持客户端切换；后续接入多模型白名单后再扩展 items 和切换接口。未配对或令牌无效返回 401。
