@@ -81,6 +81,12 @@ class Store:
 
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
                     ON messages(conversation_id, created_at);
+
+                CREATE TABLE IF NOT EXISTS service_settings (
+                    setting_key TEXT PRIMARY KEY,
+                    setting_value TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             # Existing databases are upgraded in place; conversation history stays intact.
@@ -243,6 +249,26 @@ class Store:
                 item["usage"] = parsed_usage
             messages.append(item)
         return messages
+
+    def get_setting(self, key: str, default: str = "") -> str:
+        with self.session() as connection:
+            row = connection.execute(
+                "SELECT setting_value FROM service_settings WHERE setting_key = ?",
+                (key,),
+            ).fetchone()
+        return str(row["setting_value"]) if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        now = utc_now()
+        with self.session() as connection:
+            connection.execute(
+                """INSERT INTO service_settings(setting_key, setting_value, updated_at)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(setting_key) DO UPDATE SET
+                       setting_value = excluded.setting_value,
+                       updated_at = excluded.updated_at""",
+                (key, value, now),
+            )
 
     def get_admin_overview(self) -> dict[str, Any]:
         """Return aggregate operational data only; never return messages or secrets."""

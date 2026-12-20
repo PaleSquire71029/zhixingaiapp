@@ -114,3 +114,14 @@ def test_admin_overview_counts_and_usage_are_aggregated_without_content(tmp_path
     assert overview["recent_replies"][0]["usage"]["output_tokens"] == 20
     assert "content" not in overview["recent_replies"][0]
     assert overview["database_size_bytes"] > 0
+
+
+def test_service_prompt_settings_survive_store_restart(tmp_path):
+    database = tmp_path / "settings.sqlite3"
+    first = Store(database)
+    assert first.get_setting("chat_additional_prompt") == ""
+    first.set_setting("chat_additional_prompt", "回答先给结论")
+    first.set_setting("agent_additional_prompt", "优先简洁")
+    second = Store(database)
+    assert second.get_setting("chat_additional_prompt") == "回答先给结论"
+    assert second.get_setting("agent_additional_prompt") == "优先简洁"

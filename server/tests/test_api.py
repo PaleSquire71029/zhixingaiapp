@@ -888,3 +888,34 @@ def test_server_overview_is_loopback_only_and_contains_aggregate_stats(tmp_path)
         assert data["usage"]["total_tokens"] == 40
         assert "private message content" not in response.text
         assert "server-secret" not in response.text
+
+
+def test_server_prompt_settings_are_saved_and_used_only_as_additional_rules(tmp_path):
+    from app.deepseek import build_chat_messages
+
+    with make_client(tmp_path) as client:
+        initial = client.get("/api/v1/server/prompts")
+        assert initial.status_code == 200
+        assert initial.json() == {
+            "chat_additional_prompt": "",
+            "agent_additional_prompt": "",
+        }
+
+        saved = client.put(
+            "/api/v1/server/prompts",
+            json={
+                "chat_additional_prompt": "先给出结论",
+                "agent_additional_prompt": "优先使用中文",
+            },
+        )
+        assert saved.status_code == 200
+        assert saved.json()["chat_additional_prompt"] == "先给出结论"
+        assert saved.json()["agent_additional_prompt"] == "优先使用中文"
+
+        restored = client.get("/api/v1/server/prompts").json()
+        assert restored == saved.json()
+        # The editable text augments, but does not replace, the immutable baseline.
+        system_text = "你是知行 AI，一个通用 AI 助手。\n用户补充规则：" + restored["chat_additional_prompt"]
+        built = build_chat_messages([], "你好", system_text)
+        assert "你是知行 AI" in built[0]["content"]
+        assert "先给出结论" in built[0]["content"]
