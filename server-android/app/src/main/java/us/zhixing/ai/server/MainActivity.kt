@@ -18,6 +18,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,13 +62,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
 private val ConsoleBlue = Color(0xFF456EE8)
 private val ConsoleInk = Color(0xFF202938)
@@ -76,11 +83,83 @@ private val ConsoleLine = Color(0xFFE1E7F0)
 private val ConsoleCanvas = Color(0xFFF7F8FA)
 
 private enum class ConsoleTab(val title: String, val iconText: String) {
-    OVERVIEW("总览", "总"),
-    MODEL("模型", "模"),
-    TOOLS("工具", "工"),
-    MANAGE("管理", "管"),
+    OVERVIEW("总览", "⌂"),
+    MODEL("模型/API", "◇"),
+    AGENT("提示词/Agent", "✎"),
+    RECORDS("调用记录", "≋"),
+    SECURITY("安全备份", "♧"),
 }
+
+private data class AdminRecentReply(
+    val createdAt: String,
+    val totalTokens: Long?,
+)
+
+private data class ServerAdminOverview(
+    val activeDevices: Long,
+    val conversations: Long,
+    val messages: Long,
+    val assistantReplies: Long,
+    val inputTokens: Long,
+    val outputTokens: Long,
+    val totalTokens: Long,
+    val databaseSizeBytes: Long,
+    val recentReplies: List<AdminRecentReply>,
+)
+
+private fun fetchServerAdminOverview(baseUrl: String): ServerAdminOverview {
+    require(baseUrl.startsWith("http://127.0.0.1:")) {
+        "管理概览只允许访问本机服务地址。"
+    }
+    val connection = URL(baseUrl.trimEnd('/') + "/api/v1/server/overview")
+        .openConnection() as HttpURLConnection
+    return try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 4000
+        connection.readTimeout = 4000
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            throw IOException("读取服务统计失败（HTTP ${connection.responseCode}）")
+        }
+        val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        val usage = payload.optJSONObject("usage") ?: JSONObject()
+        val recentArray = payload.optJSONArray("recent_replies")
+        val recent = buildList {
+            if (recentArray != null) {
+                for (index in 0 until recentArray.length()) {
+                    val item = recentArray.optJSONObject(index) ?: continue
+                    val itemUsage = item.optJSONObject("usage")
+                    add(
+                        AdminRecentReply(
+                            createdAt = item.optString("created_at"),
+                            totalTokens = itemUsage?.optLong("total_tokens")?.takeIf { it > 0L },
+                        )
+                    )
+                }
+            }
+        }
+        ServerAdminOverview(
+            activeDevices = payload.optLong("active_devices"),
+            conversations = payload.optLong("conversations"),
+            messages = payload.optLong("messages"),
+            assistantReplies = payload.optLong("assistant_replies"),
+            inputTokens = usage.optLong("input_tokens"),
+            outputTokens = usage.optLong("output_tokens"),
+            totalTokens = usage.optLong("total_tokens"),
+            databaseSizeBytes = payload.optLong("database_size_bytes"),
+            recentReplies = recent,
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun formatAdminBytes(value: Long): String = when {
+    value >= 1024L * 1024L -> String.format("%.1f MB", value / (1024.0 * 1024.0))
+    value >= 1024L -> String.format("%.1f KB", value / 1024.0)
+    else -> "${value} B"
+}
+
+private fun formatAdminCount(value: Long): String = "%,d".format(value)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,44 +235,100 @@ private fun ServerConsole() {
         else startServer(port)
     }
 
-    Scaffold(
-        containerColor = ConsoleCanvas,
-        bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                ConsoleTab.values().forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = { Text(tab.iconText, fontWeight = FontWeight.SemiBold) },
-                        label = { Text(tab.title) },
+    LaunchedEffect(state.phase, state.baseUrl) {
+        if (state.phase == ServerPhase.RUNNING) {
+            refreshAdminOverview()
+        } else {
+            adminOverview = null
+        }
+    }
+
+    Scaffold(containerColor = ConsoleCanvas) { innerPadding ->
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            "WORKSPACE / AI SERVICE",
+                            color = ConsoleBlue,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text("后端控制台", color = ConsoleInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("管理模型、Agent 与服务运行状态", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    StatePill(
+                        when (state.phase) {
+                            ServerPhase.RUNNING -> "服务运行中"
+                            ServerPhase.STARTING -> "启动中"
+                            ServerPhase.STOPPING -> "停止中"
+                            ServerPhase.ERROR -> "服务异常"
+                            ServerPhase.STOPPED -> "服务已停止"
+                        },
+                        when (state.phase) {
+                            ServerPhase.RUNNING -> Color(0xFF19856B)
+                            ServerPhase.ERROR -> Color(0xFFB44848)
+                            else -> ConsoleMuted
+                        },
                     )
                 }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    shape = RoundedCornerShape(19.dp),
+                    border = BorderStroke(1.dp, ConsoleLine),
+                    shadowElevation = 2.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        ConsoleTab.values().forEach { tab ->
+                            val selected = selectedTab == tab
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) Color(0xFFEAF0FF) else Color.Transparent)
+                                    .clickable { selectedTab = tab }
+                                    .padding(horizontal = 2.dp, vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    tab.iconText,
+                                    color = if (selected) ConsoleBlue else ConsoleMuted,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    tab.title,
+                                    color = if (selected) ConsoleBlue else ConsoleMuted,
+                                    fontSize = 9.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-        },
-    ) { innerPadding ->
-        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .padding(horizontal = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        when (selectedTab) {
-                            ConsoleTab.OVERVIEW -> "服务总览"
-                            ConsoleTab.MODEL -> "模型与 API"
-                            ConsoleTab.TOOLS -> "Agent 工具"
-                            ConsoleTab.MANAGE -> "管理与备份"
-                        },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = ConsoleInk,
-                    )
-                    Text("知行 AI · 本机服务控制台", color = ConsoleMuted, style = MaterialTheme.typography.bodyMedium)
-                }
-
                 when (selectedTab) {
                     ConsoleTab.OVERVIEW -> OverviewPage(
                         phase = state.phase,
@@ -206,6 +341,10 @@ private fun ServerConsole() {
                         onStop = { ServerForegroundService.stop(context) },
                         pairingCode = state.pairingCode,
                         keyConfigured = keyConfigured,
+                        overview = adminOverview,
+                        overviewLoading = overviewLoading,
+                        overviewError = overviewError,
+                        onRefreshOverview = ::refreshAdminOverview,
                         onCopy = { label, value ->
                             copyText(context, label, value)
                             feedback = "$label 已复制。"
@@ -227,11 +366,17 @@ private fun ServerConsole() {
                         },
                         onClear = { confirmClearKey = true },
                     )
-                    ConsoleTab.TOOLS -> ToolsPage(
+                    ConsoleTab.AGENT -> AgentPage(
                         serverRunning = state.phase == ServerPhase.RUNNING,
                         keyConfigured = keyConfigured,
                     )
-                    ConsoleTab.MANAGE -> ManagePage(
+                    ConsoleTab.RECORDS -> RecordsPage(
+                        overview = adminOverview,
+                        loading = overviewLoading,
+                        error = overviewError,
+                        onRefresh = ::refreshAdminOverview,
+                    )
+                    ConsoleTab.SECURITY -> ManagePage(
                         keepAwake = keepAwake,
                         onKeepAwakeChange = {
                             keepAwake = it
@@ -256,7 +401,7 @@ private fun ServerConsole() {
                         Text(feedback.orEmpty(), modifier = Modifier.padding(12.dp), color = ConsoleBlue, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(10.dp))
             }
         }
     }
@@ -296,9 +441,33 @@ private fun OverviewPage(
     onStop: () -> Unit,
     pairingCode: String?,
     keyConfigured: Boolean,
+    overview: ServerAdminOverview?,
+    overviewLoading: Boolean,
+    overviewError: String?,
+    onRefreshOverview: () -> Unit,
     onCopy: (String, String) -> Unit,
 ) {
     StatusCard(phase, message)
+    ConsoleCard("运行概况") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("来自本机 SQLite 的真实聚合数据", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onRefreshOverview, enabled = phase == ServerPhase.RUNNING && !overviewLoading) {
+                Text(if (overviewLoading) "读取中…" else "刷新")
+            }
+        }
+        if (overview != null) {
+            InfoRow("已配对设备", formatAdminCount(overview.activeDevices))
+            InfoRow("会话数量", formatAdminCount(overview.conversations))
+            InfoRow("消息数量", formatAdminCount(overview.messages))
+            InfoRow("已保存回复", formatAdminCount(overview.assistantReplies))
+            InfoRow("累计 Token", formatAdminCount(overview.totalTokens))
+            InfoRow("数据库", formatAdminBytes(overview.databaseSizeBytes))
+        } else {
+            Text(overviewError ?: "服务运行后显示统计。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
     ConsoleCard("服务控制") {
         OutlinedTextField(
             value = portText,
@@ -319,7 +488,7 @@ private fun OverviewPage(
         }
     }
 
-    ConsoleCard("连接信息") {
+    ConsoleCard("连接与配对") {
         Text("服务地址", color = ConsoleMuted, style = MaterialTheme.typography.labelMedium)
         Text(baseUrl, color = ConsoleBlue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         OutlinedButton(onClick = { onCopy("服务地址", baseUrl) }, modifier = Modifier.fillMaxWidth()) { Text("复制服务地址") }
@@ -334,12 +503,11 @@ private fun OverviewPage(
         }
     }
 
-    ConsoleCard("当前配置") {
-        InfoRow("模型", "DeepSeek Flash")
+    ConsoleCard("模型与连接状态") {
+        InfoRow("当前模型", "DeepSeek Flash · deepseek-flash")
         InfoRow("API Key", if (keyConfigured) "已加密保存" else "未配置")
         InfoRow("监听范围", "127.0.0.1")
-        InfoRow("请求统计", "暂无统计")
-        Text("逐条 Token 用量在客户端回复下方显示；服务端聚合统计尚未实现，不显示估算数字。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        Text("Token 统计只累计 Provider 实际返回的 usage；没有返回 usage 的请求不会估算。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -385,18 +553,108 @@ private fun ModelPage(
 }
 
 @Composable
-private fun ToolsPage(serverRunning: Boolean, keyConfigured: Boolean) {
-    ConsoleCard("只读联网工具") {
-        Text("当前 Agent 使用 DeepSeek 服务端托管工具。工具不是在手机本地执行；这里只展示实际接入的能力，不提供尚未实现的开关。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
-        ToolStatusRow("网页搜索", "deepseek_web_search · 搜索网页并返回结果", serverRunning && keyConfigured)
+private fun AgentPage(
+    serverRunning: Boolean,
+    keyConfigured: Boolean,
+) {
+    ConsoleCard("Agent 与工具状态") {
+        Text(
+            "工具执行位置在这里明确区分：本地工具由这台手机的服务端执行，云端托管工具仍由 DeepSeek 执行。",
+            color = ConsoleMuted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        ToolStatusRow(
+            title = "日期 / 时间 · date_time",
+            description = "本机 Android 系统时钟与时区 · R0 · 无需联网",
+            available = serverRunning,
+        )
         ConsoleDivider()
-        ToolStatusRow("网页读取", "deepseek_read_url · 读取指定网页内容", serverRunning && keyConfigured)
+        ToolStatusRow(
+            title = "网页搜索 · deepseek_web_search",
+            description = "DeepSeek 云端托管搜索，不是手机本地搜索",
+            available = serverRunning && keyConfigured,
+        )
+        ConsoleDivider()
+        ToolStatusRow(
+            title = "网页读取 · deepseek_read_url",
+            description = "DeepSeek 云端托管网页读取，不是手机本地执行",
+            available = serverRunning && keyConfigured,
+        )
+        ConsoleDivider()
+        ToolStatusRow(
+            title = "本地网页搜索引擎",
+            description = "RustXNG Android ARM64 / 许可证评估中，尚未集成",
+            available = false,
+        )
     }
-    ConsoleCard("工具执行边界") {
-        InfoRow("执行位置", "DeepSeek 服务端")
-        InfoRow("权限", "只读")
-        InfoRow("Shell / 文件写入", "未开放")
-        InfoRow("本机搜索工具", "尚未实现")
+
+    ConsoleCard("提示词与安全策略") {
+        InfoRow("普通聊天提示词", "服务端内置 · 版本控制")
+        InfoRow("Agent 提示词", "服务端内置 · 只读")
+        InfoRow("工具权限", "本地白名单策略")
+        InfoRow("任意 Shell / 文件写入", "未开放")
+        Text(
+            "目前没有提示词编辑 / 版本回滚 API，因此此处不提供看似可保存、实际不生效的编辑框。后续接入持久化提示词配置后再开放编辑。",
+            color = ConsoleMuted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun RecordsPage(
+    overview: ServerAdminOverview?,
+    loading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+) {
+    ConsoleCard("真实调用与 Token 统计") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("只读取 SQLite 中已保存的助手回复和 Provider usage", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRefresh, enabled = !loading) {
+                Text(if (loading) "读取中…" else "刷新")
+            }
+        }
+        if (overview != null) {
+            InfoRow("已保存回复", formatAdminCount(overview.assistantReplies))
+            InfoRow("输入 Token", formatAdminCount(overview.inputTokens))
+            InfoRow("输出 Token", formatAdminCount(overview.outputTokens))
+            InfoRow("累计 Token", formatAdminCount(overview.totalTokens))
+        } else {
+            Text(error ?: "服务运行后显示真实统计。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    ConsoleCard("最近保存的回复") {
+        val recent = overview?.recentReplies.orEmpty()
+        if (recent.isEmpty()) {
+            Text("暂无已保存的助手回复记录。", color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+        } else {
+            recent.forEachIndexed { index, reply ->
+                if (index > 0) ConsoleDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("助手回复", color = ConsoleInk, fontWeight = FontWeight.Medium)
+                        Text(reply.createdAt.take(16).replace('T', ' '), color = ConsoleMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        reply.totalTokens?.let { "$it tokens" } ?: "无 usage",
+                        color = ConsoleBlue,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+    }
+    ConsoleCard("统计范围") {
+        Text(
+            "当前持久化了真实回复数和 Provider 返回的 Token 用量。首字延迟、生成速度、失败 HTTP 请求和工具耗时尚未写入日志，因此不显示这些指标或趋势图。",
+            color = ConsoleMuted,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
