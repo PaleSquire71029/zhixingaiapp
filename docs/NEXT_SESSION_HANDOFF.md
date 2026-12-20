@@ -1,13 +1,14 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：用户在目标 Android 手机上验收 0.5.8 / 服务端 0.4.2。Agent DSH 风格活动时间线、滚动 / 答案位置稳定、真实 Token usage、聊天流式性能优化和服务端四页管理台已实现；Server Tests、Android Client CI、Android Server App CI 均通过。真机验收仍待用户安装两端 APK。
+> 当前唯一接续点：完成分支 feat/local-date-context-admin-v2 的最终 CI、RustXNG Android ARM64 可行性探针与 APK 构建，然后开 PR。候选版本客户端 0.5.9 / 服务端 0.4.3；本地日期工具、Token/上下文面板、五区后台和提示词持久化已提交到分支，真机验收尚未开始。
 
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
 - main 当前 Android 客户端：0.5.8 / versionCode 13。
-- 本轮 Android 客户端：0.5.8 / versionCode 13。
-- 本轮图形化 Android 服务端：0.4.2 / versionCode 6。
+- main 当前图形化 Android 服务端：0.4.2 / versionCode 6。
+- 本轮候选 Android 客户端：0.5.9 / versionCode 14（分支未合并）。
+- 本轮候选图形化 Android 服务端：0.4.3 / versionCode 7（分支未合并）。
 - PR #2：[SimpleChat-style expandable chat settings panel](https://github.com/PaleSquire71029/zhixingaiapp/pull/2)，已于 2026-12-20 squash merge。
 - 0.5.6 Popup 修复代码提交（历史）：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33。
 - PR #2 合并提交：8b2fd9068b2be6c324c3b59f0972982cfbe6c60f。
@@ -132,3 +133,31 @@
 - 服务端 APK：48,037,105 bytes；SHA-256：`201172a4f5e3b8d737bd800a22342eccb10031c6cf08297c9ac109ecd9c799d9`；[下载 0.4.2 服务端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249/artifacts/17352215254)。
 - 合并后 main 的三个 workflow 均已独立通过：Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693；三者 head SHA 均为合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
 - 当前唯一待办：目标手机安装客户端 0.5.8 与服务端 0.4.2 后，验收 Agent 活动时间线、答案位置、手动滚动、Token 用量、长回答流畅度和服务端四页 UI。
+
+## 0.5.9 / 0.4.3 本轮后续交接（2026-12-20）
+
+### 已实现（分支上，未合并）
+
+- server/app/local_tools.py：本地 date_time 解析；普通聊天 / Agent 路由都在 API Key 校验前拦截明确日期 / 时间问题，使用手机服务端本地时区与系统时钟。
+- 日期工具覆盖今天、昨天、明天、后天、星期几和当前时间；不确定日期 / 非日期意图不接管。无 API Key 时仍可回答本地日期。
+- /api/v1/models 返回 context_window_tokens；deepseek-flash 为 1,000,000，未知模型不猜容量。
+- Composer 下方独立 Token / 上下文面板：显示真实 Provider usage 累计输入、输出、缓存、思考 Token；最近 40 条消息 + 草稿的上下文占用为估算值，并注明不含隐藏系统 / 工具提示词；显示预计剩余容量。
+- 服务端管理台：五个分区（总览、模型/API、提示词/Agent、调用记录、安全备份），提示词补充规则保存至 SQLite service_settings 并用于后续普通聊天 / Agent；系统身份与工具权限始终由固定代码约束。
+- 管理 API 的 GET overview / GET+PUT prompts 只有 loopback 请求可访问；远端返回 403。Provider Base URL 不回传 userinfo / 密码 / API Key。
+- 本地网页搜索未实现；S-010 DeepSeek 云端搜索保留并明确标注为云端。
+
+### 候选分支 CI / 探针
+
+- Server Tests #50594868542：success（日期 / usage / SQLite / 管理 API）。
+- Android Server App CI #50594868570：success（提示词页面 / 五分区后台，版本随后 bump）。
+- Android Client CI #50594754584：success（输入栏下方上下文 / Token 面板）。
+- 最新 loopback 403 和版本号变更后的最终 CI 正在重新运行，需以后续 head SHA 对应结果为准。
+- RustXNG ARM64 探针 #50594868534：处于 Rust 编译阶段；前一轮 #50594667760 失败是 SDK licenses yes 管道 Broken pipe（不是 Rust 编译不兼容），已修正。
+- RustXNG license 是 AGPL-3.0-or-later；不得在许可证审查完成前把它打包进知行 APK。
+
+### 下一步唯一接续点
+
+1. 等候最新分支的 Server Tests / Android Client / Android Server App CI 完成，修复所有真实错误。
+2. 确认 RustXNG Android NDK 构建结果；若失败，读取编译日志判断是否缺少 Android 兼容依赖，不能将 Runner SDK 设置失败误判为库不兼容。
+3. 完成 README / 状态 / 路线图 / 本日志的最终 CI 与 APK Artifact 回填；开 PR 并在 CI 通过后合并。
+4. 目标手机真机验收：日期时间、Composer 下方 Token 与上下文面板、服务端五区后台、提示词真实应用、管理 API loopback 403。

@@ -7,8 +7,9 @@
 
 ## 当前版本
 
-- **Android 客户端：0.5.8 / versionCode 13**
-- **图形化 Android 服务端：0.4.2 / versionCode 6**
+- **本轮候选 Android 客户端：0.5.9 / versionCode 14**
+- **本轮候选图形化 Android 服务端：0.4.3 / versionCode 7**
+- main 基线仍是客户端 0.5.8 / 服务端 0.4.2；本轮尚未合并。
 - **PR #3 Server Tests：[#50591057283](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057283)，success。**
 - **PR #3 Android Client CI：[#50591057282](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282)，success。**
 - **PR #3 Android Server App CI：[#50591057249](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249)，success。**
@@ -160,3 +161,14 @@
 - Android Client CI #50591247681：success。
 - Android Server App CI #50591247693：success。
 - 三项 workflow 的 head SHA 均为 main 合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
+
+## 0.5.9 / 0.4.3 — 本地日期工具、上下文面板与管理后台改版（开发分支）
+
+- 本轮分支：feat/local-date-context-admin-v2；候选版本：Android Client 0.5.9 / versionCode 14，Android Server 0.4.3 / versionCode 7。
+- 本地 date_time：普通聊天和 Agent 对明确日期 / 时间问题使用手机服务端系统时钟与系统时区；不请求 DeepSeek、不依赖 API Key；相对日期和星期由本地计算。
+- Token / 上下文面板：在输入 Composer 正下方独立展示；Provider usage 显示真实累计输入 / 输出 / 缓存 / 思考 Token；上下文容量由模型元数据提供，DeepSeek Flash 声明 1,000,000 token。当前占用基于最近 40 条消息与草稿估算，并明确注明不含隐藏系统 / 工具提示词。
+- 服务端后台：按旧版知行 AI 后端的分区重做为总览、模型/API、提示词/Agent、调用记录、安全备份；总览与调用记录展示 SQLite 真实统计，模型/API 显示安全的 Provider 元数据；提示词可编辑并持久化到 SQLite。
+- 管理总览 / 提示词 API 显式仅允许 loopback；即使以后把服务监听改为局域网地址，也不会开放远端管理请求。
+- 本地 web_search / web_fetch 仍未实现。当前 deepseek_web_search 与 deepseek_read_url 明确属于 DeepSeek 云端托管工具，不冒充本地搜索。
+- RustXNG v0.41.0 Android ARM64 NDK 交叉编译探针：[工作流](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50594868534) 正在验证；候选许可证为 AGPL-3.0-or-later，未完成许可证评估前不随 APK 分发。
+- 本分支尚未完成最终 CI 与 APK 打包，未合并 main；真机验收也未开始。

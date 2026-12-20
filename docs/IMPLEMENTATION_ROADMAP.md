@@ -240,3 +240,12 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [x] PR 最终提交 Server Tests / Android Client CI / Android Server App CI 均 success；对应 APK Artifacts 已回填 README 与 NEXT_SESSION_HANDOFF。
 
 - [x] main 合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6` 的 Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693 均 success。
+
+## 0.5.9 / 0.4.3 候选阶段状态（2026-12-20）
+
+- [x] date_time 本地工具：普通聊天 / Agent 对日期时间意图直接读取系统时钟，不走模型猜测。
+- [x] Composer 下方独立 Token / 上下文面板；真实 usage 与估算容量明确区分。
+- [x] 服务端控制台对齐旧后台信息架构：总览、模型/API、提示词/Agent、调用记录、安全备份。
+- [x] 补充提示词 SQLite 持久化与 loopback-only 管理 API。
+- [ ] 本地网页搜索：RustXNG Android ARM64 探针、许可审查、真实搜索测试后决定集成；目前仍未实现。
+- [ ] 最终 CI / APK / PR / 真机验收。

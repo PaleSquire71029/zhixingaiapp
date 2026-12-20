@@ -410,3 +410,16 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 最终 PR Artifact：客户端 17351294481（ZIP SHA `9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`）、服务端 17352215254（ZIP SHA `885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`）。
 - [x] main 合并提交的独立 workflow 复核：Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693 均 success。
 - [ ] 目标手机真机验收；CI 成功不等于设备通过。
+
+## 0.5.9 / 0.4.3 候选实现（开发分支；等待最终 CI）
+
+- [x] 普通聊天和 Agent 的日期 / 时间问题使用手机服务端本地系统时钟与时区；在 API Key 检查前执行。
+- [x] 新增 date_time 单测和 Agent API 测试；普通聊天日期 API 测试已加入最新提交，待本轮 Server Tests 复核。
+- [x] DeepSeek Flash 模型元数据声明 1,000,000 token 上下文容量；自定义未知模型不猜值。
+- [x] Composer 下方独立 Token / 上下文面板：真实 usage 累计、输入 / 输出 / 缓存 / 思考、最近 40 条上下文占用估算、预计剩余容量。
+- [x] 服务端管理台改为总览 / 模型API / 提示词Agent / 调用记录 / 安全备份五分区。
+- [x] 普通聊天与 Agent 补充提示词通过本机管理 API 存储在 SQLite，后续请求使用。
+- [x] 管理 API loopback guard + 远端 403 测试；Provider Base URL 不返回 userinfo / 密码 / Key。
+- [ ] RustXNG Android ARM64 原生编译探针、许可证评估与搜索源真实查询验证。
+- [ ] 最新客户端 / 服务端最终 CI、APK Artifact 与 main 合并。
+- [ ] 目标手机真机验收；CI 不等于视觉 / 性能验收。
