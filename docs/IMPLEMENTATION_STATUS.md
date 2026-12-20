@@ -527,3 +527,17 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] Server Tests / Android Client CI / PR checks。
 - [ ] 真机验收：跨会话搜索、快速输入取消旧请求、点击跳转、历史加载与目标定位。
 - [ ] S-016 剩余：宽屏双栏、超长普通 Markdown 分段阅读。
+
+
+## S-016 第二批 — 会话全文搜索 / 定位（已合并 main，真机待验收）
+
+- [x] 新增设备认证 `GET /api/v1/search/messages`；query 2–120 字，limit 最大 50。
+- [x] SQLite 以当前 device user_id 隔离；只搜索 user / assistant 正文，不返回 reasoning / usage / secrets。
+- [x] 侧栏支持会话标题本地即时过滤和消息正文服务端 320ms 防抖搜索。
+- [x] 命中结果显示会话 / 角色 / 时间 / snippet；点击后打开会话、定位并短暂高亮。
+- [x] 搜索跳转期间暂停自动跟随，防止目标位置被滚动逻辑抢走。
+- [x] Store 用户隔离 / 通配符、API Bearer、Android URL 编码 / DTO 测试通过。
+- [x] PR #8 已合并 main（`4e96ff44e5569bfa7ba14b57eb5f33761f4bc3c1`）；Server Tests 50 passed，Android Client 与 Server App CI success。
+- [x] Client Artifact 17356994196；Server Artifact 17357306997；下载和 SHA-256 见 README。
+- [ ] 真机跨会话搜索 / 定位验收。
+- [ ] S-016 剩余：宽屏双栏、超长普通 Markdown 分段阅读。

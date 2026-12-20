@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：完成 S-016 第二批会话全文搜索的 Server Tests / Android CI / PR。候选分支 `feat/conversation-full-text-search` 已新增设备认证消息搜索接口，侧栏可搜索会话标题和正文，点击命中项打开对应会话并定位高亮。宽屏双栏和超长普通 Markdown 分段阅读仍待实现。
+> 当前唯一接续点：S-017 本地搜索引擎内置到图形化 Android 服务端。PR #8 已合并 main，设备认证的跨会话全文搜索已实现并通过 50 项 Server Tests 与两端 APK 构建。S-016 仍待宽屏双栏与超长普通 Markdown 分段阅读的设备验收 / 补齐。
 
 ## 仓库与版本
 
@@ -267,3 +267,15 @@
 - S-016 尚未全部结束：会话全文搜索与结果定位、宽屏双栏、超长普通 Markdown 分段阅读仍待实现。
 - 下一步唯一入口：继续 S-016 剩余聊天能力，不提前进入 SearchMob 内置化 / Tool Registry，除非 S-016 已达到既定验收终点。
 NaN
+
+## S-016 第二批 — 会话全文搜索与消息定位已合并（2026-12-20）
+
+- PR #8：[#8 feat(chat): add user-scoped full-text conversation search](https://github.com/PaleSquire71029/zhixingaiapp/pull/8)，已 squash merge。
+- main 合并提交：`4e96ff44e5569bfa7ba14b57eb5f33761f4bc3c1`。
+- 新增设备认证 `GET /api/v1/search/messages?q=...&limit=50`，只查当前配对用户自己的会话，限定 user / assistant 正文；不返回 reasoning / usage / 密钥；query 2–120 字、最多 50 条。
+- 侧栏搜索同时支持会话标题即时筛选与消息正文服务端防抖搜索；命中结果显示会话、角色、时间和片段；点击后切换会话、定位并短暂高亮。
+- Server Tests [#50604786160](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786160)：**50 passed**。
+- Android Client CI [#50604786182](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786182)：success；Artifact ID 17356994196，16,811,356 bytes；ZIP SHA-256 `4239d0dc6dde0aa929b34e41f761b463edd86ab831729d4d780a408c4cec87e9`；[下载客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786182/artifacts/17356994196)。
+- Android Server App CI [#50604786188](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786188)：success；Artifact ID 17357306997，29,961,069 bytes；ZIP SHA-256 `cc2fdcafda8c6c99042c49b763f0f2c3a9bc9e7dae4d0a0cde5da0788faeb428`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786188/artifacts/17357306997)。
+- 真机验收待完成；需要验证跨会话命中、快速输入请求取消、点击定位与高亮。
+- S-016 尚余宽屏双栏和超长普通 Markdown 分段阅读；后续单独处理，不伪装成已完成。

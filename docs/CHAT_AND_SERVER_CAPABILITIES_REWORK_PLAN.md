@@ -208,3 +208,12 @@
 - 已新增服务端 Store / API 测试与 Android URL 编码 / DTO 解析测试。
 - 候选 CI / PR / 真机验收待完成。
 - S-016 剩余：宽屏双栏与超长普通 Markdown 消息分段阅读。
+
+
+## S-016 第二批最终验证（2026-12-20）
+
+- PR #8 合并 main（`4e96ff44e5569bfa7ba14b57eb5f33761f4bc3c1`）。
+- Server Tests #50604786160：50 passed；Android Client #50604786182 success；Android Server App #50604786188 success。
+- Client Artifact ID 17356994196；Server Artifact ID 17357306997；SHA / download links in README / NEXT_SESSION_HANDOFF.
+- 消息全文搜索只返回已认证 user_id 的 user / assistant 正文片段；客户端命中后定位 / 高亮。
+- 真机验收仍待完成。S-016 尚余宽屏双栏和超长普通 Markdown 分段阅读。

@@ -233,3 +233,12 @@
 - 侧栏搜索可同时匹配会话标题与消息正文；点击命中项定位到对应消息并短暂高亮。
 - 候选分支 `feat/conversation-full-text-search`；Server Tests / Android Client CI 待验证。
 - S-016 仍未全部完成：宽屏双栏与超长普通 Markdown 分段阅读尚待开发。
+
+
+## 2026-12-20 — S-016 会话全文搜索已合并
+
+- PR #8：https://github.com/PaleSquire71029/zhixingaiapp/pull/8；main 合并提交 `4e96ff44e5569bfa7ba14b57eb5f33761f4bc3c1`。
+- 新增设备认证的跨会话消息正文搜索，严格按当前用户隔离，只返回短片段；侧栏点击命中可定位并高亮消息。
+- Server Tests #50604786160：50 passed；Android Client CI #50604786182 success；Android Server App CI #50604786188 success。
+- 客户端 Artifact 17356994196；服务端 Artifact 17357306997；下载和 SHA-256 见 handoff。
+- 真机搜索验收待完成；S-016 仍余宽屏双栏与超长普通 Markdown 分段。

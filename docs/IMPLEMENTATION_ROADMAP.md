@@ -346,3 +346,13 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 侧栏保留标题即时过滤，补充消息正文防抖搜索；点命中后定位并高亮消息。
 - 当前候选测试覆盖 Store scope / wildcard / API auth / Android query encoding。
 - CI / 真机待验收；后续仅剩宽屏双栏与超长普通 Markdown 分段阅读等 S-016 子项。
+
+
+## S-016 第二批合并完成（2026-12-20）
+
+- [x] 设备认证、用户范围隔离的消息正文搜索 API。
+- [x] 侧栏搜索标题与正文；点击结果打开会话、定位并高亮。
+- [x] PR #8 合并 main（`4e96ff44e5569bfa7ba14b57eb5f33761f4bc3c1`）；Server Tests 50 passed；Android Client / Server App CI success。
+- [ ] 真机搜索 / 定位体验验收。
+- [ ] S-016 余项：宽屏双栏、超长普通 Markdown 分段阅读。
+- **下一步唯一入口：S-017 — 将 SearchMob 搜索核心内置到图形化服务端 APK，移除独立伴侣 App 部署依赖。**

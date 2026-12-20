@@ -873,3 +873,17 @@
 - 遗留：会话全文搜索 / 结果定位、宽屏双栏、超长普通 Markdown 分段阅读未完成；S-016 仍在进行中。
 - 下一步：完成 S-016 剩余聊天能力并通过真机验收，再推进 SearchMob 内置化 S-017。
 NaN
+
+### S-016 第二批最终交付 — PR #8 合并 main
+
+- 日期：2026-12-20
+- PR：[#8](https://github.com/PaleSquire71029/zhixingaiapp/pull/8) 已 squash merge；main 合并提交 `4e96ff44e5569bfa7ba14b57eb5f33761f4bc3c1`。
+- 修改：`server/app/storage.py`、`server/app/main.py`、服务端 API / SQLite 测试、Android `ServerApi.kt` / `ServerApiTest.kt` / `DshMobileUi.kt` / `DshWorkspaceScreen.kt`，以及 README / 状态 / 路线图 / handoff。
+- 服务端新增 device-authenticated `GET /api/v1/search/messages`；基于已认证 device user_id 过滤；只检索 user / assistant 消息正文，不返回 reasoning / usage / 密钥。
+- 客户端抽屉支持标题即时筛选 + 320ms 防抖正文检索；点击搜索结果后加载对应会话、定位并高亮消息；搜索跳转期间禁用自动跟随。
+- 验证：Server Tests #50604786160 success（50 passed）；Android Client CI #50604786182 success；Android Server App CI #50604786188 success。
+- Client Artifact ID 17356994196；16,811,356 bytes；ZIP SHA-256 `4239d0dc6dde0aa929b34e41f761b463edd86ab831729d4d780a408c4cec87e9`。
+- Server Artifact ID 17357306997；29,961,069 bytes；ZIP SHA-256 `cc2fdcafda8c6c99042c49b763f0f2c3a9bc9e7dae4d0a0cde5da0788faeb428`。下载链接见 README / handoff。
+- 真机验收未完成；需验证搜索速度、跨会话结果、消息定位 / 高亮和长列表。
+- S-016 遗留：宽屏双栏、超长普通 Markdown 分段阅读。
+- 下一步：S-017 将 SearchMob 的引擎核心内置到图形化服务端 APK，并由现有前台服务统一启动 / 停止。
