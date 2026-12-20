@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：执行重构计划 S-014。统计 / 上下文面板已在开发分支改为默认隐藏、可从顶栏更多菜单持久化开关，并提供面板内隐藏入口；需要完成 Android CI、PR 和设备验收。随后按计划推进聊天列表 / 流式性能重构 S-015。
+> 当前唯一接续点：S-015 聊天列表 / 流式性能重构。PR #5 已合并至 main（`14735c00b0fc902db9bc6e0d166107e5cd496f56`），统计 / 上下文面板现在默认隐藏且可持久化开关；PR #5 Android CI 已通过，设备验收待完成。
 
 ## 仓库与版本
 
@@ -206,3 +206,14 @@
 - 当前 S-014 状态：代码已提交到开发分支，Android CI / PR 检查待执行；真机验收未完成。
 - S-015 是下一步：修正每个流式批次都触发列表滚动、列表多余动画和消息类型复用；采用 SimpleChat 的稳定锚点 / contentType / 后台节流思路，保留知行 ServerApi / SSE / SQLite。
 - 更大的计划：S-016 聊天 UI 补全、S-017 内置 SearchMob 搜索核心、S-018 web_fetch、S-019 Tool Registry、S-020 本地 R0 / 文件工具、S-021 服务端控制台功能完善。每一步有独立验收，禁止无限拆小步骤。
+
+
+## S-014 — 统计 / 上下文面板开关已合并（2026-12-20）
+
+- PR #5：[#5 fix(android): make token and context panel optional](https://github.com/PaleSquire71029/zhixingaiapp/pull/5)，已 squash merge。
+- main 合并提交：`14735c00b0fc902db9bc6e0d166107e5cd496f56`。
+- 候选代码：默认隐藏面板；顶栏更多菜单可切换显示 / 隐藏；面板内可直接隐藏；本机 SharedPreferences 记住状态；关闭后不占 bottomBar 空间。
+- Android Client CI [#50602746843](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50602746843)：success；`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传通过。
+- Artifact ID 17356650816，16,785,113 bytes；ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`；[下载客户端 Debug APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50602746843/artifacts/17356650816)。
+- 真机验收：未完成；需要确认默认隐藏、开关两种路径、重启后偏好保持。当前版本号仍为 0.5.9 / versionCode 14，下一次完整聊天性能版本再统一递增。
+- 下一步唯一入口：S-015，修复流式增量每 80ms 触发列表滚动的问题，并移植 SimpleChat 的稳定锚点 / contentType / 长消息性能策略。

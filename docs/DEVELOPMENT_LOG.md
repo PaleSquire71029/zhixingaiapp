@@ -794,3 +794,16 @@
 - 真机验收：未完成；需确认默认隐藏、菜单开关、面板内隐藏及重启后偏好保持。
 - 遗留问题：上下文估算仍为简化估算；S-015 将独立处理列表流式性能，不把此次面板开关标记为性能修复。
 - 下一步：通过 CI 后进入 S-015 聊天列表 / SSE 流式性能重构。
+
+
+### S-014 最终交付 — PR #5 合并 main
+
+- 日期：2026-12-20
+- PR：[#5](https://github.com/PaleSquire71029/zhixingaiapp/pull/5) 已 squash merge；main 合并提交 `14735c00b0fc902db9bc6e0d166107e5cd496f56`。
+- 修改文件：`android/app/src/main/java/us/zhixing/ai/ChatUiPreferences.kt`（新增）、`DshWorkspaceScreen.kt`、`DshMobileUi.kt`；规划、状态、路线图和交接文档同步更新。
+- 实现：统计 / 上下文面板默认隐藏；顶栏更多菜单提供持久化开关；面板内有隐藏入口；关闭时整个面板不组合，不占 bottomBar 空间。
+- 验证：Android Client CI #50602746843 success；`:app:testDebugUnitTest`、`:app:assembleDebug` 和 Artifact 上传通过。
+- Artifact：ID 17356650816，16,785,113 bytes；ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`；链接见交接单。
+- 真机验收：未完成；待确认首次默认隐藏、菜单和卡片内关闭入口、偏好重启保持。
+- 遗留问题：聊天卡顿仍未修复；S-015 将处理每个流式刷新触发列表滚动动画、消息项类型复用和稳定滚动锚点。
+- 下一步：S-015 聊天列表与流式渲染性能重构。

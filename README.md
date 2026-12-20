@@ -185,3 +185,11 @@
 - 开发分支：`feat/chat-server-rework`；当前先修复统计面板强制占位，再处理滚动 / 流式卡顿，随后将 SearchMob 搜索核心内置到图形化服务端并建设 Tool Registry。
 - S-014 代码已实现：统计面板默认隐藏、可从更多菜单持久化开关，面板内可隐藏；CI / 真机待验收。
 - 本轮候选变更不覆盖 main 的 0.5.9 / 0.4.3 稳定版本。
+
+
+## 2026-12-20 — S-014 统计面板可关闭
+
+- PR #5 已合并：https://github.com/PaleSquire71029/zhixingaiapp/pull/5；main 合并提交 `14735c00b0fc902db9bc6e0d166107e5cd496f56`。
+- 统计 / 上下文面板改为默认隐藏；可从顶栏更多菜单开启 / 关闭，面板内也可隐藏；偏好记在本机。
+- Android Client CI #50602746843 success；Artifact ID 17356650816，ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`。
+- 真机验收待完成。聊天卡顿属于下一步 S-015，不标记为已解决。

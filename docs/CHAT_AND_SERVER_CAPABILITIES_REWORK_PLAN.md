@@ -155,3 +155,11 @@
 - `DshUsageContextPanel` 增加面板内“隐藏”动作；隐藏后条件组合整个面板，bottomBar 不留占位。
 - 修改文件：`ChatUiPreferences.kt`、`DshWorkspaceScreen.kt`、`DshMobileUi.kt`。
 - 当前状态：已写入候选分支；CI 与目标手机验收待完成。S-014 不宣称解决 S-015 的聊天卡顿。
+
+
+## S-014 最终验证（2026-12-20）
+
+- PR #5 已 squash merge 至 main（`14735c00b0fc902db9bc6e0d166107e5cd496f56`）。
+- Android Client CI #50602746843 success；Artifact ID 17356650816；ZIP SHA-256 `7c926422fd6cddd45040290008d3634c570cbd3556a4358dcb570ed8ba76c567`。
+- 统计面板默认隐藏，顶栏菜单 / 面板内均可关闭，偏好保存在本地。
+- 真机验收待完成；此步骤不修复聊天流式卡顿。
