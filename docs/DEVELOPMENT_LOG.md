@@ -807,3 +807,22 @@
 - 真机验收：未完成；待确认首次默认隐藏、菜单和卡片内关闭入口、偏好重启保持。
 - 遗留问题：聊天卡顿仍未修复；S-015 将处理每个流式刷新触发列表滚动动画、消息项类型复用和稳定滚动锚点。
 - 下一步：S-015 聊天列表与流式渲染性能重构。
+
+
+### S-015 — SimpleChat 参考式消息列表 / 流式滚动性能重构（候选）
+
+- 日期：2026-12-20
+- 分支：`perf/chat-stable-stream-list`。
+- 目标：解决用户反馈的长回答卡顿、滚动抖动和流式输出期间视口频繁移动。
+- 修改文件：`android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt`。
+- 参考：SimpleChat MessageList 的稳定 LazyColumn key / contentType 和“最后一条流式消息在尾部增长”的锚点思路；不移植其 Room / Provider 数据层。
+- 修改：
+  - 删除 `LaunchedEffect(streamingLength)`，不再让每次约 80ms 的 UI 缓冲刷新都执行 `scrollToItem`。
+  - 初始历史和结构性新增项只定位一次，等待下一帧完成测量后使用非动画 scrollToItem。
+  - 用户 drag 时仍暂停跟随；到达底部后恢复；“回到底部”入口仍是用户明确动作并保留动画。
+  - LazyColumn items 声明稳定 key 与 contentType（user / assistant / agent activity / streaming / spacer）。
+  - 对 final Agent answer 和过滤后的消息列表使用 remember，减少流式状态更新造成的无关列表重建。
+- 验证：待 Android Client CI / PR checks。
+- 真机验收：未完成；须在目标设备测试长回答、滚动过程中新增内容和主动回到底部。
+- 遗留：超长 Markdown 的分段阅读、表格 / 代码块与完整消息操作放在 S-016，不与本次滚动核心修复混合。
+- 下一步：完成 CI / PR 后进入 S-016 聊天 UI 补全。
