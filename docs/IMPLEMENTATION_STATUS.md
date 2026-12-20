@@ -408,4 +408,5 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] PR #3 已于 2026-12-20 squash merge 至 main；合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
 - [x] PR 最终提交 `cc2ce97c4aef2ed7f58fd155e4a52df1cf70adf4` 的 Server Tests、Android Client CI、Android Server App CI 均 success。
 - [x] 最终 PR Artifact：客户端 17351294481（ZIP SHA `9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`）、服务端 17352215254（ZIP SHA `885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`）。
-- [ ] main 合并提交的独立 workflow 复核与目标手机真机验收；CI 成功不等于设备通过。
+- [x] main 合并提交的独立 workflow 复核：Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693 均 success。
+- [ ] 目标手机真机验收；CI 成功不等于设备通过。

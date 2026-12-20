@@ -153,3 +153,10 @@
 - 服务端聚合趋势、请求成功率、延迟图表、Tool Registry、权限审批尚未实现，界面明确显示暂无统计或未开放，不伪造数据。
 - Server Tests #50590211086、Android Client CI #50590597875、Android Server App CI #50590424652 均 success。
 - 真机验收待用户安装两端 APK 后完成。
+
+#### main 合并提交的独立 CI 复核
+
+- Server Tests #50591247710：success。
+- Android Client CI #50591247681：success。
+- Android Server App CI #50591247693：success。
+- 三项 workflow 的 head SHA 均为 main 合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。

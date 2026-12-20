@@ -130,5 +130,5 @@
 - 客户端 APK：17,253,399 bytes；SHA-256：`1fedf329224200f393c4be7fe540091857510628c5de25d08fa4bcee1998403d`；[下载 0.5.8 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282/artifacts/17351294481)。
 - 服务端 Artifact ID 17352215254；29,898,074 bytes；ZIP SHA-256：`885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`。
 - 服务端 APK：48,037,105 bytes；SHA-256：`201172a4f5e3b8d737bd800a22342eccb10031c6cf08297c9ac109ecd9c799d9`；[下载 0.4.2 服务端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249/artifacts/17352215254)。
-- 合并后 main 的三个 workflow 正在独立复核；PR 最终提交对应的三类 CI 已全部通过。
+- 合并后 main 的三个 workflow 均已独立通过：Server Tests #50591247710、Android Client CI #50591247681、Android Server App CI #50591247693；三者 head SHA 均为合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
 - 当前唯一待办：目标手机安装客户端 0.5.8 与服务端 0.4.2 后，验收 Agent 活动时间线、答案位置、手动滚动、Token 用量、长回答流畅度和服务端四页 UI。
