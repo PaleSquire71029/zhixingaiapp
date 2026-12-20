@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -288,6 +288,21 @@ def create_app(
         return {
             "items": request.app.state.store.list_conversations(device["user_id"])
         }
+
+    @app.get("/api/v1/search/messages")
+    def search_messages(
+        request: Request,
+        q: str = Query(..., min_length=2, max_length=120),
+        limit: int = Query(50, ge=1, le=50),
+        device: dict[str, Any] = Depends(require_device),
+    ) -> dict[str, Any]:
+        query = q.strip()
+        if len(query) < 2:
+            raise HTTPException(status_code=422, detail="搜索词至少需要 2 个字符")
+        items = request.app.state.store.search_messages(
+            device["user_id"], query, limit=limit
+        )
+        return {"query": query, "items": items}
 
     @app.post("/api/v1/conversations", status_code=201)
     def create_conversation(
