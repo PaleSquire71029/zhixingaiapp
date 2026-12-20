@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：完成分支 feat/local-date-context-admin-v2 的最终 CI、RustXNG Android ARM64 可行性探针与 APK 构建，然后开 PR。候选版本客户端 0.5.9 / 服务端 0.4.3；本地日期工具、Token/上下文面板、五区后台和提示词持久化已提交到分支，真机验收尚未开始。
+> 当前唯一接续点：客户端 0.5.9 / 服务端 0.4.3 候选代码已完成，Server Tests、Android Client、Android Server App 与 RustXNG ARM64 探针均通过；本地 SearchMob 桥接已接入独立伴侣应用。先创建 PR 并复核 PR CI，再合并；随后进行目标手机验收。
 
 ## 仓库与版本
 
@@ -161,3 +161,27 @@
 2. 确认 RustXNG Android NDK 构建结果；若失败，读取编译日志判断是否缺少 Android 兼容依赖，不能将 Runner SDK 设置失败误判为库不兼容。
 3. 完成 README / 状态 / 路线图 / 本日志的最终 CI 与 APK Artifact 回填；开 PR 并在 CI 通过后合并。
 4. 目标手机真机验收：日期时间、Composer 下方 Token 与上下文面板、服务端五区后台、提示词真实应用、管理 API loopback 403。
+
+
+## S-013 — SearchMob 本地搜索桥接、候选 CI 与 APK（2026-12-20）
+
+### 已实现
+
+- `server/app/local_search.py` 通过 `127.0.0.1:8787` 调用 SearchMob：健康检查 `GET /healthz`，查询 `GET /api/search?q=`。
+- 知行服务端不内嵌 SearchMob 代码或 APK；Android 管理台可检测服务并打开已安装的 `org.searchmob`，未安装时跳转上游发布页。
+- Agent 中“本地搜索：关键词”等明确前缀触发本机检索；结果经 URL / 长度 / 数量校验后返回。请求失败明确报错，不调用 DeepSeek 云端搜索；非本地前缀仍沿用旧的 DeepSeek 托管 Agent。
+- SearchMob 是独立伴侣应用，需用户单独安装并启动：[v26.11.02 发布页](https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02)。上游许可证 AGPL-3.0；目前知行仅通过 loopback HTTP 与之通信，未把该项目源码或二进制打入知行 APK。
+- 本地搜索当前只覆盖 web_search 和结果展示；本地网页正文读取 web_fetch、通用 Tool Registry、模型自动编排和目标手机真实查询验收尚未完成。
+
+### 候选分支最终 CI / APK
+
+- Server Tests [#50596380199](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199)：success，48 passed。
+- Android Client CI [#50595148318](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318)：success；客户端 Artifact ID 17353601546，ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318/artifacts/17353601546)。
+- Android Server App CI [#50596476614](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614)：success；服务端 Artifact ID 17354086246，ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`；[下载 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614/artifacts/17354086246)。
+- RustXNG v0.41.0 Android ARM64 探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811)：success；ELF 64-bit ARM aarch64，Android 24，二进制 37,757,792 bytes。它仅为独立编译探针，不是当前运行时搜索实现，也未随 APK 发布。
+- PR：待从 `feat/local-date-context-admin-v2` 创建并运行 PR checks。
+- 真机验收：待用户安装客户端 0.5.9、服务端 0.4.3 与 SearchMob 后验证面板布局、Token / 上下文数值、管理台、日期、搜索服务状态及真实搜索查询。CI 测试中的 SearchMob HTTP 是 MockTransport，不等同真实手机端到端验收。
+
+### 下一步唯一接续点
+
+创建并检查 PR；PR CI 全部成功后合并 main。之后以用户实际安装和截图反馈完成真机验收，不提前宣称本地搜索整体完成。
