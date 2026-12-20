@@ -503,6 +503,7 @@ internal fun DshUsageContextPanel(
     messages: List<ChatMessage>,
     draft: String,
     contextWindowTokens: Long?,
+    onHide: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     // The server currently sends at most the latest 40 messages to the model.
@@ -562,6 +563,12 @@ internal fun DshUsageContextPanel(
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = onHide,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            ) {
+                Text("隐藏", style = MaterialTheme.typography.labelMedium)
+            }
             Text(
                 if (capacity != null) "${(ratio * 100).toInt()}%" else "容量未知",
                 color = scheme.primary,
