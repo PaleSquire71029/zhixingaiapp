@@ -7,17 +7,18 @@
 
 ## 当前版本
 
-- **候选客户端：0.5.9 / versionCode 14；候选图形化服务端：0.4.3 / versionCode 7。**
-- 当前分支：`feat/local-date-context-admin-v2`；候选代码与三项 CI 均已通过，PR 尚待创建 / 合并。main 基线仍为客户端 0.5.8、服务端 0.4.2。
-- Server Tests 基线运行 [#50596380199](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199)：success，48 passed；后续增加“普通搜索表达不触发本地路由”回归用例，PR #4 最新检查正在重跑。
-- Android Client CI [#50595148318](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318)：**success**，单元测试 / Debug APK / Artifact 上传通过。
-- Android Server App CI [#50596476614](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614)：**success**，服务端测试 / Gradle 单测 / Debug APK / Artifact 上传通过。
-- RustXNG Android ARM64 探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811)：**success**；仅验证了可编译性，不表示 RustXNG 已集成到知行。
-- 客户端 Artifact：ID `17353601546`，16,782,373 bytes；ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`。
-- 服务端 Artifact：ID `17354086246`，29,956,769 bytes；ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`。
-- [下载 0.5.9 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318/artifacts/17353601546)
-- [下载 0.4.3 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614/artifacts/17354086246)
-- 两个 Artifact 当前预计保留至 **2026-12-27 UTC**，具体以 GitHub 页面显示为准。
+- **main 当前客户端：0.5.9 / versionCode 14；图形化 Android 服务端：0.4.3 / versionCode 7。**
+- PR #4 [feat: add local SearchMob search and finish 0.5.9 / 0.4.3 candidate](https://github.com/PaleSquire71029/zhixingaiapp/pull/4) 已于 2026-12-20 squash merge。
+- main 合并提交：`52d1bc2ead4df654eae59bf3799c1953e00282c7`。
+- PR 最终提交 `61b4d0c43dcc271532d463dcd59f95fe4b7b02d2` 的 Server Tests [#50600351976](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351976)：**success，48 passed**。
+- Android Client CI [#50600351974](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974)：**success**，`:app:testDebugUnitTest` 与 `:app:assembleDebug` 均通过。
+- Android Server App CI [#50600351911](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911)：**success**，Chaquopy / Uvicorn bridge、服务端 APK Gradle 单测与构建均通过。
+- 客户端 Artifact：ID `17355152872`，16,782,373 bytes；ZIP SHA-256 `2640c701932b29387ab4034e7634c3bdd41b0cc431a4a07e96755d1a43c4d7d1`。
+- 服务端 Artifact：ID `17356125093`，29,957,007 bytes；ZIP SHA-256 `95759effe6d790bc8cb3a3913fe740a7a6e6ea790b887c4606f0c56359ebeb94`。
+- [下载 0.5.9 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974/artifacts/17355152872)
+- [下载 0.4.3 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911/artifacts/17356125093)
+- 两个 Artifact 当前预计保留至 **2026-12-27 UTC**，以 GitHub 页面显示为准。
+- main 合并后自动触发的 push 复核：Server Tests [#50600521762](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521762)、Android Client [#50600521790](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521790)、Android Server App [#50600521799](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521799)、RustXNG 探针 [#50600521789](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521789) 已触发；这些是合并后 main 的独立复核，不是设备验收。
 - **目标手机验收仍未完成**；CI 成功不等于设备上已验证。
 
 ## 本地搜索状态（2026-12-20）
@@ -167,11 +168,12 @@
 - Android Server App CI #50591247693：success。
 - 三项 workflow 的 head SHA 均为 main 合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
 
-## 0.5.9 / 0.4.3 — 最新候选状态（2026-12-20）
+## 0.5.9 / 0.4.3 — 已合并 main（2026-12-20）
 
-- 日期 / 时间：普通聊天与 Agent 的明确日期问题由服务端本机时钟和系统时区回答，不依赖模型猜测或 API Key。
-- Token / 上下文：输入栏下方独立面板展示真实 Provider usage（输入 / 输出 / 缓存 / 思考）；上下文占用与剩余容量为最近 40 条消息和草稿的估算值，明确标注不含隐藏提示词。
-- 服务端管理台：总览、模型/API、提示词/Agent、调用记录、安全备份五区；提示词补充规则持久化至 SQLite。管理 API 只允许 loopback 请求；远端请求返回 403；Provider 凭据不回传。
-- 本地搜索：SearchMob 伴侣应用桥接和 Agent 显式本地搜索入口已实现；查询失败不回退云端。SearchMob 需用户另行安装 / 启动。
-- 验证：Server Tests 48 passed；Android Client CI、Android Server App CI、RustXNG ARM64 编译探针均 success。
-- 当前候选 PR 尚未创建 / 合并；两端 APK Artifact 已生成。真机验收待完成。
+- PR #4 已 squash merge，main 合并提交 `52d1bc2ead4df654eae59bf3799c1953e00282c7`；客户端版本 0.5.9 / versionCode 14，服务端 0.4.3 / versionCode 7。
+- date_time：普通聊天与 Agent 的明确日期问题由服务端本机时钟与系统时区回答。
+- Token / 上下文：Composer 下方独立面板展示真实 Provider usage；上下文窗口占用与剩余容量按最近 40 条消息和草稿估算，并明确不含隐藏系统 / 工具提示词。
+- 服务端管理台：总览、模型/API、提示词/Agent、调用记录、安全备份五区；提示词持久化到 SQLite；管理 API 仅允许 loopback；Provider 凭据不回传。
+- 本地搜索：SearchMob 伴侣应用桥接已进入 main；明确“本地搜索 / 本机搜索 / SearchMob search”触发；普通“帮我查一下 / 搜一下 / 联网搜索”不会误接管；本地失败不回退云端。
+- PR 最终 CI：Server Tests 48 passed；Android Client / Server App build 与 Artifact 上传成功。Artifact ID / SHA 与下载链接见顶部当前版本区。
+- 真机验收待完成。本地 web_fetch、通用 Tool Registry 与模型自主编排仍未实现。

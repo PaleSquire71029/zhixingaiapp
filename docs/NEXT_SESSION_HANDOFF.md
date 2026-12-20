@@ -1,14 +1,14 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：客户端 0.5.9 / 服务端 0.4.3 候选代码已完成，Server Tests、Android Client、Android Server App 与 RustXNG ARM64 探针均通过；本地 SearchMob 桥接已接入独立伴侣应用。先创建 PR 并复核 PR CI，再合并；随后进行目标手机验收。
+> 当前唯一接续点：PR #4 已合并至 main（`52d1bc2ead4df654eae59bf3799c1953e00282c7`），客户端 0.5.9 / 服务端 0.4.3 的 PR 专属 CI 与 APK 构建均通过。下一步是用户安装两端 APK 和独立 SearchMob 后进行目标手机验收。
 
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
-- main 当前 Android 客户端：0.5.8 / versionCode 13。
-- main 当前图形化 Android 服务端：0.4.2 / versionCode 6。
-- 本轮候选 Android 客户端：0.5.9 / versionCode 14（分支未合并）。
-- 本轮候选图形化 Android 服务端：0.4.3 / versionCode 7（分支未合并）。
+- main 当前 Android 客户端：0.5.9 / versionCode 14。
+- main 当前图形化 Android 服务端：0.4.3 / versionCode 7。
+- 本轮 Android 客户端：0.5.9 / versionCode 14（PR #4 已合并）。
+- 本轮图形化 Android 服务端：0.4.3 / versionCode 7（PR #4 已合并）。
 - PR #2：[SimpleChat-style expandable chat settings panel](https://github.com/PaleSquire71029/zhixingaiapp/pull/2)，已于 2026-12-20 squash merge。
 - 0.5.6 Popup 修复代码提交（历史）：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33。
 - PR #2 合并提交：8b2fd9068b2be6c324c3b59f0972982cfbe6c60f。
@@ -185,3 +185,14 @@
 ### 下一步唯一接续点
 
 创建并检查 PR；PR CI 全部成功后合并 main。之后以用户实际安装和截图反馈完成真机验收，不提前宣称本地搜索整体完成。
+
+
+## PR #4 合并与最终 Artifact（2026-12-20）
+
+- PR #4：[feat: add local SearchMob search and finish 0.5.9 / 0.4.3 candidate](https://github.com/PaleSquire71029/zhixingaiapp/pull/4)，已 squash merge。
+- main 合并提交：`52d1bc2ead4df654eae59bf3799c1953e00282c7`；PR head：`61b4d0c43dcc271532d463dcd59f95fe4b7b02d2`。
+- PR 最终 Server Tests [#50600351976](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351976)：success，48 passed。
+- PR 最终 Android Client CI [#50600351974](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974)：success；Artifact ID 17355152872，ZIP SHA-256 `2640c701932b29387ab4034e7634c3bdd41b0cc431a4a07e96755d1a43c4d7d1`；[下载客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351974/artifacts/17355152872)。
+- PR 最终 Android Server App CI [#50600351911](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911)：success；Artifact ID 17356125093，ZIP SHA-256 `95759effe6d790bc8cb3a3913fe740a7a6e6ea790b887c4606f0c56359ebeb94`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600351911/artifacts/17356125093)。
+- main 合并后 push workflows #50600521762 / #50600521790 / #50600521799 / #50600521789 已触发；需以各自最终状态作为 main 独立复核，不替代 PR checks。
+- 下一步：安装客户端 0.5.9、服务端 0.4.3 和 SearchMob v26.11.02，在手机上验收聊天 UI、Token / 上下文面板、五区后台、日期工具、本地搜索 health 与真实联网查询。SearchMob HTTP CI 使用 MockTransport，不能代替设备端到端验收。

@@ -1,6 +1,6 @@
 # 本地 Agent 工具清单与执行规范
 
-> 状态更新（2026-12-20）：date_time R0 本地工具和通过独立 SearchMob 伴侣应用执行的基础 web_search 已在候选分支实现；本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。本文件其余工具表仍是计划。
+> 状态更新（2026-12-20）：date_time R0 与通过独立 SearchMob 伴侣应用执行的基础 web_search 已随 PR #4 合并 main；本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。本文件其余工具表仍是计划。
 
 ## 1. 目标
 
@@ -158,3 +158,7 @@
 - SearchMob 本地路由严格要求显式“本地 / 本机 / SearchMob”前缀。
 - “帮我查一下”“搜一下”“联网搜索”等普通用语留在常规 Agent 路径，防止用户没有指定本机执行位置时被强制切换。
 - 对应正反例已加入 `test_local_search_query_requires_explicit_local_search_wording`。
+
+### 合并状态
+
+PR #4 已合并 main（`52d1bc2ead4df654eae59bf3799c1953e00282c7`），客户端 0.5.9 / 服务端 0.4.3。SearchMob 只实现了显式选择的本地 web_search 路径；真实设备端到端查询待验收。下一阶段再实现受控 web_fetch 与通用 Tool Registry。

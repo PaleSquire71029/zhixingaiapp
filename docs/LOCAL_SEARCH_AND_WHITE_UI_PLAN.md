@@ -1,6 +1,6 @@
 # 本地搜索、SimpleChat 风格聊天 UI 与服务端体验规划
 
-> 最新状态（2026-12-20）：本地 date_time 与 SearchMob 本机 web_search 桥接已在候选分支实现；本地 web_fetch / 通用 Tool Registry 尚未交付。客户端 Token / 上下文面板和服务端五区后台已完成代码并通过候选 CI，PR 与真机验收待完成。
+> 最新状态（2026-12-20）：本地 date_time 与 SearchMob 本机 web_search 桥接已合并 main（PR #4）；本地 web_fetch / 通用 Tool Registry 尚未交付。客户端 Token / 上下文面板和服务端五区后台已完成代码与 PR CI，目标手机验收待完成。
 
 > 历史记录（2026-12-19）：客户端 0.5.4 曾以 Pokanshuu/Simple-Chat v1.1.3 作为主聊天视觉基线。后续执行状态以本文件第 10 节和 docs/NEXT_SESSION_HANDOFF.md 为准；下方旧规划不表示本地 web_fetch / Tool Registry 已经交付。
 
@@ -156,9 +156,13 @@ S-011 验证 RustXNG Android 兼容性 / 许可证，冻结 Tool Registry 和首
 - SearchMob 上游：[FlintWave/SearchMob v26.11.02](https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02)，包名 `org.searchmob`，AGPL-3.0。它是独立应用，不包含在知行 APK 中，需用户另行安装并启动。其运行时搜索引擎在手机上，但检索公开搜索源仍需联网，不是离线搜索。
 - RustXNG v0.41.0：Android ARM64 NDK 交叉编译探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811) success，产出 Android aarch64 ELF（37,757,792 bytes）。这是编译可行性探针，不是当前集成方案；AGPL 许可证未完成审查，不分发该二进制。
 - 本地 `web_fetch` / 网页正文读取、通用 Tool Registry、AgentRun / AgentStep 工具编排、模型自主触发 SearchMob 均未交付。
-- 候选代码验证：Server Tests #50596380199（48 passed）、Android Client CI #50595148318、Android Server App CI #50596476614 均 success；客户端 0.5.9、服务端 0.4.3 Artifact 已生成。
+- PR #4 最终验证：Server Tests #50600351976（48 passed）、Android Client CI #50600351974、Android Server App CI #50600351911 均 success；客户端 0.5.9 Artifact 17355152872，服务端 0.4.3 Artifact 17356125093。PR 已合并 main，合并提交 `52d1bc2ead4df654eae59bf3799c1953e00282c7`。
 - 本地搜索真实公网查询与目标手机端到端验收仍待完成。
 
 ### S-013 回归边界补充
 
 本地 SearchMob 路由只接受显式“本地 / 本机 / SearchMob”前缀。已移除“帮我查一下”“搜一下”“联网搜索”等泛化前缀，防止普通查询被本机路径误接管；对应回归测试已加入 `server/tests/test_api.py`，需以 PR #4 的最新 Server Tests 为准。
+
+### PR #4 合并后的真机验收
+
+本地日期、SearchMob 显式本地搜索桥接、Token / 上下文面板和服务端五区管理台已在 PR #4 合并到 main。代码 / CI 验证完成不代表真机完成。用户需要另装 SearchMob v26.11.02 并启动服务，再通过知行服务端的工具状态检测确认可用，发送“本地搜索：关键词”验证真实搜索结果。

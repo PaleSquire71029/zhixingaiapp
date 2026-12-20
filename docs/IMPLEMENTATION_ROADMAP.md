@@ -247,8 +247,9 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [x] Composer 下方独立 Token / 上下文面板；真实 usage 与估算容量明确区分。
 - [x] 服务端控制台对齐旧后台信息架构：总览、模型/API、提示词/Agent、调用记录、安全备份。
 - [x] 补充提示词 SQLite 持久化与 loopback-only 管理 API。
-- [ ] 本地网页搜索：RustXNG Android ARM64 探针、许可审查、真实搜索测试后决定集成；目前仍未实现。
-- [ ] 最终 CI / APK / PR / 真机验收。
+- [x] 本地网页搜索基础路径：通过独立 SearchMob 伴侣应用桥接 `web_search`，需另行安装 / 启动；本地 web_fetch 与通用 Tool Registry 仍未完成。
+- [x] PR #4、PR 专属 CI 与客户端 / 服务端 APK Artifact 已完成并合并 main。
+- [ ] 目标手机真机验收。
 
 
 ---
@@ -262,3 +263,13 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 验证：Server Tests #50596380199（48 passed）；Android Client CI #50595148318 success；Android Server App CI #50596476614 success；RustXNG Android ARM64 probe #50595466811 success（仅编译探针）。
 - APK Artifacts：客户端 17353601546，服务端 17354086246；下载和 SHA-256 见 README / NEXT_SESSION_HANDOFF。
 - PR 尚待创建；PR checks 通过后合并。目标手机验收仍待用户完成。
+
+
+## PR #4 / main 合并完成（2026-12-20）
+
+- main 合并提交：`52d1bc2ead4df654eae59bf3799c1953e00282c7`；客户端 0.5.9 / versionCode 14，图形化服务端 0.4.3 / versionCode 7。
+- PR #4 checks：Server Tests #50600351976（48 passed）、Android Client CI #50600351974、Android Server App CI #50600351911 均 success。
+- 最终 APK Artifact：客户端 17355152872，服务端 17356125093；下载地址与 ZIP SHA-256 见 README。
+- SearchMob 桥接现在位于 main；显式本地搜索路由有普通用语不误接管的回归测试。
+- 下一阶段重点：用户设备安装、UI / Token / 上下文 / 管理台 / 本地日期与真实搜索验收；之后再做本地 web_fetch 和通用 Tool Registry。
+- main 合并后的 push 工作流仍需独立复核；即使通过也不等于真机验收。

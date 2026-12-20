@@ -762,3 +762,15 @@
 - 复核发现：最初前缀解析同时接受“帮我查一下 / 搜一下 / 联网搜索”等泛化表达，可能将用户未指定本机执行位置的普通请求转入 SearchMob。
 - 修改：删除泛化前缀，只保留明确的“本地搜索 / 本机搜索 / SearchMob search”表达；更新回归测试，确认“帮我查一下明天天气”“搜一下 Android Rust”“联网搜索最新 AI 新闻”均不会被本地路由接管。
 - 结果：用户明确选择本地 SearchMob 时才调用本机服务；其余普通 Agent 请求仍保留原云端路径。PR #4 最新 Server Tests 必须覆盖本次修改。
+
+### S-013 最终交付 — PR #4 squash merge main
+
+- 日期：2026-12-20
+- PR：[#4](https://github.com/PaleSquire71029/zhixingaiapp/pull/4) 已合并；main 提交 `52d1bc2ead4df654eae59bf3799c1953e00282c7`。
+- 版本：Android Client 0.5.9 / versionCode 14；Android Server 0.4.3 / versionCode 7。
+- 最终 PR 检查：Server Tests #50600351976 success（48 passed）；Android Client CI #50600351974 success；Android Server App CI #50600351911 success。
+- 最终客户端 Artifact：ID 17355152872，ZIP SHA-256 `2640c701932b29387ab4034e7634c3bdd41b0cc431a4a07e96755d1a43c4d7d1`。
+- 最终服务端 Artifact：ID 17356125093，ZIP SHA-256 `95759effe6d790bc8cb3a3913fe740a7a6e6ea790b887c4606f0c56359ebeb94`。
+- 下载链接见 README.md 和 docs/NEXT_SESSION_HANDOFF.md。
+- main push 独立复核工作流 #50600521762 / #50600521790 / #50600521799 / #50600521789 已触发。
+- 真机验收：未完成；目标设备需安装两端 APK 与独立 SearchMob，执行真实查询与 UI / Token / 上下文 / 管理页检查。
