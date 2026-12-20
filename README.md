@@ -9,10 +9,10 @@
 
 - **候选客户端：0.5.9 / versionCode 14；候选图形化服务端：0.4.3 / versionCode 7。**
 - 当前分支：`feat/local-date-context-admin-v2`；候选代码与三项 CI 均已通过，PR 尚待创建 / 合并。main 基线仍为客户端 0.5.8、服务端 0.4.2。
-- Server Tests [#50596380199]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199 )：**success，48 passed**。
-- Android Client CI [#50595148318]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318 )：**success**，单元测试 / Debug APK / Artifact 上传通过。
-- Android Server App CI [#50596476614]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614 )：**success**，服务端测试 / Gradle 单测 / Debug APK / Artifact 上传通过。
-- RustXNG Android ARM64 探针 [#50595466811]( https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811 )：**success**；仅验证了可编译性，不表示 RustXNG 已集成到知行。
+- Server Tests [#50596380199](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596380199)：**success，48 passed**。
+- Android Client CI [#50595148318](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318)：**success**，单元测试 / Debug APK / Artifact 上传通过。
+- Android Server App CI [#50596476614](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50596476614)：**success**，服务端测试 / Gradle 单测 / Debug APK / Artifact 上传通过。
+- RustXNG Android ARM64 探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811)：**success**；仅验证了可编译性，不表示 RustXNG 已集成到知行。
 - 客户端 Artifact：ID `17353601546`，16,782,373 bytes；ZIP SHA-256 `fdfb0a9f7f822bc526050ffaf45711a6d04e21658190c525bfe03ff9e628662b`。
 - 服务端 Artifact：ID `17354086246`，29,956,769 bytes；ZIP SHA-256 `0579de59ad3587257baf4ffd6417a0498a7b29a1f11d7aea51b4ffa92fb13854`。
 - [下载 0.5.9 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595148318/artifacts/17353601546)
@@ -85,7 +85,7 @@
 
 ## 当前唯一接续点
 
-当前唯一接续点：安装客户端 0.5.8 和图形化服务端 0.4.2，检查 Agent 活动记录、回答位置稳定性、上滑阅读时不被拉回、逐条 Token 用量、聊天流畅度以及四页服务端管理台。未完成真机验收前，不标记整体验收通过。
+当前唯一接续点：先创建并合并 0.5.9 / 0.4.3 候选 PR；随后安装客户端 0.5.9、图形化服务端 0.4.3 和 SearchMob，验收 Agent 活动记录、Token / 上下文面板、五区服务端管理台、本地日期与本地搜索真实查询。未完成真机验收前，不标记整体验收通过。
 
 ## 跨会话开发入口
 
