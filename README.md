@@ -177,3 +177,11 @@
 - 本地搜索：SearchMob 伴侣应用桥接已进入 main；明确“本地搜索 / 本机搜索 / SearchMob search”触发；普通“帮我查一下 / 搜一下 / 联网搜索”不会误接管；本地失败不回退云端。
 - PR 最终 CI：Server Tests 48 passed；Android Client / Server App build 与 Artifact 上传成功。Artifact ID / SHA 与下载链接见顶部当前版本区。
 - 真机验收待完成。本地 web_fetch、通用 Tool Registry 与模型自主编排仍未实现。
+
+
+## 2026-12-20 — 聊天与服务端能力重构
+
+- 完整规划：[docs/CHAT_AND_SERVER_CAPABILITIES_REWORK_PLAN.md](docs/CHAT_AND_SERVER_CAPABILITIES_REWORK_PLAN.md)。
+- 开发分支：`feat/chat-server-rework`；当前先修复统计面板强制占位，再处理滚动 / 流式卡顿，随后将 SearchMob 搜索核心内置到图形化服务端并建设 Tool Registry。
+- S-014 代码已实现：统计面板默认隐藏、可从更多菜单持久化开关，面板内可隐藏；CI / 真机待验收。
+- 本轮候选变更不覆盖 main 的 0.5.9 / 0.4.3 稳定版本。
