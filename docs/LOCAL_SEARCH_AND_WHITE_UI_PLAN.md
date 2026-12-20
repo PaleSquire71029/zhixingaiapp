@@ -152,9 +152,13 @@ S-011 验证 RustXNG Android 兼容性 / 许可证，冻结 Tool Registry 和首
 
 - 本地 date_time：普通聊天 / Agent 对明确日期 / 时间问题读取手机服务端系统时钟与系统时区，不请求云端模型。
 - 本地 `web_search`：已通过独立 SearchMob 伴侣应用实现基础桥接；知行服务端访问 `http://127.0.0.1:8787/healthz` 和 `/api/search?q=`。Android 管理台可检测服务并打开已安装的 SearchMob。
-- Agent 只有在用户明确写出“本地搜索：关键词”等本地搜索前缀时才走 SearchMob；结果经过数量 / 字符长度 / URL scheme / userinfo / 去重校验后返回。SearchMob 不可用时明确失败，不调用 DeepSeek 云端搜索。普通 Agent 问题仍使用原 DeepSeek 托管搜索 / 读取。
+- Agent 只有在用户明确写出“本地搜索：关键词”“本机搜索：关键词”或“SearchMob search:”等明确本地搜索前缀时才走 SearchMob；泛化的“帮我查一下 / 搜一下 / 联网搜索”继续走普通 Agent，不会被本地路由接管。结果经过数量 / 字符长度 / URL scheme / userinfo / 去重校验后返回。SearchMob 不可用时明确失败，不调用 DeepSeek 云端搜索。普通 Agent 问题仍使用原 DeepSeek 托管搜索 / 读取。
 - SearchMob 上游：[FlintWave/SearchMob v26.11.02](https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02)，包名 `org.searchmob`，AGPL-3.0。它是独立应用，不包含在知行 APK 中，需用户另行安装并启动。其运行时搜索引擎在手机上，但检索公开搜索源仍需联网，不是离线搜索。
 - RustXNG v0.41.0：Android ARM64 NDK 交叉编译探针 [#50595466811](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50595466811) success，产出 Android aarch64 ELF（37,757,792 bytes）。这是编译可行性探针，不是当前集成方案；AGPL 许可证未完成审查，不分发该二进制。
 - 本地 `web_fetch` / 网页正文读取、通用 Tool Registry、AgentRun / AgentStep 工具编排、模型自主触发 SearchMob 均未交付。
 - 候选代码验证：Server Tests #50596380199（48 passed）、Android Client CI #50595148318、Android Server App CI #50596476614 均 success；客户端 0.5.9、服务端 0.4.3 Artifact 已生成。
 - 本地搜索真实公网查询与目标手机端到端验收仍待完成。
+
+### S-013 回归边界补充
+
+本地 SearchMob 路由只接受显式“本地 / 本机 / SearchMob”前缀。已移除“帮我查一下”“搜一下”“联网搜索”等泛化前缀，防止普通查询被本机路径误接管；对应回归测试已加入 `server/tests/test_api.py`，需以 PR #4 的最新 Server Tests 为准。
