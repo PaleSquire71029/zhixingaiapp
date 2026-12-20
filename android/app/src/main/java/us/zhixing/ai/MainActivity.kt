@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,6 +51,7 @@ import us.zhixing.ai.ui.theme.ZhixingSimpleChatTheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -707,6 +709,27 @@ private fun ConversationDetailScreen(
     var userMessageAccepted by remember { mutableStateOf(false) }
     var agentSteps by remember { mutableStateOf<List<String>>(emptyList()) }
     var useAgent by remember { mutableStateOf(false) }
+    var followOutput by remember { mutableStateOf(true) }
+
+    val atBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            if (info.totalItemsCount == 0) return@derivedStateOf true
+            val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
+            last.index >= info.totalItemsCount - 1 &&
+                (last.offset + last.size) <= info.viewportEndOffset + 24
+        }
+    }
+
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) followOutput = false
+        }
+    }
+
+    LaunchedEffect(atBottom) {
+        if (atBottom) followOutput = true
+    }
 
     suspend fun reloadMessages() {
         loading = true
@@ -728,9 +751,11 @@ private fun ConversationDetailScreen(
         onDispose { streamCall?.cancel() }
     }
     LaunchedEffect(messages.size, streamingContent.length, streamingReasoning.length, sending, agentSteps.size) {
-        val target = messages.size + (if (agentSteps.isNotEmpty()) 1 else 0) +
-            (if (sending) 1 else 0)
-        if (target > 0) listState.animateScrollToItem(target - 1)
+        if (followOutput) {
+            val target = messages.size + (if (agentSteps.isNotEmpty()) 1 else 0) +
+                (if (sending) 1 else 0)
+            if (target > 0) listState.animateScrollToItem(target - 1)
+        }
     }
 
     fun startStreaming() {
@@ -740,6 +765,7 @@ private fun ConversationDetailScreen(
         unauthorized = false
         streamingContent = ""
         streamingReasoning = ""
+        followOutput = true
         agentSteps = if (useAgent) listOf("正在准备联网 Agent…") else emptyList()
         sending = true
         stopRequested = false
@@ -867,7 +893,11 @@ private fun ConversationDetailScreen(
                     messages.forEach { message ->
                         if (message.id == latestAssistantId && agentSteps.isNotEmpty()) {
                             item(key = "agent-activity") {
-                                DshAgentActivityCard(steps = agentSteps, running = sending)
+                                DshAgentActivityCard(
+                                    steps = agentSteps.map { AgentActivityStep("info", it) },
+                                    running = sending,
+                                    elapsedSeconds = 0,
+                                )
                             }
                         }
                         item(key = message.id) {
