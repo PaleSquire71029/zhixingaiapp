@@ -1,6 +1,6 @@
 # SimpleChat Android v1.1.3 UI 适配记录
 
-> 当前状态：客户端 0.5.6 延续 SimpleChat v1.1.3 主聊天视觉基线；底部模式菜单已改为 Composer 内联布局以避免遮挡 Agent 活动卡片。Android Client Run #50585349367 已通过；目标手机验收待用户确认。
+> 当前状态：客户端 0.5.7 延续 SimpleChat v1.1.3 主聊天视觉基线；模式胶囊展开独立设置卡。Android Client CI #50587966858、Server Tests #50587912376、Android Server App CI #50587912406 均通过；真机验收待用户确认。
 
 ## 上游项目与版本
 
@@ -81,3 +81,23 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 - Android Client Run #50585349367：success；单测、Debug APK 构建和 Artifact 上传通过。
 - APK Artifact ID：17349557205；SHA-256：2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
 - 当前状态：修复已通过 PR #1 squash merge 到 main（e2e4aa1）；真机验收待用户确认。
+
+## 下方聊天设置面板方向（2026-12-20）
+
+用户提供 SimpleChat 实际界面截图，希望点击模式胶囊后在输入卡片下方展示独立设置面板。当前适配目标包括普通对话 / 联网 Agent 选择、思考档位控件、模型区域和列表刷新。
+
+知行现有服务端真实能力受限于：
+- 普通聊天只接受 `thinking=true/false`，没有可配置 high / max 推理档位；因此 UI 仅提供关闭 / 开启滑杆，并说明开启后采用服务端默认强度。
+- 服务端仅配置一个模型 `deepseek-flash`，当前没有模型切换接口；新接口只返回当前模型信息，不将其伪装成可选多模型目录。
+- 图形化服务端需要更新到 0.4.1 才提供 GET /api/v1/models；旧服务端 0.4.0 的客户端模型区会显示升级提示。
+
+## 0.5.7 独立聊天设置面板（2026-12-20）
+
+- 输入卡片保留 SimpleChat 白色圆角容器；模式胶囊展开下方独立设置卡，而不是把设置控件塞进输入卡或使用 Popup。
+- 设置卡由 `AnimatedVisibility` 展开 / 收起，参与 bottomBar 测量，聊天消息视口随之缩小。
+- 面板含普通对话 / 联网 Agent 选择、思考滑杆、模型区域与刷新入口。
+- 思考滑杆仅控制后端支持的布尔值；滑块松开后归位到关闭 / 开启端点。服务端未提供 high / max 强度配置，界面明确说明开启后使用服务端默认强度。
+- 模型区域通过 Bearer 认证 GET /api/v1/models 加载当前服务端模型；当前只有一个 DeepSeek 模型，不提供虚假的多模型选择。
+- 打开设置面板时先隐藏 IME 并清除输入焦点；再次点入输入框时面板自动关闭。
+- 自动化：Server Tests #50587912376、Android Client #50587966858、Android Server App #50587912406 均通过。
+- 真机验收：待用户安装 0.5.7 客户端与 0.4.1 服务端后确认。

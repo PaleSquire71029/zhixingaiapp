@@ -46,6 +46,48 @@ def test_pairing_code_is_single_use(tmp_path):
         assert second.status_code == 401
 
 
+def test_models_endpoint_requires_bearer_and_returns_only_active_model(tmp_path):
+    with make_client(
+        tmp_path,
+        deepseek_api_key="server-secret",
+        deepseek_model="deepseek-flash",
+    ) as client:
+        denied = client.get("/api/v1/models")
+        assert denied.status_code == 401
+
+        token = pair(client)
+        response = client.get(
+            "/api/v1/models",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "items": [
+                {
+                    "id": "deepseek-flash",
+                    "name": "DeepSeek Flash",
+                    "provider": "DeepSeek",
+                    "selected": True,
+                }
+            ],
+            "selection_supported": False,
+        }
+        assert "server-secret" not in response.text
+
+
+def test_models_endpoint_returns_custom_server_model_name(tmp_path):
+    with make_client(tmp_path, deepseek_model="deepseek-custom") as client:
+        token = pair(client)
+        response = client.get(
+            "/api/v1/models",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+        assert response.json()["items"][0]["id"] == "deepseek-custom"
+        assert response.json()["items"][0]["name"] == "deepseek-custom"
+
+
 def test_conversations_require_pairing_and_persist(tmp_path):
     with make_client(tmp_path) as client:
         denied = client.get("/api/v1/conversations")

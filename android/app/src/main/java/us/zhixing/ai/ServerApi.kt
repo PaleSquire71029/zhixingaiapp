@@ -34,6 +34,13 @@ data class ChatMessage(
     val reasoning: String = ""
 )
 
+data class ServerModel(
+    val id: String,
+    val name: String,
+    val provider: String,
+    val selected: Boolean,
+)
+
 interface ChatStreamListener {
     fun onUserMessage(message: ChatMessage)
     fun onDelta(content: String)
@@ -288,6 +295,23 @@ object ServerApi {
         ).optJSONArray("items") ?: JSONArray()
         return (0 until items.length()).map { index ->
             items.getJSONObject(index).toConversation()
+        }
+    }
+
+    fun listModels(baseUrl: String, token: String): List<ServerModel> {
+        val items = JSONObject(
+            request(baseUrl, "/api/v1/models", "GET", token)
+        ).optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("id").trim()
+            if (id.isBlank()) return@mapNotNull null
+            ServerModel(
+                id = id,
+                name = item.optString("name").ifBlank { id },
+                provider = item.optString("provider"),
+                selected = item.optBoolean("selected", false),
+            )
         }
     }
 

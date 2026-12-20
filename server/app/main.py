@@ -144,6 +144,29 @@ def create_app(
             "local_test_only": True,
         }
 
+    @app.get("/api/v1/models")
+    def list_models(
+        request: Request,
+        device: dict[str, Any] = Depends(require_device),
+    ) -> dict[str, Any]:
+        # Only expose the currently configured model. Never return credentials,
+        # provider endpoints, or untrusted client-supplied model identifiers.
+        model_id = str(request.app.state.deepseek_model or DEFAULT_MODEL).strip()
+        display_name = {
+            "deepseek-flash": "DeepSeek Flash",
+        }.get(model_id, model_id)
+        return {
+            "items": [
+                {
+                    "id": model_id,
+                    "name": display_name,
+                    "provider": "DeepSeek",
+                    "selected": True,
+                }
+            ],
+            "selection_supported": False,
+        }
+
     @app.post("/api/v1/mobile/pair")
     def pair(payload: PairRequest, request: Request) -> dict[str, str]:
         if not request.app.state.pairing.consume(payload.code):

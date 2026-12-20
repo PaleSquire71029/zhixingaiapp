@@ -2,6 +2,11 @@ package us.zhixing.ai
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +43,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Mic
@@ -57,6 +63,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,6 +83,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import us.zhixing.ai.ui.components.DshSmallIconButton
@@ -295,7 +304,7 @@ internal fun DshMobileConversationDrawer(
     }
 }
 
-/** DSH Mobile's compact composer, with voice input kept and unavailable upload actions omitted. */
+/** SimpleChat-style composer with a measured, expandable settings panel below the input card. */
 @Composable
 internal fun DshMobileComposer(
     draft: String,
@@ -305,7 +314,11 @@ internal fun DshMobileComposer(
     onOpenSettings: () -> Unit,
     onSelectNormal: () -> Unit,
     onSelectAgent: () -> Unit,
-    onToggleThinking: () -> Unit,
+    onSetThinking: (Boolean) -> Unit,
+    models: List<ServerModel>,
+    modelsLoading: Boolean,
+    modelsError: String?,
+    onRefreshModels: () -> Unit,
     sending: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
@@ -314,10 +327,12 @@ internal fun DshMobileComposer(
     val scheme = MaterialTheme.colorScheme
     val canSend = draft.isNotBlank() && !sending
     val modeActive = useAgent || thinkingEnabled
-    var modeMenuExpanded by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var settingsExpanded by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = modeMenuExpanded) {
-        modeMenuExpanded = false
+    BackHandler(enabled = settingsExpanded) {
+        settingsExpanded = false
     }
 
     Surface(
@@ -331,7 +346,9 @@ internal fun DshMobileComposer(
                 top = 8.dp,
                 bottom = 10.dp,
             ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Keep the input card separate from the expandable settings card.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -368,48 +385,12 @@ internal fun DshMobileComposer(
                             .fillMaxWidth()
                             .heightIn(min = 26.dp, max = 160.dp)
                             .onFocusChanged { focusState ->
-                                if (focusState.isFocused) modeMenuExpanded = false
+                                if (focusState.isFocused) settingsExpanded = false
                             },
                     )
                 }
 
                 Spacer(Modifier.height(12.dp))
-
-                AnimatedVisibility(visible = modeMenuExpanded) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // The settings action is 32dp wide and the action-row gap is 8dp.
-                        // Align the menu's leading edge with the mode pill below.
-                        Spacer(Modifier.width(32.dp))
-                        SimpleChatPopupCard(modifier = Modifier.width(176.dp)) {
-                            SimpleChatPopupItem(
-                                label = "普通对话",
-                                height = 52.dp,
-                                onClick = { onSelectNormal(); modeMenuExpanded = false },
-                            )
-                            SimpleChatPopupItem(
-                                label = "联网 Agent",
-                                height = 52.dp,
-                                onClick = { onSelectAgent(); modeMenuExpanded = false },
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                color = SimpleChatPalette.Divider,
-                                thickness = 1.dp,
-                            )
-                            SimpleChatPopupItem(
-                                label = "深度思考",
-                                icon = Icons.Outlined.Psychology,
-                                trailingLabel = if (thinkingEnabled) "开启" else "关闭",
-                                enabled = !useAgent && !sending,
-                                height = 52.dp,
-                                onClick = { onToggleThinking(); modeMenuExpanded = false },
-                            )
-                        }
-                    }
-                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -429,21 +410,32 @@ internal fun DshMobileComposer(
                             .height(32.dp)
                             .clip(SimpleChatPillShape)
                             .background(if (modeActive) scheme.secondaryContainer else Color.Transparent)
-                            .border(1.dp, if (modeActive) scheme.primary else scheme.outline, SimpleChatPillShape)
-                            .clickable { modeMenuExpanded = !modeMenuExpanded }
+                            .border(
+                                1.dp,
+                                if (modeActive) scheme.primary else scheme.outline,
+                                SimpleChatPillShape,
+                            )
+                            .clickable {
+                                val opening = !settingsExpanded
+                                if (opening) {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }
+                                settingsExpanded = opening
+                            }
                             .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = "对话模式",
+                            contentDescription = "聊天设置",
                             tint = if (modeActive) scheme.primary else scheme.onSurface,
                             modifier = Modifier.size(17.dp),
                         )
                         Icon(
                             imageVector = Icons.Outlined.ExpandMore,
-                            contentDescription = "展开模式",
+                            contentDescription = if (settingsExpanded) "收起设置" else "展开设置",
                             tint = if (modeActive) scheme.primary else scheme.onSurface,
                             modifier = Modifier.size(14.dp),
                         )
@@ -482,12 +474,268 @@ internal fun DshMobileComposer(
                     }
                 }
             }
+
+            AnimatedVisibility(
+                visible = settingsExpanded,
+                enter = expandVertically(animationSpec = tween(220)) + fadeIn(animationSpec = tween(160)),
+                exit = shrinkVertically(animationSpec = tween(180)) + fadeOut(animationSpec = tween(120)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                ComposerSettingsPanel(
+                    useAgent = useAgent,
+                    thinkingEnabled = thinkingEnabled,
+                    onSelectNormal = onSelectNormal,
+                    onSelectAgent = onSelectAgent,
+                    onSetThinking = onSetThinking,
+                    models = models,
+                    modelsLoading = modelsLoading,
+                    modelsError = modelsError,
+                    onRefreshModels = onRefreshModels,
+                    sending = sending,
+                )
+            }
         }
     }
 }
 
+@Composable
+private fun ComposerSettingsPanel(
+    useAgent: Boolean,
+    thinkingEnabled: Boolean,
+    onSelectNormal: () -> Unit,
+    onSelectAgent: () -> Unit,
+    onSetThinking: (Boolean) -> Unit,
+    models: List<ServerModel>,
+    modelsLoading: Boolean,
+    modelsError: String?,
+    onRefreshModels: () -> Unit,
+    sending: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var sliderPosition by remember(thinkingEnabled) {
+        mutableStateOf(if (thinkingEnabled) 1f else 0f)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = SimpleChatContainerShape,
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outline),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "对话模式",
+                    color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                ComposerModeChoice(
+                    label = "普通对话",
+                    selected = !useAgent,
+                    enabled = !sending,
+                    onClick = onSelectNormal,
+                )
+                ComposerModeChoice(
+                    label = "联网 Agent",
+                    selected = useAgent,
+                    enabled = !sending,
+                    onClick = onSelectAgent,
+                )
+            }
+
+            HorizontalDivider(color = SimpleChatPalette.Divider, thickness = 1.dp)
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "思考档位",
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (thinkingEnabled) "开启" else "关闭",
+                        color = if (thinkingEnabled) scheme.primary else scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Slider(
+                    value = sliderPosition,
+                    onValueChange = { sliderPosition = it },
+                    onValueChangeFinished = {
+                        val enabled = sliderPosition >= 0.5f
+                        if (!useAgent && !sending) onSetThinking(enabled)
+                        sliderPosition = if (enabled) 1f else 0f
+                    },
+                    enabled = !useAgent && !sending,
+                    valueRange = 0f..1f,
+                    steps = 0,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "关闭",
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "开启",
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Text(
+                    if (useAgent) {
+                        "联网 Agent 使用服务端托管搜索，当前不单独调整思考模式。"
+                    } else {
+                        "当前服务端支持思考开关；开启后使用服务端默认思考强度。"
+                    },
+                    color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            HorizontalDivider(color = SimpleChatPalette.Divider, thickness = 1.dp)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "模型",
+                    color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onRefreshModels, enabled = !modelsLoading) {
+                    if (modelsLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(15.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (modelsLoading) "正在刷新" else "刷新列表")
+                }
+            }
+
+            when {
+                models.isNotEmpty() -> models.forEach { model ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(
+                                if (model.selected) scheme.primaryContainer
+                                else scheme.surfaceContainerLow
+                            )
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                model.name,
+                                color = if (model.selected) scheme.primary else scheme.onSurface,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                model.id,
+                                color = scheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (model.selected) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "当前使用",
+                                tint = scheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+                modelsLoading -> {
+                    Text(
+                        "正在读取服务端模型配置…",
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                else -> {
+                    Text(
+                        modelsError ?: "暂时无法读取模型配置，请检查服务端连接。",
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            if (models.size == 1) {
+                Text(
+                    "当前服务端配置了一个可用模型；多模型切换尚未开放。",
+                    color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComposerModeChoice(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val foreground = if (selected) scheme.primary else scheme.onSurfaceVariant
+    Row(
+        modifier = Modifier
+            .clip(SimpleChatPillShape)
+            .background(if (selected) scheme.secondaryContainer else Color.Transparent)
+            .border(
+                1.dp,
+                if (selected) scheme.primary else scheme.outline,
+                SimpleChatPillShape,
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = if (enabled) foreground else foreground.copy(alpha = 0.4f),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+        )
+    }
+}
+
 /**
- * SimpleChat-style floating menu card shared by the top-bar overflow and composer mode menu.
+ * SimpleChat-style floating menu card used by the top-bar overflow menu.
  * Avoids Material3 DropdownMenu's default tonal grey panel and oversized item layout.
  */
 @Composable

@@ -152,6 +152,9 @@ internal fun DshWorkspaceScreen(
     var streamingReasoning by remember { mutableStateOf("") }
     var thinkingEnabled by remember { mutableStateOf(true) }
     var useAgent by remember { mutableStateOf(false) }
+    var serverModels by remember { mutableStateOf<List<ServerModel>>(emptyList()) }
+    var modelsLoading by remember { mutableStateOf(false) }
+    var modelsError by remember { mutableStateOf<String?>(null) }
     var agentSteps by remember { mutableStateOf<List<String>>(emptyList()) }
     var pageError by remember { mutableStateOf<String?>(null) }
     var unauthorized by remember { mutableStateOf(false) }
@@ -178,6 +181,25 @@ internal fun DshWorkspaceScreen(
         }
     }
 
+    suspend fun refreshModels() {
+        modelsLoading = true
+        modelsError = null
+        try {
+            serverModels = withContext(Dispatchers.IO) {
+                ServerApi.listModels(baseUrl, token)
+            }
+            if (serverModels.isEmpty()) modelsError = "服务端没有返回可用模型。"
+        } catch (error: Exception) {
+            modelsError = if (error is ApiException && error.statusCode == 404) {
+                "当前服务端版本不支持模型列表，请更新服务端 App 至 0.4.1。"
+            } else {
+                dshFriendlyError(error)
+            }
+        } finally {
+            modelsLoading = false
+        }
+    }
+
     suspend fun refreshMessages(conversationId: String) {
         try {
             val latest = withContext(Dispatchers.IO) {
@@ -192,6 +214,10 @@ internal fun DshWorkspaceScreen(
         } finally {
             if (selectedId == conversationId) messagesLoading = false
         }
+    }
+
+    LaunchedEffect(baseUrl, token) {
+        refreshModels()
     }
 
     LaunchedEffect(baseUrl, token) {
@@ -540,13 +566,19 @@ internal fun DshWorkspaceScreen(
                             onDraftChange = { draft = it },
                             useAgent = useAgent,
                             thinkingEnabled = thinkingEnabled,
+                            models = serverModels,
+                            modelsLoading = modelsLoading,
+                            modelsError = modelsError,
+                            onRefreshModels = { scope.launch { refreshModels() } },
                             onOpenSettings = {
                                 scope.launch { drawerState.close() }
                                 showSettings = true
                             },
                             onSelectNormal = { useAgent = false },
                             onSelectAgent = { useAgent = true },
-                            onToggleThinking = { if (!useAgent && !sending) thinkingEnabled = !thinkingEnabled },
+                            onSetThinking = { enabled ->
+                                if (!useAgent && !sending) thinkingEnabled = enabled
+                            },
                             sending = sending,
                             onSend = ::startStreaming,
                             onStop = {
