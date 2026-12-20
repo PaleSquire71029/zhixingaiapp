@@ -9,15 +9,16 @@
 
 - **Android 客户端：0.5.8 / versionCode 13**
 - **图形化 Android 服务端：0.4.2 / versionCode 6**
-- **Server Tests：[#50590211086](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590211086)，success。**
-- **Android Client CI：[#50590597875](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590597875)，success。**
-- **Android Server App CI：[#50590424652](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590424652)，success。**
-- 客户端 Artifact：ID 17352040083，16,771,347 bytes；ZIP SHA-256 `f184e3edd284221c1dcc107f45246a6de5b11067cfeb3f188818c03a08bb9141`。
-- 服务端 Artifact：ID 17351780721，29,898,373 bytes；ZIP SHA-256 `2cc47480a5e62af61bf8925f478d09359d21601c23f1f96227be1d636c8a7cb6`。
-- 客户端 APK：17,253,399 bytes；SHA-256 `50d0f020e62dae7b6cdf9c321ac914c26506106f300818d4d6534a1107cb130c`。
-- 服务端 APK：48,037,133 bytes；SHA-256 `6920357ad498a145bfef845d8e593bcec49eb1a1699d14f3fb5a214d2a18be25`。
-- [下载 0.5.8 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590597875/artifacts/17352040083)
-- [下载 0.4.2 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590424652/artifacts/17351780721)
+- **PR #3 Server Tests：[#50591057283](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057283)，success。**
+- **PR #3 Android Client CI：[#50591057282](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282)，success。**
+- **PR #3 Android Server App CI：[#50591057249](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249)，success。**
+- 客户端 Artifact：ID 17351294481，16,771,348 bytes；ZIP SHA-256 `9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`。
+- 服务端 Artifact：ID 17352215254，29,898,074 bytes；ZIP SHA-256 `885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`。
+- 客户端 APK：17,253,399 bytes；SHA-256 `1fedf329224200f393c4be7fe540091857510628c5de25d08fa4bcee1998403d`。
+- 服务端 APK：48,037,105 bytes；SHA-256 `201172a4f5e3b8d737bd800a22342eccb10031c6cf08297c9ac109ecd9c799d9`。
+- [下载 0.5.8 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282/artifacts/17351294481)
+- [下载 0.4.2 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249/artifacts/17352215254)
+- PR #3 已于 2026-12-20 合并至 main；合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
 - 本轮修复 Agent 活动时间线、答案位置跳动、滚动跟随和流式渲染卡顿；新增真实 Token usage 持久化，并完成服务端四页管理台。
 - 真机验收仍待用户确认；CI 通过不代表手机上已验收。
 

@@ -404,3 +404,8 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 客户端 APK SHA-256：`50d0f020e62dae7b6cdf9c321ac914c26506106f300818d4d6534a1107cb130c`；Artifact ID 17352040083。
 - [x] 服务端 APK SHA-256：`6920357ad498a145bfef845d8e593bcec49eb1a1699d14f3fb5a214d2a18be25`；Artifact ID 17351780721。
 - [ ] 用户目标手机验收：活动时间线、答案位置、上滑不被拉回、流式流畅度、Token 显示和四页服务端 UI。
+
+- [x] PR #3 已于 2026-12-20 squash merge 至 main；合并提交 `616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
+- [x] PR 最终提交 `cc2ce97c4aef2ed7f58fd155e4a52df1cf70adf4` 的 Server Tests、Android Client CI、Android Server App CI 均 success。
+- [x] 最终 PR Artifact：客户端 17351294481（ZIP SHA `9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`）、服务端 17352215254（ZIP SHA `885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`）。
+- [ ] main 合并提交的独立 workflow 复核与目标手机真机验收；CI 成功不等于设备通过。

@@ -5,7 +5,7 @@
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
-- main 当前 Android 客户端：0.5.7 / versionCode 12（本 PR 合并前）。
+- main 当前 Android 客户端：0.5.8 / versionCode 13。
 - 本轮 Android 客户端：0.5.8 / versionCode 13。
 - 本轮图形化 Android 服务端：0.4.2 / versionCode 6。
 - PR #2：[SimpleChat-style expandable chat settings panel](https://github.com/PaleSquire71029/zhixingaiapp/pull/2)，已于 2026-12-20 squash merge。
@@ -121,16 +121,14 @@
 - 客户端版本 0.5.7 / versionCode 12；图形化服务端 0.4.1 / versionCode 5。
 - 当前唯一待办：目标手机安装两端 APK 后，验收右图式面板布局、IME、模式切换、思考开关及模型刷新。
 
-## 0.5.8 / 0.4.2 本轮交付与验证（2026-12-20）
+## 0.5.8 / 0.4.2 本轮交付、最终 Artifact 与 main 合并（2026-12-20）
 
-- PR #3：[fix chat performance, Agent timeline, token usage and server console](https://github.com/PaleSquire71029/zhixingaiapp/pull/3)，待合并。
-- 最终客户端代码提交：`f1496d33907196db6bb26299820ed33893e99696`。
-- Server Tests #50590211086：success；覆盖 usage 解析 / SQLite 持久化 / 旧库自动迁移 / 旧消息 JSON 兼容。
-- Android Client CI #50590597875：success；单测、Debug APK、Artifact 上传均成功。
-- Android Server App CI #50590424652：success；四页控制台、Chaquopy Python bridge、Uvicorn 生命周期、Gradle Build 和 Artifact 上传通过。
-- 客户端 Artifact：ID 17352040083；16,771,347 bytes；ZIP SHA-256 `f184e3edd284221c1dcc107f45246a6de5b11067cfeb3f188818c03a08bb9141`。
-- 客户端 APK：17,253,399 bytes；SHA-256 `50d0f020e62dae7b6cdf9c321ac914c26506106f300818d4d6534a1107cb130c`；[客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590597875/artifacts/17352040083)。
-- 服务端 Artifact：ID 17351780721；29,898,373 bytes；ZIP SHA-256 `2cc47480a5e62af61bf8925f478d09359d21601c23f1f96227be1d636c8a7cb6`。
-- 服务端 APK：48,037,133 bytes；SHA-256 `6920357ad498a145bfef845d8e593bcec49eb1a1699d14f3fb5a214d2a18be25`；[服务端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590424652/artifacts/17351780721)。
-- 真实 Token usage 来自 DeepSeek 最终 SSE usage；未返回 usage 的旧消息不展示估算数值。
-- 真机验收待用户安装客户端 0.5.8 和服务端 0.4.2：聊天顺序、活动时间线、滚动跟随、token 数和服务端四页管理台。
+- PR #3 已 squash merge 到 main；合并提交：`616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
+- 最终客户端代码提交：`f1496d33907196db6bb26299820ed33893e99696`；PR 最终文档提交：`cc2ce97c4aef2ed7f58fd155e4a52df1cf70adf4`。
+- Server Tests #50591057283：success；Android Client CI #50591057282：success；Android Server App CI #50591057249：success。
+- 客户端 Artifact ID 17351294481；16,771,348 bytes；ZIP SHA-256：`9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`。
+- 客户端 APK：17,253,399 bytes；SHA-256：`1fedf329224200f393c4be7fe540091857510628c5de25d08fa4bcee1998403d`；[下载 0.5.8 客户端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057282/artifacts/17351294481)。
+- 服务端 Artifact ID 17352215254；29,898,074 bytes；ZIP SHA-256：`885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`。
+- 服务端 APK：48,037,105 bytes；SHA-256：`201172a4f5e3b8d737bd800a22342eccb10031c6cf08297c9ac109ecd9c799d9`；[下载 0.4.2 服务端 Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50591057249/artifacts/17352215254)。
+- 合并后 main 的三个 workflow 正在独立复核；PR 最终提交对应的三类 CI 已全部通过。
+- 当前唯一待办：目标手机安装客户端 0.5.8 与服务端 0.4.2 后，验收 Agent 活动时间线、答案位置、手动滚动、Token 用量、长回答流畅度和服务端四页 UI。

@@ -235,3 +235,6 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [x] 0.5.8 客户端 Artifact 17352040083；[下载 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590597875/artifacts/17352040083)。
 - [x] 0.4.2 服务端 Artifact 17351780721；[下载 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50590424652/artifacts/17351780721)。
 - [ ] 真机验收：Agent 多步检索展示、答案不跳位、上滑阅读、长回答流畅度、Token 计数、服务端四页 UI、原配对 / 密钥 / 数据导入回归。
+
+- [x] PR #3 已于 2026-12-20 squash merge 至 main（`616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`）。
+- [x] PR 最终提交 Server Tests / Android Client CI / Android Server App CI 均 success；对应 APK Artifacts 已回填 README 与 NEXT_SESSION_HANDOFF。

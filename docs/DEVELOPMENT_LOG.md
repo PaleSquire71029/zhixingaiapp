@@ -713,3 +713,12 @@
 - 真机验收：待用户安装 0.5.8 与 0.4.2 后确认；不得把 CI 成功当作真机流畅度 / 视觉验收。
 - 遗留问题：服务端聚合调用统计、Token 趋势、工具注册表、审批 / 审计仍未实现；本轮只完成真实逐条 Token 和四页基础管理台。
 - 下一步：目标手机验收本轮 UI / 功能，再根据截图做有证据的小范围修复。
+
+#### S-011 0.5.8 / 0.4.2 合并 main 与最终 Artifact 回填（2026-12-20）
+
+- PR #3 已 squash merge；main 合并提交：`616ad260440b60f4f5f40338ab6d9cc4dd2b21e6`。
+- PR 最终提交：`cc2ce97c4aef2ed7f58fd155e4a52df1cf70adf4`；Server Tests #50591057283、Android Client CI #50591057282、Android Server App CI #50591057249 均 success。
+- 客户端 Artifact ID：17351294481；16,771,348 bytes；ZIP SHA-256：`9714b44e203d07ade9932f5f85ab12a945e406e3fe2bddbebad34185d5dfd667`；APK SHA-256：`1fedf329224200f393c4be7fe540091857510628c5de25d08fa4bcee1998403d`。
+- 服务端 Artifact ID：17352215254；29,898,074 bytes；ZIP SHA-256：`885618c0cb5f33e926ada112072fcee9acbe4cf455d8bada134c3ba749ce5235`；APK SHA-256：`201172a4f5e3b8d737bd800a22342eccb10031c6cf08297c9ac109ecd9c799d9`。
+- 下载链接与 SHA-256 已更新至 README / NEXT_SESSION_HANDOFF。
+- main 合并后 workflow 正在独立复核；真机验收仍待用户完成。
