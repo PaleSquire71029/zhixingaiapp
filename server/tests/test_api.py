@@ -1,3 +1,4 @@
+import hashlib
 import httpx
 import json
 from fastapi.testclient import TestClient
@@ -226,14 +227,10 @@ def test_message_search_requires_pairing_and_is_user_scoped(tmp_path):
         token = pair(client)
         headers = {"Authorization": f"Bearer {token}"}
         store = client.app.state.store
-        own = store.create_conversation("user-id-placeholder", "占位")
-        # Use the paired device's owner id rather than relying on a fixed test UUID.
         owner = store.find_device_by_token_hash(
-            __import__("hashlib").sha256(token.encode("utf-8")).hexdigest()
+            hashlib.sha256(token.encode("utf-8")).hexdigest()
         )
         assert owner is not None
-        store.delete_conversation(owner["user_id"], own["id"])
-
         conversation = store.create_conversation(owner["user_id"], "全文搜索测试")
         store.create_user_message(
             owner["user_id"], conversation["id"], "我需要查找这段关键内容。"
