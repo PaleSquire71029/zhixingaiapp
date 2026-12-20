@@ -7,15 +7,17 @@
 
 ## 当前版本
 
-- **Android 客户端：0.5.6 / versionCode 11**
-- **图形化 Android 服务端：0.4.0**
-- **Android Client CI：[#50585349367](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367)，success。**
-- 已通过：:app:testDebugUnitTest、:app:assembleDebug、APK Artifact 上传。
-- APK Artifact：zhixing-ai-debug-apk，ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
-- [下载 0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)
-- 本轮代码：模式菜单从独立 Popup 改为 Composer 内参与测量的布局；输入框重新获得焦点时关闭菜单；返回键可收起菜单。
-- 本轮保留 0.5.5 的 adjustResize、navigationBarsPadding 与 imePadding，不叠加手动键盘高度偏移。
-- CI 成功仅表示单测 / 编译 / 打包成功；目标手机菜单 / IME 验收仍待用户确认。
+- **Android 客户端：0.5.7 / versionCode 12**
+- **图形化 Android 服务端：0.4.1 / versionCode 5**
+- **Android Client CI：[#50587966858](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858)，success。**
+- **Server Tests：[#50587912376](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912376)，success。**
+- **Android Server App CI：[#50587912406](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406)，success。**
+- 客户端 Artifact：ID 17350841100，16,756,708 bytes；ZIP SHA-256 1cc580c914db2fd931466925f35edb2c6e649fdffe097ac1a3efc5ffbfc8035e。
+- 服务端 Artifact：ID 17350391650，29,882,132 bytes；ZIP SHA-256 9f96e12a5e1a6c6388ea3416465cda1e253026a3d283eea464dcd3732b0e30ef。
+- [下载 0.5.7 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)
+- [下载 0.4.1 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)
+- 本轮实现右图式独立聊天设置面板、真实思考二态滑杆、普通 / Agent 切换，以及受设备令牌保护的当前模型信息接口。
+- 真机验收仍待完成；客户端 0.5.7 与服务端 0.4.1 均需安装，不能以 CI 成功替代真机验收。
 
 ## 0.5.5 — 修复菜单外观与键盘输入位置
 
@@ -136,4 +138,4 @@
 
 用户希望把模式按钮展开内容做成参考右图的独立面板：输入卡在上方，设置卡在下方。面板包含普通对话 / 联网 Agent、思考滑杆、模型区域和刷新入口。
 
-知行当前服务端只支持思考开启 / 关闭，模型由服务端统一配置且只有一个当前模型。因此不会展示虚假的 high / max 强度或多模型选项。为显示真实模型配置，服务端新增设备认证的 `GET /api/v1/models`，图形化服务端目标升级至 0.4.1，客户端目标升级至 0.5.7。当前仍在开发和 CI 验证中，不能把规划当作已交付功能。
+知行当前服务端只支持思考开启 / 关闭，模型由服务端统一配置且当前只有一个模型。因此不展示虚假的 high / max 强度或多模型选项。服务端新增设备认证的 `GET /api/v1/models`；客户端 0.5.7 和图形化服务端 0.4.1 均已通过 CI 构建。目标手机视觉与键盘行为验收仍待进行。

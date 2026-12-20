@@ -367,5 +367,9 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 模式面板打开时主动收起 IME 并清除输入焦点，输入框重新获得焦点时自动收起面板。
 - [x] 新增客户端模型 DTO 与 Bearer 认证 GET /api/v1/models。
 - [x] Android Client 目标版本升至 0.5.7 / versionCode 12；图形化服务端目标版本升至 0.4.1 / versionCode 5。
-- [ ] Server Tests、Android Client CI、Android Server App CI。
-- [ ] 目标手机验收；两端新 APK 均需安装，旧服务端版本只会提示模型接口不支持。
+- [x] Server Tests Run #50587912376：success。
+- [x] Android Client Run #50587966858：success；单测 / Debug APK / Artifact 上传通过。
+- [x] Android Server App Run #50587912406：success；Python bridge / Uvicorn 生命周期 / Gradle Build / Artifact 上传通过。
+- [x] 客户端 Artifact ID 17350841100；APK SHA-256 `aa4312bfaad375cb4650169885d19d191706e80d8a5531d03bd6a313009934af`；[下载客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)。
+- [x] 服务端 Artifact ID 17350391650；APK SHA-256 `b5793debb241adf18d471cdf1e3c5c5bb6fdb1e780636a92ccdba7a0436eed77`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
+- [ ] 目标手机验收；需安装两端 APK。旧服务端 0.4.0 会提示模型接口不支持，但普通聊天不受影响。

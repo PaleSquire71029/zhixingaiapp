@@ -215,4 +215,7 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 思考：真实布尔滑杆（关闭 / 开启）；当前服务端没有可配置 high / max 强度，UI 不展示虚假档位。
 - 模型：通过设备认证接口显示服务端当前模型；当前后端只配置一个模型，不提供客户端模型切换。
 - 客户端目标版本 0.5.7；图形化服务端目标版本 0.4.1（新模型接口要求更新服务端）。
-- 完成代码后跑 Server Tests、Android Client CI 与 Android Server App CI，再将两个 Artifact 写入交接文档；真机验收分别核对面板视觉、IME 和功能动作。
+- [x] Server Tests #50587912376、Android Client CI #50587966858、Android Server App CI #50587912406 均 success。
+- [x] 0.5.7 客户端 Artifact 17350841100；[下载客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)。
+- [x] 0.4.1 服务端 Artifact 17350391650；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
+- [ ] 真机验收分别核对面板视觉、IME 和功能动作；两端 APK 均需安装。

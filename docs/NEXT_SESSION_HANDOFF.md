@@ -1,13 +1,14 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：实现 SimpleChat 参考式聊天设置面板。用户提供左右截图，明确希望将模式弹层做成右图的独立输入卡 + 下方设置面板。当前分支 feat/chat-settings-panel：实现普通 / Agent 切换、服务端真实支持的思考开关、受认证的当前模型列表接口，并更新客户端与图形化服务端版本。CI 和 APK 待完成；真机验收待用户安装两端 APK。
+> 当前唯一接续点：用户在目标 Android 手机上验收 0.5.7 / 服务端 0.4.1。SimpleChat 参考式独立输入卡 + 下方设置面板已经实现；Server Tests、Android Client CI、Android Server App CI 均通过，两个 APK Artifact 已生成。真机验收仍待用户安装两端 APK。
 
 ## 仓库与版本
 
 - 仓库：PaleSquire71029/zhixingaiapp，分支 main。
 - main 当前 Android 客户端：0.5.6 / versionCode 11。
-- 本开发分支目标客户端：0.5.7 / versionCode 12。
-- 图形化 Android 服务端目标版本：0.4.1 / versionCode 5。
+- Android 客户端：0.5.7 / versionCode 12。
+- 图形化 Android 服务端：0.4.1 / versionCode 5。
+- PR #2：[SimpleChat-style expandable chat settings panel](https://github.com/PaleSquire71029/zhixingaiapp/pull/2)，当前待合并。
 - 图形化 Android 服务端：0.4.0。
 - 模式菜单修复代码提交：1af84f2040d8ed06d7ea00b4eb9b5dac6c03dd33；本次交接文档更新另有后续提交。
 - 服务端 API、SQLite schema、配对协议、Keystore token、普通 / Agent SSE 与 DeepSeek Key 保管没有变化；升级客户端不需要升级服务端、清库或重新配对。
@@ -99,3 +100,17 @@
 - 新增 Bearer 认证 GET /api/v1/models，仅返回当前服务端配置模型；模型列表当前只有一个条目，selection_supported=false，不伪造 GPT 或多 Provider。
 - 图形化服务端目标升至 0.4.1；客户端目标升至 0.5.7。旧服务端 0.4.0 不支持 /api/v1/models，客户端会显示明确升级提示，不影响普通聊天。
 - 真机验收：面板确实位于输入卡下方；展开后列表视口缩小；键盘开合时整体布局稳定；普通 / Agent 切换和思考开关真实工作；模型刷新能显示当前服务端配置。
+
+## 0.5.7 / 0.4.1 自动化验证与 APK
+
+- Android Client Run #50587966858：**success**；:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传均通过。
+- 客户端 Artifact：zhixing-ai-debug-apk，ID 17350841100，16,756,708 bytes；ZIP SHA-256：`1cc580c914db2fd931466925f35edb2c6e649fdffe097ac1a3efc5ffbfc8035e`。
+- 客户端 APK：17,253,399 bytes；SHA-256：`aa4312bfaad375cb4650169885d19d191706e80d8a5531d03bd6a313009934af`。
+- 下载：[0.5.7 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)。
+- Server Tests Run #50587912376：**success**。
+- Android Server App Run #50587912406：**success**；共享 FastAPI/Pydantic wheel、Python 语法、Uvicorn bridge 生命周期和 Gradle 构建均通过。
+- 服务端 Artifact：zhixing-ai-server-debug-apk，ID 17350391650，29,882,132 bytes；ZIP SHA-256：`9f96e12a5e1a6c6388ea3416465cda1e253026a3d283eea464dcd3732b0e30ef`。
+- 服务端 APK：48,020,797 bytes；SHA-256：`b5793debb241adf18d471cdf1e3c5c5bb6fdb1e780636a92ccdba7a0436eed77`。
+- 下载：[0.4.1 服务端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
+- 两个 Artifact 暂定保留至 2026-12-27 UTC；以 GitHub 页面显示为准。
+- 目标手机验收：待用户安装客户端 0.5.7 和服务端 0.4.1 后完成。

@@ -678,3 +678,14 @@
 - 设计约束：不将 DeepSeek 服务端默认强度伪装成 high / max；当前只展示服务端配置的单个模型，不捏造 GPT 模型或 Provider。
 - 自动化和 Artifact：待本分支各 CI 完成后回填。
 - 真机验收：待用户安装 0.5.7 与服务端 0.4.1 后确认。
+
+#### 0.5.7 / 0.4.1 自动化验证结果回填（2026-12-20）
+
+- Android Client Run #50587966858：success；:app:testDebugUnitTest、:app:assembleDebug 和 Artifact 上传通过。
+- 客户端 Artifact ZIP ID：17350841100；16,756,708 bytes；SHA-256：`1cc580c914db2fd931466925f35edb2c6e649fdffe097ac1a3efc5ffbfc8035e`。
+- 客户端 APK：17,253,399 bytes；SHA-256：`aa4312bfaad375cb4650169885d19d191706e80d8a5531d03bd6a313009934af`；[下载 0.5.7 客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587966858/artifacts/17350841100)。
+- Server Tests Run #50587912376：success；新增认证模型元数据端点测试通过。
+- Android Server App Run #50587912406：success；Python 3.13 纯 Python Pydantic wheel、语法检查、Uvicorn bridge lifecycle 和 Gradle Build 均通过。
+- 服务端 Artifact ZIP ID：17350391650；29,882,132 bytes；SHA-256：`9f96e12a5e1a6c6388ea3416465cda1e253026a3d283eea464dcd3732b0e30ef`。
+- 服务端 APK：48,020,797 bytes；SHA-256：`b5793debb241adf18d471cdf1e3c5c5bb6fdb1e780636a92ccdba7a0436eed77`；[下载 0.4.1 服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50587912406/artifacts/17350391650)。
+- 真机验收仍待用户完成：输入卡 / 设置卡间距、展开后消息区缩小、模式切换、思考开关、模型刷新、IME 开合。
