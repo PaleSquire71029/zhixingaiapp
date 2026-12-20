@@ -130,6 +130,9 @@ internal fun DshWorkspaceScreen(
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    var showUsageContextPanel by remember(context) {
+        mutableStateOf(ChatUiPreferences.readShowUsageContextPanel(context))
+    }
 
     var conversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var selectedId by remember { mutableStateOf<String?>(null) }
@@ -598,6 +601,16 @@ internal fun DshWorkspaceScreen(
                                             },
                                         )
                                         SimpleChatPopupItem(
+                                            label = "用量与上下文面板",
+                                            trailingLabel = if (showUsageContextPanel) "显示中" else "已关闭",
+                                            height = 52.dp,
+                                            onClick = {
+                                                showUsageContextPanel = !showUsageContextPanel
+                                                ChatUiPreferences.saveShowUsageContextPanel(context, showUsageContextPanel)
+                                                showOverflow = false
+                                            },
+                                        )
+                                        SimpleChatPopupItem(
                                             label = "删除当前对话",
                                             icon = Icons.Outlined.Delete,
                                             enabled = selectedConversation != null && !sending,
@@ -662,11 +675,17 @@ internal fun DshWorkspaceScreen(
                                     .onFailure { pageError = "当前设备没有可用的语音输入服务。" }
                             },
                         )
-                        DshUsageContextPanel(
-                            messages = messages,
-                            draft = draft,
-                            contextWindowTokens = serverModels.firstOrNull { it.selected }?.contextWindowTokens,
-                        )
+                        if (showUsageContextPanel) {
+                            DshUsageContextPanel(
+                                messages = messages,
+                                draft = draft,
+                                contextWindowTokens = serverModels.firstOrNull { it.selected }?.contextWindowTokens,
+                                onHide = {
+                                    showUsageContextPanel = false
+                                    ChatUiPreferences.saveShowUsageContextPanel(context, false)
+                                },
+                            )
+                        }
                     }
                 },
                 containerColor = MaterialTheme.colorScheme.surface,
