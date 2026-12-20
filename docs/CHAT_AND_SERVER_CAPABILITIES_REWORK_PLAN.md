@@ -173,3 +173,10 @@
 - 首次加载历史消息同样改为非动画定位；用户显式点击“回到底部”保留动画。
 - LazyColumn item 声明 contentType；消息 ID 作为稳定 key；最终 Agent 答案与过滤后的消息集合使用 remember。
 - 当前状态：候选分支代码已提交，Android CI / PR checks 和真机性能验收待完成。
+
+## S-015 最终验证（2026-12-20）
+
+- PR #6 已合并 main（`35f9c475560eb2a42d160c3bf32d569c67b3bc4a`）。
+- Android Client CI #50603181025 success；Artifact ID 17355824480；ZIP SHA-256 `58e774902b0ea1594d393a7fd5eb50c05a9bac57eaf79a236cd16d1b9df2128d`。
+- 流式增量不再自动触发列表滚动；消息 key / contentType 稳定；结构性变化后一次非动画定位。
+- 真实设备长回答性能和触控滚动验收仍待完成。

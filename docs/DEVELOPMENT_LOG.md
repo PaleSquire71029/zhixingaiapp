@@ -826,3 +826,17 @@
 - 真机验收：未完成；须在目标设备测试长回答、滚动过程中新增内容和主动回到底部。
 - 遗留：超长 Markdown 的分段阅读、表格 / 代码块与完整消息操作放在 S-016，不与本次滚动核心修复混合。
 - 下一步：完成 CI / PR 后进入 S-016 聊天 UI 补全。
+
+
+### S-015 最终交付 — PR #6 合并 main
+
+- 日期：2026-12-20
+- PR：[#6](https://github.com/PaleSquire71029/zhixingaiapp/pull/6) 已 squash merge；main 合并提交 `35f9c475560eb2a42d160c3bf32d569c67b3bc4a`。
+- 修改文件：`android/app/src/main/java/us/zhixing/ai/DshWorkspaceScreen.kt`；路线图、状态、计划、交接和 README 同步更新。
+- 实现：移除 `LaunchedEffect(streamingLength)`；SSE 流式文本的每个批次不再触发 scrollToItem；messages / agentSteps 结构性变化后等待下一帧并执行一次非动画定位；初始历史加载同样非动画定位；显式回到底部按钮保留动画。
+- 列表：消息保持 ID key，使用 role contentType；Agent activity / streaming / final answer / spacer 项增加 contentType；过滤列表和 final Agent answer 使用 remember。
+- 验证：Android Client CI #50603181025 success；`:app:testDebugUnitTest`、`:app:assembleDebug`、Artifact 上传通过。
+- Artifact ID 17355824480；16,785,788 bytes；ZIP SHA-256 `58e774902b0ea1594d393a7fd5eb50c05a9bac57eaf79a236cd16d1b9df2128d`；链接见交接单。
+- 真机验收：未完成；需长回答、Agent 多步、手动上滑 / 回到底部测试。
+- 遗留问题：超长 Markdown 分段、完整消息动作、会话全文搜索和宽屏 UI 仍属于 S-016。
+- 下一步：S-016 聊天界面补全。

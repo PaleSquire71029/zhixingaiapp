@@ -201,3 +201,11 @@
 - 删除每个流式文本批次触发的滚动操作；结构性消息 / Agent 步骤插入后才定位一次。
 - LazyColumn 补齐稳定 contentType，使用 message ID key，并缓存过滤后的消息列表。
 - Android CI / PR checks 和真机性能验收待完成；不把代码改动直接标记为“卡顿已解决”。
+
+
+## 2026-12-20 — S-015 聊天流式列表性能重构已合并
+
+- PR #6：https://github.com/PaleSquire71029/zhixingaiapp/pull/6；main 合并提交 `35f9c475560eb2a42d160c3bf32d569c67b3bc4a`。
+- 不再对每批流式文本刷新执行滚动；结构性列表更新才定位；LazyColumn 使用稳定 key / contentType。
+- Android Client CI #50603181025 success；Artifact ID 17355824480；ZIP SHA-256 `58e774902b0ea1594d393a7fd5eb50c05a9bac57eaf79a236cd16d1b9df2128d`。
+- 真机性能验收仍待完成；S-016 下一步补全消息交互、长消息阅读、会话搜索和宽屏布局。

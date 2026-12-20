@@ -479,3 +479,15 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] Android Client CI / PR checks。
 - [ ] 真机验收：长回答持续生成时视口不抖动；手动上滑不被抢回；回到底部功能正常；列表滚动流畅。
 - 遗留：超长 Markdown 消息分页 / 代码块交互与更完整 SimpleChat 消息操作属于 S-016。
+
+
+## S-015 — SimpleChat 参考式列表 / 流式滚动性能（已合并 main，真机待验收）
+
+- [x] 删除每次流式文本增量触发的滚动 effect；不再对每个约 80ms 批次滚动列表。
+- [x] 只有消息或 Agent activity 结构性插入后才定位一次；等待下一帧后非动画定位。
+- [x] 消息 ID key / role contentType；Agent、流式、最终答案和尾部 spacer 声明 contentType。
+- [x] final Agent answer 与过滤消息集合使用 remember。
+- [x] PR #6 已合并 main（`35f9c475560eb2a42d160c3bf32d569c67b3bc4a`）；Android Client CI #50603181025 success。
+- [x] Artifact ID 17355824480；ZIP SHA-256 `58e774902b0ea1594d393a7fd5eb50c05a9bac57eaf79a236cd16d1b9df2128d`。
+- [ ] 真机长回答 / 多步 Agent / 手动上滑 / 回到底部性能验收。
+- 说明：此项消除了已定位的滚动触发源，但不代表所有卡顿来源已通过设备测试。

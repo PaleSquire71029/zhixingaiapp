@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：完成 S-015 聊天列表 / 流式性能重构的 Android CI 与 PR；代码已在 `perf/chat-stable-stream-list` 候选分支。核心改动是去除每批 SSE 文本更新触发的滚动操作，并为 LazyColumn 消息 / Agent / 流式项声明稳定 contentType。设备性能验收仍待完成。
+> 当前唯一接续点：执行 S-016 聊天界面补全。PR #5（统计面板可关闭）与 PR #6（稳定流式列表 / 滚动）均已合并 main；PR #6 Android Client CI 通过。设备端视觉 / 性能验收仍待用户确认。
 
 ## 仓库与版本
 
@@ -229,3 +229,16 @@
 - 缓存最终 Agent 答案剔除后的消息列表，避免每次流式状态重组都重新 filter。
 - 当前状态：代码候选已提交；Android CI / PR 检查待验证，真机滚动 / 长回答性能待用户验收。
 - 下一步：完成 S-015 CI / PR；再按重构计划 S-016 补全聊天 UI 的搜索、长消息与交互能力。
+
+
+## S-015 — SimpleChat 参考式流式列表性能重构已合并（2026-12-20）
+
+- PR #6：[#6 perf(android): stabilize chat list during streaming](https://github.com/PaleSquire71029/zhixingaiapp/pull/6)，已 squash merge。
+- main 合并提交：`35f9c475560eb2a42d160c3bf32d569c67b3bc4a`。
+- 删除按 `streamingLength` 每个约 80ms UI 更新调用的滚动 effect；新消息 / Agent 活动结构性插入才定位一次。
+- 初次历史加载与结构性定位改为等待下一帧后的非动画 scrollToItem；用户明确回到底部仍保留动画。
+- LazyColumn 消息项使用 message ID key / role contentType；Agent / streaming / final / spacer 项也声明 contentType；过滤后的消息集合使用 remember。
+- Android Client CI [#50603181025](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50603181025)：success；`:app:testDebugUnitTest`、`:app:assembleDebug` 和 Artifact 上传通过。
+- Artifact ID 17355824480，16,785,788 bytes；ZIP SHA-256 `58e774902b0ea1594d393a7fd5eb50c05a9bac57eaf79a236cd16d1b9df2128d`；[下载客户端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50603181025/artifacts/17355824480)。
+- 真机性能验收：未完成。需检查长回答、Agent 多步记录、手动上滑、回到底部与长会话。
+- **下一步唯一入口：S-016 聊天界面补全**，重点补齐消息操作、长消息 / Markdown 阅读、会话全文搜索与宽屏布局；不添加没有后端 API 支持的空壳功能。

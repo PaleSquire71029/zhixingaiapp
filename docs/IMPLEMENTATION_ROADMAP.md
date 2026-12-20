@@ -310,3 +310,12 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - 已实现：消息 / Agent / streaming / final answer / tail 项声明 contentType，消息 key 保留 ID；过滤结果使用 remember。
 - 待验证：Android CI / PR checks、目标设备长回答 / 手动滚动 / 回到底部体验。
 - 下一步：S-016 聊天交互与长消息渲染补全。
+
+
+## S-015 合并完成（2026-12-20）
+
+- [x] 流式增量不再每批触发滚动。
+- [x] 结构性更新后一次定位；列表 key / contentType 稳定。
+- [x] PR #6 已合并 main（`35f9c475560eb2a42d160c3bf32d569c67b3bc4a`），Android Client CI #50603181025 success。
+- [ ] 真机性能验收。
+- **下一步：S-016 聊天界面补全。**
