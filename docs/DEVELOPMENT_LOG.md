@@ -660,3 +660,12 @@
 - 下载：[0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
 - PR #1 已创建，基于相同 Android 代码提交；CI 结果对应最终代码 SHA，不使用中间提交的构建记录。
 - 真机验收仍待用户完成：模式菜单是否真实腾出空间、Agent 活动卡是否完整、输入栏随 IME 动画是否自然。
+
+
+#### 0.5.6 合并 main 与 APK 核验（2026-12-20）
+
+- PR #1 已 squash merge；main 合并提交：`e2e4aa1be70d7559090e3881e8d5c2ebf15a3a81`。
+- 模式菜单实现与文档已进入 main。0.5.6 APK Artifact 从最终 Android 代码提交 1af84f2 对应的成功 CI #50585349367 下载并解包。
+- APK 文件：`app-debug.apk`，17,237,015 bytes；SHA-256：`7ed1c2e2477a7cf6dd1ad304bbec34a5d15510b2c667998507723311d7cb49dc`。
+- GitHub Artifact ZIP：ID 17349557205，16,739,671 bytes；SHA-256：`2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6`。
+- 用户目标手机验收未完成；不把 CI success 记为真机通过。

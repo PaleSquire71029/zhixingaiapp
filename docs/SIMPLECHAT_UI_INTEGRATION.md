@@ -80,4 +80,4 @@ SimpleChat 的 ChatScreen、ChatViewModel、Room、DataStore 和 Provider 网络
 - IME 仍由 adjustResize 和 Compose navigationBarsPadding / imePadding 处理。Compose Insets modifier 自动跟随 IME Insets 动画；未增加手动 WindowInsets 动画进度或键盘高度偏移。
 - Android Client Run #50585349367：success；单测、Debug APK 构建和 Artifact 上传通过。
 - APK Artifact ID：17349557205；SHA-256：2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
-- 当前状态：代码已提交至修复分支；真机验收待用户确认。
+- 当前状态：修复已通过 PR #1 squash merge 到 main（e2e4aa1）；真机验收待用户确认。

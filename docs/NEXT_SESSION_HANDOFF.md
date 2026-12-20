@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：验收 0.5.6 模式菜单布局修复。0.5.5 真机截图已确认独立 Popup 覆盖 Agent 活动卡片；0.5.6 将底部菜单改为 Composer 内部参与测量的内容，让 Scaffold 为菜单预留空间。当前分支 fix/0.5.6-inline-mode-menu；CI 与新 APK 待工作流完成，真机验收必须由用户完成。此前未完成本轮验收前，不开始本地搜索或 Agent Tool Registry 新主题。
+> 当前唯一接续点：用户在目标 Android 手机上验收 0.5.6。0.5.5 截图复现的模式菜单遮挡已在 0.5.6 修复，并经 PR #1 合并到 main（merge commit e2e4aa1）。Android Client CI #50585349367 已通过，APK Artifact 已生成；真机验收仍必须由用户完成。验收前不开始本地搜索或 Agent Tool Registry 新主题。
 
 ## 仓库与版本
 
@@ -68,7 +68,7 @@
 
 ## 0.5.6 修复版接续记录（2026-12-20）
 
-- 工作分支：`fix/0.5.6-inline-mode-menu`，基于 main `18bc3574f1f7a0dfd0a0ac4ac3a04886bc997e3c`。
+- 开发分支：`fix/0.5.6-inline-mode-menu`，已通过 PR #1 squash merge 到 `main`；合并提交：`e2e4aa1be70d7559090e3881e8d5c2ebf15a3a81`。开发基线：`18bc3574f1f7a0dfd0a0ac4ac3a04886bc997e3c`。
 - 客户端版本：0.5.6 / versionCode 11；图形化服务端保持 0.4.0。
 - 代码修复：删除 `DshMobileComposer` 的模式 `Popup(alignment = Alignment.BottomStart)`，改为 Composer Column 内的 `AnimatedVisibility` 菜单行。展开时真实增加底部栏高度，Scaffold 聊天视口随之缩小，不再以窗口浮层覆盖 Agent 卡片 / 输入编辑区。
 - 模式菜单仍包含普通对话、联网 Agent、深度思考；保留原有状态和回调。模式入口可开 / 关切换，系统返回键可关闭；输入框重新获得焦点时关闭菜单。
@@ -76,11 +76,11 @@
 - Android Client Run #50585349367：success；:app:testDebugUnitTest、:app:assembleDebug、Artifact 上传均通过。
 - APK Artifact：zhixing-ai-debug-apk，ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；到期 2026-12-27T05:21:23Z。
 - 下载：[0.5.6 客户端 APK Artifact ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
-- PR #1：[fix(android): keep mode menu inside measured composer layout](https://github.com/PaleSquire71029/zhixingaiapp/pull/1)，待合并。
+- PR #1：[fix(android): keep mode menu inside measured composer layout](https://github.com/PaleSquire71029/zhixingaiapp/pull/1)，已于 2026-12-20 合并。
 - 真机验收清单：
   1. Agent 活动卡片紧贴输入栏时展开模式菜单，确认菜单占据自己的布局高度，不覆盖活动卡片或文本输入框。
   2. 软键盘收起时打开菜单，确认三个选项完整可见且菜单左边缘与模式胶囊对齐。
   3. 软键盘打开时点模式入口，确认输入栏位于键盘上方；切换菜单后键盘没有跳动 / 遮挡。
   4. 从菜单进入输入框，菜单应自动收起；系统返回键也可收起菜单。
   5. 切换三种模式后发送消息，确认原普通聊天 / Agent / 深度思考逻辑正常。
-- 当前阶段状态：代码已提交到修复分支，最终提交 1af84f2 的 CI 与 APK 已完成；目标手机验收仍待用户确认。
+- 当前阶段状态：修复已进入 main；最终 Android 代码提交 1af84f2 的 CI 与 APK 已完成。目标手机验收仍待用户确认；main 合并提交 e2e4aa1 的后续 CI 正在执行。

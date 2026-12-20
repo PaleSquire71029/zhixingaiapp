@@ -334,15 +334,15 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] 已取得并检查用户提供的 0.5.5 实际聊天截图。
 - [x] 确认模式浮层外观已应用，但展开后覆盖 Agent 活动卡片，实际内容可见区域不足。
 - [x] 定位到 `DshMobileComposer` 的 `Popup(alignment = Alignment.BottomStart)`：浮层在底部模式胶囊上方展开，Popup 不参与 `Scaffold` bottomBar 的布局测量，因而不会为聊天列表预留空间。
-- [ ] 修正 Popup 与聊天内容的空间关系；不得隐藏 Agent 活动卡片或移除现有模式选项。
-- [ ] 检查软键盘打开 / 收起时锚点位置及 IME / navigation bar insets。
-- [ ] 修复后重新通过 Android 单测、Debug APK 构建和 Artifact 上传。
+- [x] 由 0.5.6 修正模式菜单与聊天内容的空间关系；没有隐藏 Agent 活动卡片或移除模式选项。
+- [x] 复核软键盘 / 系统导航栏 Insets；保留 adjustResize 与 Compose imePadding / navigationBarsPadding 自动处理。
+- [x] 0.5.6 已通过 Android 单测、Debug APK 构建和 Artifact 上传。真机验证仍待用户确认。
 - [ ] 用户目标手机验收；CI 通过不等于真机验收。
 
 当前 0.5.5 APK Artifact #50505688066 / ID 17316512899 是问题复现版本，不能标记为本轮修复版。
 
 
-## S-011 后续修复 — 0.5.6 模式菜单布局与 IME 协调（代码已提交，CI / 真机待验收）
+## S-011 后续修复 — 0.5.6 模式菜单布局与 IME 协调（已合并 main，CI 通过，真机待验收）
 
 - [x] 根据 0.5.5 真机截图确认模式 Popup 覆盖 Agent 活动卡片。
 - [x] 移除 Composer 模式菜单的独立 `Popup`，改为 Composer 内部参与测量的 `AnimatedVisibility` 行。
@@ -355,3 +355,5 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] APK Artifact：ID 17349557205，16,739,671 bytes；SHA-256 2d6b2d79a51282dfb34e500c719dcf018e381842674385d4020c115b2175efe6；[下载 0.5.6 APK ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50585349367/artifacts/17349557205)。
 - [ ] 用户在目标 Android 手机上验收菜单不遮挡 Agent / 输入框，以及键盘开合时输入栏位置。
 - [ ] 真机确认通过前，不将 S-011 聊天 UI 整体验收为完成；不提前启动本地搜索 / Tool Registry 新主题。
+
+- [x] PR #1 已于 2026-12-20 squash merge 到 main，合并提交 e2e4aa1be70d7559090e3881e8d5c2ebf15a3a81。
