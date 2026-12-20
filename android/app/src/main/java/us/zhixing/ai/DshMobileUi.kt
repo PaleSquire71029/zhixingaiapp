@@ -382,7 +382,7 @@ internal fun DshMobileComposer(
                     ) {
                         // The settings action is 32dp wide and the action-row gap is 8dp.
                         // Align the menu's leading edge with the mode pill below.
-                        Spacer(Modifier.width(40.dp))
+                        Spacer(Modifier.width(32.dp))
                         SimpleChatPopupCard(modifier = Modifier.width(176.dp)) {
                             SimpleChatPopupItem(
                                 label = "普通对话",
