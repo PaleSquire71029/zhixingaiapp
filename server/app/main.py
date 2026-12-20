@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -75,6 +76,16 @@ class PromptSettingsRequest(BaseModel):
 
 
 MAX_MESSAGE_BYTES = 32 * 1024
+
+
+def require_loopback_admin(request: Request) -> None:
+    host = request.client.host if request.client else ""
+    try:
+        allowed = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        allowed = False
+    if not allowed:
+        raise HTTPException(status_code=403, detail="管理接口仅允许本机访问")
 
 
 def token_digest(token: str) -> str:
@@ -158,6 +169,7 @@ def create_app(
 
     @app.get("/api/v1/server/prompts")
     def get_server_prompts(request: Request) -> dict[str, str]:
+        require_loopback_admin(request)
         store = request.app.state.store
         return {
             "chat_additional_prompt": store.get_setting("chat_additional_prompt"),
@@ -169,6 +181,7 @@ def create_app(
         payload: PromptSettingsRequest,
         request: Request,
     ) -> dict[str, str]:
+        require_loopback_admin(request)
         store = request.app.state.store
         store.set_setting("chat_additional_prompt", payload.chat_additional_prompt.strip())
         store.set_setting("agent_additional_prompt", payload.agent_additional_prompt.strip())
@@ -179,9 +192,9 @@ def create_app(
 
     @app.get("/api/v1/server/overview")
     def server_overview(request: Request) -> dict[str, Any]:
-        # This unauthenticated aggregate endpoint is available only because the
-        # Android and Termux launchers bind Uvicorn to 127.0.0.1. It returns no
-        # message content, identifiers, credentials or device tokens.
+        require_loopback_admin(request)
+        # Aggregate admin data remains loopback-only even if the listener is
+        # later configured for LAN access. No content or credential is returned.
         overview = request.app.state.store.get_admin_overview()
         provider_url = urlsplit(request.app.state.deepseek_base_url)
         safe_host = provider_url.hostname or ""

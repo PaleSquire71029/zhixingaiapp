@@ -923,3 +923,14 @@ def test_server_prompt_settings_are_saved_and_used_only_as_additional_rules(tmp_
         built = build_chat_messages([], "你好", system_text)
         assert "你是知行 AI" in built[0]["content"]
         assert "先给出结论" in built[0]["content"]
+
+
+def test_admin_endpoints_reject_non_loopback_clients(tmp_path):
+    app = create_app(data_dir=tmp_path, pairing_code="482913")
+    remote = TestClient(app, base_url="http://127.0.0.1", client=("192.0.2.10", 43123))
+    assert remote.get("/api/v1/server/overview").status_code == 403
+    assert remote.get("/api/v1/server/prompts").status_code == 403
+    assert remote.put(
+        "/api/v1/server/prompts",
+        json={"chat_additional_prompt": "unsafe", "agent_additional_prompt": ""},
+    ).status_code == 403
