@@ -40,6 +40,30 @@ class ServerApiTest {
     }
 
     @Test
+    fun listModelsUsesBearerAndParsesServerConfiguredModel() {
+        var result: List<ServerModel> = emptyList()
+        val request = withServer(
+            handler = {
+                MockResponse(
+                    200,
+                    """{"items":[{"id":"deepseek-flash","name":"DeepSeek Flash","provider":"DeepSeek","selected":true}],"selection_supported":false}"""
+                )
+            }
+        ) { baseUrl ->
+            result = ServerApi.listModels(baseUrl, "device-secret")
+        }
+
+        assertEquals("GET", request.method)
+        assertEquals("/api/v1/models", request.path)
+        assertEquals("Bearer device-secret", request.headers["authorization"])
+        assertEquals(1, result.size)
+        assertEquals("deepseek-flash", result.single().id)
+        assertEquals("DeepSeek Flash", result.single().name)
+        assertEquals("DeepSeek", result.single().provider)
+        assertEquals(true, result.single().selected)
+    }
+
+    @Test
     fun sendMessagePostsOnlyContentAndParsesCreatedMessage() {
         var result: ChatMessage? = null
         val request = withServer(
