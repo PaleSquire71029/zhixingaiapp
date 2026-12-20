@@ -992,7 +992,11 @@ def test_local_search_query_requires_explicit_local_search_wording():
 
     assert resolve_local_search_query("请用本地搜索 Rust Android") == "Rust Android"
     assert resolve_local_search_query("本地搜索：SearchMob API") == "SearchMob API"
-    assert resolve_local_search_query("帮我查一下明天天气") == "明天天气"
+    assert resolve_local_search_query("SearchMob search: Android Rust") == "Android Rust"
+    # Generic web-search wording must stay on the normal Agent route.
+    assert resolve_local_search_query("帮我查一下明天天气") is None
+    assert resolve_local_search_query("搜一下 Android Rust") is None
+    assert resolve_local_search_query("联网搜索最新 AI 新闻") is None
     assert resolve_local_search_query("今天几号？") is None
     assert resolve_local_search_query("帮我解释一下二次函数") is None
 
