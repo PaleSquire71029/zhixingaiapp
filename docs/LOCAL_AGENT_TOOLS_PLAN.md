@@ -1,6 +1,6 @@
 # 本地 Agent 工具清单与执行规范
 
-> 状态更新（2026-12-20）：date_time R0 与通过独立 SearchMob 伴侣应用执行的基础 web_search 已随 PR #4 合并 main；本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。本文件其余工具表仍是计划。
+> 状态更新（2026-12-22）：基础 web_search 已从独立伴侣 App 桥接升级为 S-017 候选的进程内 SearchMob 引擎核心；由知行服务端前台服务统一管理，CI / 真机联网验收待完成。本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。
 
 ## 1. 目标
 
@@ -162,3 +162,10 @@
 ### 合并状态
 
 PR #4 已合并 main（`52d1bc2ead4df654eae59bf3799c1953e00282c7`），客户端 0.5.9 / 服务端 0.4.3。SearchMob 只实现了显式选择的本地 web_search 路径；真实设备端到端查询待验收。下一阶段再实现受控 web_fetch 与通用 Tool Registry。
+
+## S-017 候选引擎来源
+
+- SearchMob `v26.11.02`，commit `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`，AGPL-3.0-or-later。
+- 免 Key 来源：DuckDuckGo、Mojeek、Marginalia、Mwmbl、Wikipedia。
+- 不需要单独安装伴侣应用；失败不转交 DeepSeek 云端搜索。
+- 此候选只交付 web_search 的本地引擎运行时；web_fetch、通用 Tool Registry 仍分别由 S-018 / S-019 承接。
