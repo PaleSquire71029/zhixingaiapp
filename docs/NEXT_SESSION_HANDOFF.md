@@ -304,3 +304,21 @@ NaN
 1. 用户真机安装 0.4.4 候选服务端并按 S-017 验收清单测试五个来源真实公网搜索、普通提示路由、失败不回退、服务停止 / 重启；PR #9 通过前不合并。
 2. S-017 通过后执行 S-018.1：固定 DSH / Node 版本，先验证 Android ARM64 的 `dsh --profile sdk` JSON-RPC 启动、一次流式 Agent 请求、事件、停止 / 重启、工具 allowlist、内存与包体积。
 3. 若 SDK profile 在 AndroidDSH 固定版本不可用，先修复版本 / profile 兼容性；不要退回自研 Agent Loop。
+
+
+## 2026-12-23 补充：DSH 插件生态必须兼容
+
+用户明确要求知行支持 DSH 插件。后续实现必须保留 DSH 原生 Cordis Plugin / Bundle 兼容和 Plugin Manager，不得只实现几个内置工具。
+
+目标插件管理能力：市场 / 官方目录浏览、元信息和许可证查看、安装、启用 / 禁用、升级、卸载、Android 兼容性诊断。安装由用户主动发起并逐次确认，固定版本、校验依赖和 integrity、留安装审计；不允许普通 Agent 自行安装第三方 npm 代码。
+
+兼容分级：
+- A：纯 JS / TS DSH / Cordis 插件，目标直接兼容。
+- B：普通 npm 依赖，检查 Node / 文件系统兼容。
+- C：native addon、PTY、FFI、shell，须 Android ARM64 预编译或可维护 NDK 构建。
+- D：桌面 OS / IDE / 不可用沙箱依赖，默认不兼容，需 Android adapter。
+- Web UI 插件不会自动出现在 SimpleChat；工具能力可以接入，但 UI 卡片 / 设置页需要知行 adapter。
+
+安全注意：AndroidDSH 当前使用 danger-full-access（Android 不具备该上游 sandbox 所依赖的 bubblewrap / Landlock）。不能对用户声称有桌面隔离沙箱；默认禁用 Shell、任意代码、任意文件写入和模型自助插件安装。插件管理只给认证的服务端所有者使用。
+
+详细规则见 `docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md` §13。下一步仍为 S-017 真机验收，其后 S-018.1 ARM64 SDK Runtime + Plugin Manager Spike。
