@@ -558,3 +558,19 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] 若真实设备验收通过，合并 PR 并更新稳定版本与 Artifact 记录。
 
 当前唯一接续点：先修正本候选的构建 / 测试失败，再完成 Android 真机联网验收；S-018 web_fetch 暂不提前开始。
+
+
+## S-017 最新验证状态 — Android CI 与 APK 已通过（2026-12-22）
+
+此前“CI / APK 待完成”的候选状态已被本节覆盖。S-017 候选代码仍在 PR #9 分支，尚未合并 main。
+
+- [x] Server Tests Run #88（ID 51103367461）success。
+- [x] Android Server App CI Run #142（ID 51105227780）success；Kotlin 编译、Android 单元测试、Debug APK 构建和 Artifact 上传均通过。
+- [x] 修复 Kotlin 2.0.21 与 coroutines 1.11.0 metadata 不兼容：固定 coroutines core / android 为 1.9.0；没有升级 Kotlin / AGP。
+- [x] Artifact `zhixing-ai-server-debug-apk`，ID 17565583556；ZIP 31,033,437 bytes，内含 APK 49,194,327 bytes。
+- [x] APK SHA-256：`2ec18747dd6eee30333270ae29d5e51883ea5a431b8c3676082ad96c4015f17d`；包含 `arm64-v8a` 原生库。
+- [ ] 目标手机覆盖安装 0.4.4 后的配置 / SQLite / 配对保留验收。
+- [ ] 五个免 Key 引擎的真实公网查询、普通 Agent 路由、失败不回退和前台服务停止 / 重启验收。
+- PR #9 仍为 Draft，真机通过前不合并。详细安装和验收步骤见 [S-017 CI 与 APK 验证记录](S017_EMBEDDED_LOCAL_SEARCH_VALIDATION.md)。
+
+**当前唯一接续点：目标手机安装 0.4.4 候选服务端并执行上述真机验收。**
