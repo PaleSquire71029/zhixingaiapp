@@ -217,3 +217,12 @@
 - Client Artifact ID 17356994196；Server Artifact ID 17357306997；SHA / download links in README / NEXT_SESSION_HANDOFF.
 - 消息全文搜索只返回已认证 user_id 的 user / assistant 正文片段；客户端命中后定位 / 高亮。
 - 真机验收仍待完成。S-016 尚余宽屏双栏和超长普通 Markdown 分段阅读。
+
+
+## S-017 候选进展（2026-12-22）
+
+- SearchMob v26.11.02 引擎代码已内置在 Android Server 工程，不再调用独立伴侣 App 的 loopback 8787 服务。
+- 选择性移植五个免 Key 搜索源及聚合、HTTP 隐私与限流组件；固定来源 commit 并保留 AGPL-3.0-or-later。
+- Android `ServerForegroundService` 统一启动 / 停止进程内搜索核心，Python 通过 Chaquopy Java bridge 调用。
+- 状态 API 和后台已更新，Agent 显式本地搜索入口与不回退云端行为保留。
+- 候选服务端版本 0.4.4 / versionCode 8；当前仅代码已提交，CI 和目标手机端到端验收待完成。
