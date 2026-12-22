@@ -29,7 +29,7 @@ Key 由 Android Keystore Credential Vault 保护；不能写入明文 DSH 文件
 
 ## Tools / Plugins
 - web_search：SearchMob 本机搜索，Agent 自动选择调用；仍需要互联网。
-- web_fetch：SSR F / DNS rebinding / redirect / 私网防护。
+- web_fetch：SSRF / DNS rebinding / redirect / 私网防护。
 - date_time、calculator、unit_convert：本机确定性执行。
 - file_read / file_search / data_analyze：仅用户系统文件选择器授权。
 - local_notes / reminders：后续，写入需确认。
