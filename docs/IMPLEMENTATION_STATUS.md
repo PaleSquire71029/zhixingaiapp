@@ -554,3 +554,16 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [ ] S-017 真机验收。
 - [ ] S-018.1：DSH / Node ARM64 SDK JSON-RPC 最小可行性验证。
 - **当前唯一下一步：完成 S-017 目标手机搜索验收；随后先做 S-018.1 Runtime Spike，不直接堆叠 Agent 工具。**
+
+
+## 2026-12-23 — DSH 插件兼容范围已明确
+
+- [x] 决策：正式兼容 DSH 原生 Cordis Plugin / Bundle，不另造知行私有插件格式。
+- [x] 规划复用 DSH Plugin Manager / npm 包管理能力，提供市场浏览、查看元信息、安装、启用 / 禁用、升级、卸载和诊断。
+- [x] 明确 Android 兼容等级 A/B/C/D 与 DSH Web UI 插件适配边界。
+- [x] 明确插件管理只能由用户在受认证管理入口发起；每次安装 / 更新明确确认、锁版本、审查许可证和记录审计。
+- [x] 明确 Android DSH 当前缺少上游 sandbox 所需的 bubblewrap / Landlock，不能把 danger-full-access 环境宣传为沙箱；Shell、任意写文件和模型自助安装默认禁用。
+- [ ] S-018.1 Spike 后验证 DSH Plugin Manager 在 ARM64 精简 SDK profile 下可运行。
+- [ ] 纯 JS 插件端到端安装 / 注册 / 工具调用 / 卸载验证。
+- [ ] 原生依赖插件 Android ABI 兼容性探针。
+- 详细设计：`docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md` §13。
