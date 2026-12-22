@@ -1,3 +1,6 @@
+> **Legacy / Superseded（2026-12-23）**  
+> 本文描述旧的客户端 + 独立 Server App / Termux 方案，已由 docs/PROJECT_REARCHITECTURE_PLAN.md 的单客户端 DSH 0.3 架构取代，不再作为新功能开发基线。保留本文仅用于旧实现追溯、迁移和可复用代码参考。  
+
 # Android Termux 服务端方案
 
 > 日期：2026-12-19；当前执行顺序：Android 手机优先。Windows 完整服务端延后。

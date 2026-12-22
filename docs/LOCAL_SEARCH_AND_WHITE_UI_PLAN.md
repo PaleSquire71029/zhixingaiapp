@@ -1,3 +1,6 @@
+> **Legacy / Superseded（2026-12-23）**  
+> 本文描述旧的独立 Server App / FastAPI 工具架构，已由 docs/PROJECT_REARCHITECTURE_PLAN.md 的单客户端 DSH 0.3 方案取代。保留本文仅作工具实现、SearchMob 源码、许可证和安全约束的迁移参考；新代码应使用 DSH Cordis Plugin / Android Host Bridge。  
+
 # 本地搜索、SimpleChat 风格聊天 UI 与服务端体验规划
 
 > 最新状态（2026-12-20）：本地 date_time 与 SearchMob 本机 web_search 桥接已合并 main（PR #4）；本地 web_fetch / 通用 Tool Registry 尚未交付。客户端 Token / 上下文面板和服务端五区后台已完成代码与 PR CI，目标手机验收待完成。

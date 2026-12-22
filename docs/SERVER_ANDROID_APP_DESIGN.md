@@ -1,3 +1,6 @@
+> **Legacy / Superseded（2026-12-23）**  
+> 本文描述旧的客户端 + 独立 Server App / Termux 方案，已由 docs/PROJECT_REARCHITECTURE_PLAN.md 的单客户端 DSH 0.3 架构取代，不再作为新功能开发基线。保留本文仅用于旧实现追溯、迁移和可复用代码参考。  
+
 # 知行 AI 图形化 Android 服务端 App：管理台改版设计
 
 > 当前状态：main 中 0.4.2 是四页基础版；候选 0.4.3 分支已重做为五个分区：总览、模型/API、提示词/Agent、调用记录、安全备份。新接口提供真实数据库聚合统计、补充提示词 SQLite 持久化和 loopback-only 访问。工具注册表 / 审批、失败请求和延迟 / TPS 日志及备份 API 仍未实现。

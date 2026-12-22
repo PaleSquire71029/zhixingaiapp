@@ -887,3 +887,44 @@ NaN
 - 真机验收未完成；需验证搜索速度、跨会话结果、消息定位 / 高亮和长列表。
 - S-016 遗留：宽屏双栏、超长普通 Markdown 分段阅读。
 - 下一步：S-017 将 SearchMob 的引擎核心内置到图形化服务端 APK，并由现有前台服务统一启动 / 停止。
+
+
+## 2026-12-23 — Agent Runtime 技术路线切换为 DSH
+
+- 用户选择直接用 DSH 构建知行 Agent，不再自研 DeepSeek `tool_calls` 循环和通用 Tool Registry。
+- 核对 AndroidDSH：Android 原生打包的真实 DSH Runtime，包含 DSH 0.2.0-rc.2 / Node.js 22.23.3，并通过前台服务管理 Node 子进程；MIT 项目，完整发行包含有多种第三方许可。
+- 核对 DSH 官方架构：Agent Loop、Session、Tool Registry 均为 Cordis 插件化服务，工具可经 Schema 注册、参数校验与生命周期清理。
+- 决定采用 DSH SDK / JSON-RPC profile 作为首选后端接入面；保留知行 SimpleChat 客户端、设备认证、FastAPI 和 SQLite UI 投影。
+- SearchMob 接为本地 `web_search` Cordis 工具；禁用 DSH 默认 DeepSeek 云搜索和不需要的 Shell / 文件 / 插件能力。
+- 需要先验证 AndroidDSH 固定版本是否能稳定运行 SDK JSON-RPC profile；当前只是架构决策，不标记为代码已实现。
+- 新方案：[docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
+- 当前依赖项仍是 S-017 目标设备真实搜索 / 服务生命周期验收；之后第一步为 S-018.1 ARM64 runtime spike。
+
+
+## 2026-12-23 — DSH 插件生态兼容范围确认
+
+- 用户要求知行兼容 DSH 插件生态；确认目标为 DSH 原生 Cordis Plugin / Bundle 和 Plugin Manager，而不仅是内置工具。
+- AndroidDSH 上游已经集成 pnpm / npm / npx 和 DSH 插件管理入口；它对 Node、koffi、node-pty、flock 等原生部分做了 Android 特定适配。
+- 兼容性划分：纯 JS / TS、普通 npm 依赖、Android native addon、桌面系统依赖，以及 DSH Web UI 扩展分别验收；不承诺所有桌面插件不经适配直接工作。
+- 确认复用 DSH Plugin Manager，不另造安装协议；未来服务端管理台要支持浏览、安装、启用 / 禁用、升级、卸载与诊断。
+- 安装 / 更新必须用户明确确认、来源 / 许可证 / integrity 检查、版本锁定和审计；模型不能在正常对话里自行安装任意 npm 包。
+- AndroidDSH 的 danger-full-access 是重要限制：不能把缺少 bubblewrap / Landlock 的环境称为隔离沙箱；不开放 Shell / 任意文件写入 / 代码执行。
+- 详细规则和测试门槛见 DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md §13；代码尚未开始，等待 S-017 真机验收和 S-018.1 Runtime Spike。
+
+
+---
+
+## 2026-12-23 — R0 单客户端整体架构重定（文档规划）
+
+- 用户要求将知行 AI 从客户端 + 独立服务端改为单一 Android App，采用 DSH 新版完整聊天界面，保留 AI 通话，并支持更多模型 Provider。
+- 核对 DSH 官方 Tag：0.3.0-rc.4（仍为预发布）；该 Tag 根 package.json 要求 Node ^24.22.3 或 >=26.13.1，pnpm 11.28.5。
+- 首轮评估基线：DSH 0.3.0-rc.4 + Node 24.22.3 + pnpm 11.28.5 + arm64-v8a。旧 AndroidDSH 的 DSH 0.2.0-rc.2 / Node 22.23.3 只作为 Android 打包参考。
+- 决策：主 UI 改为 DSH 官方 Web profile / Web Frontend + Android WebView；Kotlin Host 管理同一 APK 内 Runtime、Keystore、音频、SAF 和生命周期。
+- 不再依赖独立 Server App / Termux / FastAPI / 服务地址 / 配对码；同 APK 内 Node 子进程和 Foreground Service 只是本机实现，不开放 LAN。
+- Provider 复用 DSH Catalog / Custom API；DeepSeek、OpenAI、Anthropic、Gemini、Kimi、GLM 为首批测试目标；支持会话级模型选择，Key 由 Android Keystore 保护。
+- 保留全屏 AI 通话：多轮轮次式 ASR → LLM → 分句 / 流式 TTS、打断、回到聆听；Realtime 双向音频后置，不把普通语音识别冒充全双工。
+- DSH Cordis / Bundle / Plugin Manager 作为插件标准；安装逐次用户确认，诊断 Android 兼容性；不声称 danger-full-access 是沙箱。
+- SearchMob 从旧 PR #9 抽取到单 App；本机搜索仍要访问公网。旧 Server SQLite 只作为一次性迁移来源。
+- 更新 README、总架构、Runtime、产品范围、Voice、Responsive、状态、路线图和交接文档；旧 Server / Termux 方案加 Legacy 标记。
+- 验证：检查上游 DSH tag manifest、Node / pnpm、Provider 和 Voice 文档及当前仓库；本步骤未修改 Runtime 代码，未运行 Android 构建，未做真机验收。
+- 状态：R0 文档候选；唯一下一步 R1 Android ARM64 DSH 0.3 Web Runtime Spike。

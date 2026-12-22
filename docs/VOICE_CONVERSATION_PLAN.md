@@ -1,58 +1,48 @@
-# DeepSeek AI 语音通话方案
+# 知行 AI：AI 通话与多 Provider 语音方案
 
-> 日期：2026-12-19；状态：规划，未接入 API。
+> 原计划日期 2026-12-19；修订日期 2026-12-23。状态：正式产品需求，代码尚未实现。总架构见 docs/PROJECT_REARCHITECTURE_PLAN.md。
 
-## 1. 目标体验
+## 1. 产品定义
 
-提供类似 AI 通话的独立全屏界面：清晰显示 AI / 用户说话状态、录音波形或音量反馈、识别文本、语音播放状态、静音 / 停止 / 退出操作。支持语音输入后直接进入普通对话或 Agent；用户可在语音和文字之间切换。
+AI 通话是独立全屏、连续多轮语音交流，不是语音转文字按钮，也不是只朗读 AI 回复。UI 显示用户 / AI 说话状态、录音波形 / 音量、识别文本、播报状态和通话时长；提供静音、结束本轮、打断 AI、停止聆听、结束通话和切回文字聊天。
 
-## 2. DeepSeek 官方能力边界
+## 2. V1：连续轮次通话
 
-以官方 API 文档为准：
+流程：麦克风录音 / VAD → 选定 ASR → 当前 DSH Session / Agent → 当前对话模型流式回复 → 分句 / 流式 TTS → Android 播放队列 → 用户可打断 → 回到聆听并进入下一轮。
 
-- ASR：POST https://api.deepseek.com/v1/tools/asr，整段上传 WAV / Ogg Opus，返回完整识别文本；官方文档说明当前不支持流式识别。
-- TTS：POST https://api.deepseek.com/v1/tools/tts 返回音频流；也提供 WebSocket 分段输入、音频帧输出的流式方式。
-- 可选音色：stella、tide；语种由文本自动识别，官方文档列出中文、粤语、英语等。
-- 文本模型通过 DeepSeek 官方 API 生成回复；Agent 工具调用仍由 LAN 服务端编排。
+识别文本可在发送前取消或编辑。Agent 工具执行时只播报简洁状态，不朗读冗长内部步骤。旧 DeepSeek ASR 是整段录音识别，不能包装成边录边识别的全双工能力。
 
-因此首版做“轮次式 AI 语音对话 + 流式语音播报”，而不是声称实时全双工语音。录音完成后才开始 ASR；TTS 可以边合成边播放，降低等待感。
+## 3. Provider 解耦
 
-## 3. 首版流程
+- ASR：DeepSeek ASR、经 ARM64 验证的 SenseVoice、其他语音识别插件。
+- Dialogue：任何已配置 DSH 文本 / 多模态模型 Provider。
+- TTS：DeepSeek TTS、DSH TTS Provider 或第三方插件。
+- Realtime：独立声明双向音频协议和能力。
 
-1. 用户点击通话按钮并授权麦克风。
-2. App 录制单段音频，提供实时音量指示与停止录音操作。
-3. App 将音频上传至 LAN 服务端；服务端检查格式、大小、时长并转发 DeepSeek ASR。
-4. 返回识别文本；App 可短暂显示转写内容。
-5. 文本进入当前 conversation / Agent run。
-6. 模型回复后，LAN 服务端调用 DeepSeek TTS，将音频块流式转发给 App。
-7. App 使用 AudioTrack / 合适的媒体播放管线播放，支持用户打断。
-8. 播放结束后回到聆听状态或等待用户下一轮；用户可结束通话。
+ASR / LLM / TTS 可由不同厂商提供。更换聊天默认模型不自动更换语音服务商；失败不静默把音频传给其他 Provider。
 
-## 4. 交互与状态机
+## 4. V2：Realtime
 
-状态建议：idle → requesting_permission → recording → uploading → transcribing → thinking / agent_running → synthesizing → speaking → listening / idle；任何阶段可进入 cancelling / error。
+仅对真正支持双向音频、partial transcript、VAD、barge-in 和实时会话协议的 Provider 显示 Realtime。再评估 WebSocket / WebRTC、AEC、降噪、蓝牙与弱网。没有这些能力就标为轮次通话。DSH 的实验性 speech-to-text / SenseVoice / TTS / voice-input / read-aloud 可作为组件来源，但不是完整 AI 通话体验。
 
-- 麦克风和扬声器状态必须明确。
-- 用户可随时结束、停止录音或打断 TTS。
-- 识别文本在发送前可取消；高风险动作不能仅靠语音模糊识别批准。
-- Agent 工具执行时，界面显示任务状态；语音只朗读用户可理解的状态或最终结果，不朗读冗长内部步骤。
-- App 切后台、来电、蓝牙耳机变化时正确处理 Audio Focus 与录音生命周期。
-- 默认不保存原始音频；若保存转写历史，应遵循会话删除策略。
+## 5. Android 音频与状态
 
-## 5. 延迟优化路线
+Kotlin Host 管理麦克风权限、AudioRecord / AudioTrack、Audio Focus、蓝牙、来电抢占、前台服务通知和资源释放。长通话使用同 App microphone Foreground Service，始终有可见通知和结束按钮。拒绝麦克风权限仍可用文字聊天。
 
-P0：单轮录音 → ASR → 模型 → 流式 TTS。  
-P1：分句 TTS、语音缓存、播放队列、打断后取消后续音频。  
-P2：连续轮次、端点检测、回声消除、蓝牙耳机和弱网优化。
+状态机：idle → permission → connecting → listening → recording / detecting_speech → transcribing → thinking / agent_running → synthesizing → speaking → listening。任何状态可取消、结束或进入可恢复错误。
 
-如果未来需要真正边听边识别的低延迟全双工体验，需单独评估具备流式 ASR / 实时音频输入输出的语音服务；不能把 DeepSeek 当前整段 ASR API 包装成实时识别。
+原始音频默认仅在内存 / 有界缓存，不落盘；转写保留由用户控制；删除 Session 时清理转写。语音识别文本不构成高风险动作授权。
 
-## 6. 隐私和安全
+## 6. V1 验收
+- 麦克风首次授权、拒绝、撤销。
+- 录音状态和音量反馈。
+- ASR 正常、空文本、超时、429、断网、取消。
+- 转写文本可取消 / 编辑并发送到正确 Session。
+- Agent 工具状态真实呈现。
+- TTS 首块播放、分句、队列上限、打断。
+- 多轮自动返回聆听；切文字后继续同一 Session。
+- 蓝牙、扬声器、听筒、来电、Audio Focus。
+- 后台通知、App 回收后释放麦克风和播放器。
+- 原始录音不落盘，转写偏好与删除策略生效。
 
-- DeepSeek Key 只在 LAN 服务端。
-- 麦克风权限按需申请，拒绝后仍可正常文字聊天。
-- 通话界面常驻录音状态指示和结束按钮。
-- 服务端限制音频长度、大小、格式、并发和每日用量。
-- 不默认持久化原始录音；日志不得记录音频 Base64 或完整转写内容。
-- TTS 音频流中断或格式不完整时标记失败，不当作正常播放完成。
-- 语音识别结果属于用户输入，不自动视为用户对高风险工具操作的批准。
+所有验收通过前不标记 AI 通话可用。
