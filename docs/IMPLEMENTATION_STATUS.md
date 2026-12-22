@@ -541,3 +541,20 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Client Artifact 17356994196；Server Artifact 17357306997；下载和 SHA-256 见 README。
 - [ ] 真机跨会话搜索 / 定位验收。
 - [ ] S-016 剩余：宽屏双栏、超长普通 Markdown 分段阅读。
+
+
+## S-017 — SearchMob 核心内置服务端（候选代码已提交，CI / 真机待验收，2026-12-22）
+
+- [x] 固定 SearchMob v26.11.02 上游提交 `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`，保留 AGPL-3.0-or-later LICENSE 和来源说明。
+- [x] 将 EngineAdapter / EngineRegistry / HttpEngineAdapter、并发 Aggregator、URL 规范化、日期解析、隐私 HTTP 处理和五个免 Key 适配器导入 Android 服务端源码。
+- [x] 新增 `LocalSearchBridge`：Chaquopy/Python 通过 Java 静态桥接调用引擎，不启动额外 App / HTTP 端口。
+- [x] 现有 `ServerForegroundService` 负责引擎启动、停止、失败回滚与资源释放。
+- [x] Python 本地搜索改为进程内桥接，状态 API 输出 `local_search`；显式本地搜索失败继续禁止云端回退。
+- [x] 管理台改为显示内置引擎运行状态和五个来源，删除独立 SearchMob 安装 / 打开入口。
+- [x] 新增 Python bridge mock tests 与 Android runtime lifecycle tests。
+- [x] 服务端候选版本提升到 0.4.4 / versionCode 8。
+- [ ] Server Tests 与 Android Server App CI。
+- [ ] 目标手机安装候选服务端，验收前台服务重启 / 停止、五个搜索源真实查询、搜索超时和无云端回退。
+- [ ] 若真实设备验收通过，合并 PR 并更新稳定版本与 Artifact 记录。
+
+当前唯一接续点：先修正本候选的构建 / 测试失败，再完成 Android 真机联网验收；S-018 web_fetch 暂不提前开始。
