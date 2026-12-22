@@ -1,3 +1,6 @@
+> **Legacy / Superseded（2026-12-23）**  
+> 本文描述旧的客户端 + 独立 Server App / Termux 方案，已由 docs/PROJECT_REARCHITECTURE_PLAN.md 的单客户端 DSH 0.3 架构取代，不再作为新功能开发基线。保留本文仅用于旧实现追溯、迁移和可复用代码参考。  
+
 # Android 与后端接入契约
 
 > 日期：2026-12-20；候选契约：v1 配对 / 会话 + P2 普通聊天 SSE + S-010 Agent SSE + 0.5.9 模型上下文元数据 / 逐条 usage / 本地 date_time + 0.4.3 后台管理接口；main 仍维持 0.5.8 / 0.4.2。语音仍为后续阶段。
