@@ -242,3 +242,12 @@
 - Server Tests #50604786160：50 passed；Android Client CI #50604786182 success；Android Server App CI #50604786188 success。
 - 客户端 Artifact 17356994196；服务端 Artifact 17357306997；下载和 SHA-256 见 handoff。
 - 真机搜索验收待完成；S-016 仍余宽屏双栏与超长普通 Markdown 分段。
+
+
+## 2026-12-23 — Agent Runtime 改用 DSH
+
+- 用户已决定采用 DeepSeek Harness（DSH）作为 Agent Runtime，不再自研 Agent Loop / Tool Registry。
+- 计划：在现有图形化 Android 服务端内托管 DSH SDK Runtime；SearchMob 成为模型自主调用的本地 `web_search` 工具；保留知行 SimpleChat 客户端 / 认证 / SQLite。
+- 不安装第二个 DSH App；先验证 ARM64 Node + DSH SDK JSON-RPC 与包体积，再实施 Cordis 工具插件。
+- 详细计划：[docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
+- S-017 SearchMob 内置服务端仍等待目标手机真实公网搜索验收。
