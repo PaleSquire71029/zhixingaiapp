@@ -155,7 +155,7 @@ AndroidDSH 0.2.0 的完整 ARM64 APK 约 277 MB，安装加首次运行时解压
 
 ## 11. 当前接续点
 
-1. S-017 仍按 `docs/S017_EMBEDDED_LOCAL_SEARCH_VALIDATION.md` 的清单等待目标手机真实公网搜索 / 生命周期验收，PR #9 未合并。
+1. S-017 仍按 `https://github.com/PaleSquire71029/zhixingaiapp/blob/feat/s017-embedded-local-search/docs/S017_EMBEDDED_LOCAL_SEARCH_VALIDATION.md` 的清单等待目标手机真实公网搜索 / 生命周期验收，PR #9 未合并。
 2. 在 S-017 通过后，开始 S-018.1：锁定 AndroidDSH / DSH / Node 版本，先做最小 SDK JSON-RPC 运行验证。
 3. S-018.1 通过后才打包到知行 Server APK；不要先导入完整 DSH UI 或一整套默认高权限工具。
 4. 普通聊天 API、现有 SimpleChat UI、设备配对、Key 保管和 Server SQLite 不因替换 Agent 引擎而重写。
