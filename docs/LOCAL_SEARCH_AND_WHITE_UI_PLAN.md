@@ -1,6 +1,6 @@
 # 本地搜索、SimpleChat 风格聊天 UI 与服务端体验规划
 
-> 最新状态（2026-12-20）：本地 date_time 与 SearchMob 本机 web_search 桥接已合并 main（PR #4）；本地 web_fetch / 通用 Tool Registry 尚未交付。客户端 Token / 上下文面板和服务端五区后台已完成代码与 PR CI，目标手机验收待完成。
+> 最新状态（2026-12-22）：S-017 候选已将 SearchMob v26.11.02 搜索核心内置到图形化 Android 服务端；不再依赖独立伴侣 App / 8787 loopback 服务。候选 CI 和真机公网搜索验收待完成；本地 web_fetch / 通用 Tool Registry 尚未交付。
 
 > 历史记录（2026-12-19）：客户端 0.5.4 曾以 Pokanshuu/Simple-Chat v1.1.3 作为主聊天视觉基线。后续执行状态以本文件第 10 节和 docs/NEXT_SESSION_HANDOFF.md 为准；下方旧规划不表示本地 web_fetch / Tool Registry 已经交付。
 
@@ -166,3 +166,10 @@ S-011 验证 RustXNG Android 兼容性 / 许可证，冻结 Tool Registry 和首
 ### PR #4 合并后的真机验收
 
 本地日期、SearchMob 显式本地搜索桥接、Token / 上下文面板和服务端五区管理台已在 PR #4 合并到 main。代码 / CI 验证完成不代表真机完成。用户需要另装 SearchMob v26.11.02 并启动服务，再通过知行服务端的工具状态检测确认可用，发送“本地搜索：关键词”验证真实搜索结果。
+
+## S-017 候选实现状态（2026-12-22）
+
+- SearchMob 的五个免 Key web_search 适配器及聚合核心已复制到 Android 服务端工程，固定上游提交并保留 AGPL-3.0-or-later 许可。
+- 由同一 `ServerForegroundService` 启动 / 停止，无第二个 App / 通知 / loopback 端口。
+- Agent 仍要求用户显式输入“本地搜索：关键词”；搜索失败不会回退到云端。
+- 候选 Android Server App 版本 0.4.4 / versionCode 8；CI / 真机验收尚未完成。
