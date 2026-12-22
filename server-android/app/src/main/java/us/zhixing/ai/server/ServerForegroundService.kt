@@ -73,6 +73,8 @@ class ServerForegroundService : Service() {
 
         worker.execute {
             runCatching {
+                // SearchMob engine core is owned by this same foreground service and process.
+                LocalSearchBridge.start()
                 if (!Python.isStarted()) {
                     Python.start(AndroidPlatform(this))
                 }
@@ -96,6 +98,7 @@ class ServerForegroundService : Service() {
                 )
                 runCatching { updateNotification("服务器运行中", port) }
             }.onFailure { error ->
+                LocalSearchBridge.stop()
                 releaseWakeLock()
                 ServerRuntime.update(
                     ServerUiState(
@@ -125,6 +128,7 @@ class ServerForegroundService : Service() {
             )
         }
 
+        LocalSearchBridge.stop()
         releaseWakeLock()
         if (ServerRuntime.state.value.phase != ServerPhase.ERROR) {
             ServerRuntime.update(
@@ -214,6 +218,7 @@ class ServerForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        LocalSearchBridge.stop()
         releaseWakeLock()
         worker.shutdown()
         super.onDestroy()
