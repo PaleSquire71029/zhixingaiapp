@@ -1,3 +1,6 @@
+> **Legacy / Superseded（2026-12-23）**  
+> 本文描述旧的独立 Server App / FastAPI 工具架构，已由 docs/PROJECT_REARCHITECTURE_PLAN.md 的单客户端 DSH 0.3 方案取代。保留本文仅作工具实现、SearchMob 源码、许可证和安全约束的迁移参考；新代码应使用 DSH Cordis Plugin / Android Host Bridge。  
+
 # 本地 Agent 工具清单与执行规范
 
 > 状态更新（2026-12-20）：date_time R0 与通过独立 SearchMob 伴侣应用执行的基础 web_search 已随 PR #4 合并 main；本地 web_fetch / 通用 Tool Registry 与模型自主编排尚未交付。本文件其余工具表仍是计划。
