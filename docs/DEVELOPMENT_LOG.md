@@ -887,3 +887,15 @@ NaN
 - 真机验收未完成；需验证搜索速度、跨会话结果、消息定位 / 高亮和长列表。
 - S-016 遗留：宽屏双栏、超长普通 Markdown 分段阅读。
 - 下一步：S-017 将 SearchMob 的引擎核心内置到图形化服务端 APK，并由现有前台服务统一启动 / 停止。
+
+
+## 2026-12-23 — Agent Runtime 技术路线切换为 DSH
+
+- 用户选择直接用 DSH 构建知行 Agent，不再自研 DeepSeek `tool_calls` 循环和通用 Tool Registry。
+- 核对 AndroidDSH：Android 原生打包的真实 DSH Runtime，包含 DSH 0.2.0-rc.2 / Node.js 22.23.3，并通过前台服务管理 Node 子进程；MIT 项目，完整发行包含有多种第三方许可。
+- 核对 DSH 官方架构：Agent Loop、Session、Tool Registry 均为 Cordis 插件化服务，工具可经 Schema 注册、参数校验与生命周期清理。
+- 决定采用 DSH SDK / JSON-RPC profile 作为首选后端接入面；保留知行 SimpleChat 客户端、设备认证、FastAPI 和 SQLite UI 投影。
+- SearchMob 接为本地 `web_search` Cordis 工具；禁用 DSH 默认 DeepSeek 云搜索和不需要的 Shell / 文件 / 插件能力。
+- 需要先验证 AndroidDSH 固定版本是否能稳定运行 SDK JSON-RPC profile；当前只是架构决策，不标记为代码已实现。
+- 新方案：[docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
+- 当前依赖项仍是 S-017 目标设备真实搜索 / 服务生命周期验收；之后第一步为 S-018.1 ARM64 runtime spike。
