@@ -279,3 +279,28 @@ NaN
 - Android Server App CI [#50604786188](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786188)：success；Artifact ID 17357306997，29,961,069 bytes；ZIP SHA-256 `cc2fdcafda8c6c99042c49b763f0f2c3a9bc9e7dae4d0a0cde5da0788faeb428`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786188/artifacts/17357306997)。
 - 真机验收待完成；需要验证跨会话命中、快速输入请求取消、点击定位与高亮。
 - S-016 尚余宽屏双栏和超长普通 Markdown 分段阅读；后续单独处理，不伪装成已完成。
+
+
+## 2026-12-23 最新交接：S-017 真机验收 + DSH Runtime 迁移
+
+### 当前仓库
+- 仓库：`PaleSquire71029/zhixingaiapp`。
+- 当前文档计划分支：`docs/dsh-agent-runtime-plan`。
+- S-017 实现分支：`feat/s017-embedded-local-search`；PR #9 Draft，未合并。
+- S-017 最新分支 head（CI 验证头）：`74ac7feb41805385279a1f74d9ed0b0f7eaf91e0`。
+- Server Tests #91：success；Android Server App CI #145：success；服务端 Artifact ID 17569230635。
+- S-017 代码候选服务端版本 0.4.4 / versionCode 8；main 稳定版仍为 0.4.3 / versionCode 7。真机真实搜索尚待用户验收。
+
+### Agent 技术决策
+- 用户指定用 DSH（DeepSeek Harness）构建 Agent，不再自研 Agent Loop / 通用 Tool Registry。
+- Android 打包参考：[Windmill12/dsh-for-android](https://github.com/Windmill12/dsh-for-android)，v0.2.0，捆绑 DSH 0.2.0-rc.2 + Node 22.23.3。
+- 官方 DSH Runtime / Cordis 负责 Agent Loop、Session 和工具注册；知行工具通过 Cordis plugin 提供。
+- 首选 DSH SDK stdio JSON-RPC profile；保持现有 SimpleChat 客户端和 Agent SSE，第一阶段不直接替换成 DSH Web UI。
+- SearchMob 注册为模型可选择的本地 `web_search`；关闭云端 DeepSeek Web Search；Shell / 任意文件写入 / 插件管理默认禁用。
+- DSH Node 作为图形化服务端 App 的子进程，由现有 Foreground Service 统一管理，不安装第二个 AndroidDSH App。
+- 详细计划：`docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md`。
+
+### 唯一下一步
+1. 用户真机安装 0.4.4 候选服务端并按 S-017 验收清单测试五个来源真实公网搜索、普通提示路由、失败不回退、服务停止 / 重启；PR #9 通过前不合并。
+2. S-017 通过后执行 S-018.1：固定 DSH / Node 版本，先验证 Android ARM64 的 `dsh --profile sdk` JSON-RPC 启动、一次流式 Agent 请求、事件、停止 / 重启、工具 allowlist、内存与包体积。
+3. 若 SDK profile 在 AndroidDSH 固定版本不可用，先修复版本 / profile 兼容性；不要退回自研 Agent Loop。
