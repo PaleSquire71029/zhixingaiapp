@@ -1,6 +1,10 @@
 package us.zhixing.ai.server
 
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,15 +15,15 @@ class LocalSearchBridgeTest {
     fun runtimeStartsAndStopsWithTheOwningService() {
         LocalSearchBridge.stop()
 
-        val started = JSONObject(LocalSearchBridge.start())
-        assertTrue(started.getBoolean("available"))
-        assertEquals("in_process_android_service", started.getString("execution"))
-        assertEquals(5, started.getJSONArray("engines").length())
+        val started = Json.parseToJsonElement(LocalSearchBridge.start()).jsonObject
+        assertTrue(started.getValue("available").jsonPrimitive.boolean)
+        assertEquals("in_process_android_service", started.getValue("execution").jsonPrimitive.content)
+        assertEquals(5, started.getValue("engines").jsonArray.size)
 
         LocalSearchBridge.stop()
 
-        val stopped = JSONObject(LocalSearchBridge.healthJson())
-        assertFalse(stopped.getBoolean("available"))
+        val stopped = Json.parseToJsonElement(LocalSearchBridge.healthJson()).jsonObject
+        assertFalse(stopped.getValue("available").jsonPrimitive.boolean)
     }
 
     @Test
