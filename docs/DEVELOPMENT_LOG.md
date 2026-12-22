@@ -887,3 +887,19 @@ NaN
 - 真机验收未完成；需验证搜索速度、跨会话结果、消息定位 / 高亮和长列表。
 - S-016 遗留：宽屏双栏、超长普通 Markdown 分段阅读。
 - 下一步：S-017 将 SearchMob 的引擎核心内置到图形化服务端 APK，并由现有前台服务统一启动 / 停止。
+
+
+### S-017 — SearchMob 搜索核心内置图形化服务端（候选实施，2026-12-22）
+
+- 分支：`feat/s017-embedded-local-search`，从 main 当前稳定基线创建；不直接改 main。
+- 上游：FlintWave/SearchMob `v26.11.02`，固定 commit `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`，AGPL-3.0-or-later。
+- 导入的引擎范围：EngineAdapter / EngineRegistry / HttpEngineAdapter、并发 Aggregator、URL 规范化、摘要日期解析、HTTP 隐私拦截与主机限流；免 Key 的 DuckDuckGo / Mojeek / Marginalia / Mwmbl / Wikipedia 五个适配器。
+- 未导入 SearchMob 独立 UI、历史库、设置、更新器、前台服务和独立 HTTP Server。源文件位于 Android Server 工程 `org/searchmob/engine`，来源与 LICENSE 保留在 `server-android/vendor/SearchMob/`。
+- 新增 `LocalSearchBridge` 供 Chaquopy/Python 进程内调用；执行通过 SearchMob 的 bounded-concurrency Aggregator，结果 URL 再经 Python 白名单规范化。
+- 现有 `ServerForegroundService` 在 Python 服务启动前启动内核；Python 启动失败、停止服务和 onDestroy 时释放内核与 OkHttp 资源；不新增第二 App、端口或通知。
+- 本地搜索状态 API 改为 `local_search`；Agent 仅在用户显式输入本地搜索前缀时调用，失败 / 不可用不回退 DeepSeek 云端。
+- 管理台移除安装 / 打开 SearchMob 操作，改为状态检测和来源列表。
+- Python 测试改为注入 FakeLocalSearchBridge，覆盖可用状态、搜索成功与异常不回退；Android 增加桥接生命周期 / 空查询单元测试。
+- 服务端候选版本提升至 0.4.4 / versionCode 8；客户端版本不变。
+- 当前验证状态：尚未运行候选 CI；真机公网查询和前台服务生命周期尚未验收。不得将候选代码状态标记为已发布或设备已通过。
+- 下一步唯一动作：触发 Server Tests 与 Android Server App CI；按真实日志处理编译错误，生成服务端 APK 后进行目标手机验收。
