@@ -107,7 +107,7 @@ def create_app(
     deepseek_model: str = DEFAULT_MODEL,
     deepseek_base_url: str = DEFAULT_BASE_URL,
     deepseek_transport: httpx.AsyncBaseTransport | None = None,
-    searchmob_transport: httpx.AsyncBaseTransport | None = None,
+    local_search_bridge: Any = None,
 ) -> FastAPI:
     root = Path(data_dir or os.environ.get(
         "ZHIXING_DATA_DIR", str(Path.home() / ".zhixingai-server")
@@ -140,7 +140,7 @@ def create_app(
     app.state.deepseek_model = deepseek_model or DEFAULT_MODEL
     app.state.deepseek_base_url = deepseek_base_url.rstrip("/")
     app.state.deepseek_transport = deepseek_transport
-    app.state.searchmob_transport = searchmob_transport
+    app.state.local_search_bridge = local_search_bridge
 
     def require_device(
         request: Request,
@@ -220,9 +220,9 @@ def create_app(
     @app.get("/api/v1/server/tools/status")
     async def server_tools_status(request: Request) -> dict[str, Any]:
         require_loopback_admin(request)
-        search_status = await searchmob_health(request.app.state.searchmob_transport)
+        search_status = await searchmob_health(request.app.state.local_search_bridge)
         return {
-            "searchmob": search_status,
+            "local_search": search_status,
             "date_time": {
                 "available": True,
                 "execution": "on_device_system_clock",
@@ -630,14 +630,14 @@ def create_app(
                     "type": "stage",
                     "kind": "local_search",
                     "title": "本机 SearchMob 搜索",
-                    "message": "正在通过手机本地搜索服务检索",
-                    "detail": "127.0.0.1:8787 · 不调用 DeepSeek 云端搜索",
+                    "message": "正在通过知行服务端内置搜索引擎检索",
+                    "detail": "知行 Android 服务端进程内 · 不调用 DeepSeek 云端搜索",
                     "status": "running",
                 })
                 try:
                     results = await searchmob_search(
                         local_search_query,
-                        transport=request.app.state.searchmob_transport,
+                        bridge=request.app.state.local_search_bridge,
                     )
                 except LocalSearchUnavailable as error:
                     failure_text = str(error)
@@ -659,7 +659,7 @@ def create_app(
                     "type": "stage",
                     "kind": "local_search",
                     "title": "本机搜索完成",
-                    "message": "SearchMob 已返回本地检索结果",
+                    "message": "内置搜索引擎已返回本地检索结果",
                     "detail": str(len(results)) + " 条结果 · 不调用云端搜索",
                     "status": "completed",
                 })
