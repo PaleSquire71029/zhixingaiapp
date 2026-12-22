@@ -899,3 +899,14 @@ NaN
 - 需要先验证 AndroidDSH 固定版本是否能稳定运行 SDK JSON-RPC profile；当前只是架构决策，不标记为代码已实现。
 - 新方案：[docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
 - 当前依赖项仍是 S-017 目标设备真实搜索 / 服务生命周期验收；之后第一步为 S-018.1 ARM64 runtime spike。
+
+
+## 2026-12-23 — DSH 插件生态兼容范围确认
+
+- 用户要求知行兼容 DSH 插件生态；确认目标为 DSH 原生 Cordis Plugin / Bundle 和 Plugin Manager，而不仅是内置工具。
+- AndroidDSH 上游已经集成 pnpm / npm / npx 和 DSH 插件管理入口；它对 Node、koffi、node-pty、flock 等原生部分做了 Android 特定适配。
+- 兼容性划分：纯 JS / TS、普通 npm 依赖、Android native addon、桌面系统依赖，以及 DSH Web UI 扩展分别验收；不承诺所有桌面插件不经适配直接工作。
+- 确认复用 DSH Plugin Manager，不另造安装协议；未来服务端管理台要支持浏览、安装、启用 / 禁用、升级、卸载与诊断。
+- 安装 / 更新必须用户明确确认、来源 / 许可证 / integrity 检查、版本锁定和审计；模型不能在正常对话里自行安装任意 npm 包。
+- AndroidDSH 的 danger-full-access 是重要限制：不能把缺少 bubblewrap / Landlock 的环境称为隔离沙箱；不开放 Shell / 任意文件写入 / 代码执行。
+- 详细规则和测试门槛见 DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md §13；代码尚未开始，等待 S-017 真机验收和 S-018.1 Runtime Spike。
