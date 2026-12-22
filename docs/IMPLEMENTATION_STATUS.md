@@ -541,3 +541,16 @@ CI 已验证跨平台纯 Python 安装流程；随后用户也在 Android Termux
 - [x] Client Artifact 17356994196；Server Artifact 17357306997；下载和 SHA-256 见 README。
 - [ ] 真机跨会话搜索 / 定位验收。
 - [ ] S-016 剩余：宽屏双栏、超长普通 Markdown 分段阅读。
+
+
+## 2026-12-23 — DSH Agent Runtime 采用决策
+
+- 用户决定不再自研 Agent Loop，改用真正的 DeepSeek Harness（DSH）构建知行 Agent。
+- 已确定：以 AndroidDSH 为 Android Runtime 打包参考，以 DeepSeek Harness / Cordis 为 Agent 与 Tool Registry 引擎；知行保留现有 SimpleChat 客户端、配对认证、FastAPI 和服务端管理台。
+- 不安装第二个 DSH App；目标是在现有图形化服务端 App 内管理 DSH Node 子进程，优先验证 `sdk` profile 的 stdio JSON-RPC，而不是直接替换为 DSH Web UI。
+- 知行 SearchMob 将作为 DSH 的 `web_search` 工具注册；关闭 DSH 默认 DeepSeek 云端 Web Search；限制 Shell、任意文件写入、代码执行和插件管理。
+- 架构和分阶段计划已记录在 [DSH Agent Runtime 集成方案](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
+- S-017 当前候选 PR #9：Server Tests #91 success；Android Server App CI #145 success；Artifact ID 17569230635。目标手机真实公网搜索与生命周期验收仍待完成，PR #9 仍为 Draft。
+- [ ] S-017 真机验收。
+- [ ] S-018.1：DSH / Node ARM64 SDK JSON-RPC 最小可行性验证。
+- **当前唯一下一步：完成 S-017 目标手机搜索验收；随后先做 S-018.1 Runtime Spike，不直接堆叠 Agent 工具。**
