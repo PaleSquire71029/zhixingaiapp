@@ -378,3 +378,18 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 详细设计、工具 allowlist、凭证边界、Session 映射和验收门槛见 [DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
 
 **当前唯一接续点：S-017 真机验收；完成后执行 S-018.1。**
+
+
+## 2026-12-23 — DSH 插件生态兼容要求
+
+用户进一步明确需要兼容 DSH 插件。知行不自建私有插件格式，保留 DSH 原生 Cordis Plugin / Bundle 与官方 Plugin Manager，目标包括插件市场浏览、安装、启用 / 禁用、升级、卸载和兼容性诊断。
+
+- A 级：纯 JS / TS 且使用受支持 DSH / Cordis API，目标直接兼容。
+- B 级：普通 npm 依赖，需满足 Node 版本和 Android 文件系统限制。
+- C 级：依赖 native addon / shell / PTY / FFI，必须有 Android ARM64 构建或适配，否则不兼容。
+- D 级：依赖桌面 OS / IDE / Linux 沙箱等能力，默认不兼容，须独立适配。
+- DSH Web UI 插件不自动兼容知行 SimpleChat；工具后端可运行，但 UI 扩展需要知行事件 / Tool Card adapter。
+- 插件安装是管理员操作，必须用户确认、锁定版本、核对来源 / 许可证 / integrity 并留审计；普通模型不允许自己安装任意代码。
+- AndroidDSH 当前依赖 danger-full-access 运行模式，不能假设桌面 bubblewrap / Landlock 沙箱有效，因此尤其需要插件信任边界和工具 allowlist。
+
+完整规则与验收用例见 [DSH Agent Runtime 集成方案 §13](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md#13-dsh-插件兼容策略正式需求)。
