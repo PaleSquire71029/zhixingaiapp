@@ -1,3 +1,6 @@
+> **Legacy / Superseded（2026-12-23）**  
+> 本文描述旧的客户端 + 独立 Server App / Termux 方案，已由 docs/PROJECT_REARCHITECTURE_PLAN.md 的单客户端 DSH 0.3 架构取代，不再作为新功能开发基线。保留本文仅用于旧实现追溯、迁移和可复用代码参考。  
+
 # Android Termux 服务端快速启动
 
 > 备用用途：开发 / 排障时的命令行宿主。日常手机使用优先安装独立的“知行 AI 服务端”图形 App（见 `server-android/README.md`）。Termux 仍可用于调试，不是公网生产服务器。
