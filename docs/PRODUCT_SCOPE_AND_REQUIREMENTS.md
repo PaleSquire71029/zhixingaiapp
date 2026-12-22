@@ -1,127 +1,43 @@
 # 知行 AI：产品范围与需求边界
 
-> 文档日期：2026-12-19；S-009 普通聊天已验收；S-010 云端托管联网 Agent 可用；本地工具、DSH 风格聊天 UI 和服务端管理台处于规划阶段。
+> 修订日期：2026-12-23；新架构为单 Android App + DSH 0.3，尚未完成代码迁移。
 
-## 1. 产品定位
+## 产品定位
+通用 AI Agent 与 AI 通话 Android App。用户只装一个 App，不再需要 Server App、Termux、配对码或服务地址。DSH 管理 Agent / Session / Provider / Plugin 和主聊天 UI；Android Host 负责本机 Runtime、Keystore、音频、SAF 和系统桥接。模型可能云端推理，不代表离线。
 
-知行 AI 是面向通用任务的 AI Agent 应用，包含普通对话、服务端 Agent 执行和语音通话体验。用户自然语言描述目标后，Agent 在用户自己的 Android 图形化服务端 App 中编排，并调用受控工具、逐步执行和汇报结果。
+专业数学 / 化学、函数绘图、拍照搜题、作业辅导和学习版仍在 PaleSquire71029/zhixingapp。
 
-本项目采用 DeepSeek 官方 API 提供模型推理；Agent 编排与工具执行运行在用户自己的服务端进程中。模型仍是云端服务，不能将“Agent 本地运行”误解为模型完全离线。
+## 功能模块
+- Chat：DSH 原生聊天、会话、Markdown、代码、表格、流式和停止。
+- Agent：计划、工具调用、活动轨迹、取消与恢复。
+- Models：多 Provider、模型发现、自定义 API、会话级选择。
+- Plugins：DSH Cordis / Bundle / Plugin Manager。
+- Local Tools：SearchMob、web_fetch、日期、计算、单位、授权文件、数据分析。
+- AI Call：全屏多轮语音、识别、模型回应、TTS、打断。
+- Data：本机 Session、Keystore 凭证、历史迁移、备份与隐私。
+- Responsive：手机 / Pad / 自由窗口。
 
-## 当前版本实现快照
+## Provider
+首批真实验证 DeepSeek、OpenAI、Anthropic、Google Gemini、Moonshot / Kimi、Z.ai / GLM；最终列表以固定 DSH Provider Catalog 为准。自定义 API 首批覆盖 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API。自托管 / 中转 / 企业网关逐个 endpoint 测试。用户可为每个 Session 选模型；切换时提示数据发送范围，不自动静默 fallback。
 
-- S-009：普通 DeepSeek 聊天、流式输出、停止生成和历史恢复，用户已确认可用。
-- S-010：只读联网 Agent，当前搜索 / 网页读取使用 DeepSeek provider-managed Web Tools，用户确认可以使用，但实际检索与抓取发生在 DeepSeek 服务端。
-- S-008：独立图形化 Android Server App 可用，当前主要提供服务启停、Key 配置、WakeLock 和数据库导入。
-- 本地搜索、统一 Tool Registry、文件 / 数据工具、新聊天 UI 和新服务端管理台均未交付。
+按模型 metadata 展示 Context、Max Output、图片、工具调用、Reasoning、Streaming、Usage 和 Audio 能力。未知不猜。
 
-## S-011 目标
+Key 由 Android Keystore Credential Vault 保护；不能写入明文 DSH 文件、Session、Prompt、日志或导出。旧 Server App Keystore 不跨 App 访问，需重新输入。
 
-- 将搜索和网页读取迁到手机服务端执行，模型推理仍走 DeepSeek。
-- 建立统一 Tool Registry；除了搜索，还要支持基础计算、日期时间、单位换算、用户选择文件读取和结构化数据分析。
-- 把聊天界面调整为 DSH / DeepSeek 风格 AI 工作区，不再使用普通 IM 气泡作为整体结构。
-- 把图形服务端控制台升级为管理台，参考旧版知行 AI 后端界面的总览、模型/API、提示词、调用记录、安全备份结构，并新增工具管理。
+## AI 通话
+独立全屏体验，显示聆听 / 录音 / 识别 / 思考 / 播报状态和音量反馈。首发录音 → ASR → DSH Session / Agent → 任意选定 LLM → 流式文本 → 分句 / 流式 TTS → 播放。可打断并返回聆听，支持切换文字聊天。ASR / LLM / TTS 分开选 Provider。真正 Realtime 只在 Provider 支持双向音频、增量识别和 barge-in 时开放。原始录音默认不保存。
 
-## 2. 与知行 App 的职责划分
+## Tools / Plugins
+- web_search：SearchMob 本机搜索，Agent 自动选择调用；仍需要互联网。
+- web_fetch：SSR F / DNS rebinding / redirect / 私网防护。
+- date_time、calculator、unit_convert：本机确定性执行。
+- file_read / file_search / data_analyze：仅用户系统文件选择器授权。
+- local_notes / reminders：后续，写入需确认。
 
-| 能力 | 归属 |
-|---|---|
-| 方程、不等式、函数图像、专业数学内核 | 知行 App（zhixingapp） |
-| 高中数学 / 化学内核与题型求解 | 知行 App |
-| 拍照搜题、作业解答、学科讲解、学习计划、错题复习 | 知行 App / 学习版 |
-| 计算器上下文 AI 分析与解题扩展 | 知行 App |
-| 通用 AI 对话、Agent 任务规划和本地工具编排 | 独立知行 AI |
-| 通用网页搜索与网页读取 | 独立知行 AI |
-| 通用文件阅读、表格数据分析和本地笔记 | 独立知行 AI |
-| 通用语音对话 / AI 通话 | 独立知行 AI |
+第三方插件逐次确认安装；显示来源、版本、许可证、依赖和权限。默认关闭 Shell、任意代码和全盘访问。Android 没有桌面级沙箱，不宣称 danger-full-access 插件隔离。
 
-本仓库的 calculator 工具只做基础日常运算，不复制专业方程 / 不等式 / 函数能力。
+## 旧数据迁移
+审计 applicationId / 签名 / Keystore；从旧 Server SQLite 导入历史，校验数量和摘要、重复导入幂等；旧 Server Key 不迁移。迁移前保留旧服务端代码。
 
-## 3. 核心体验
-
-### 普通对话
-
-- 多轮会话、流式文本、停止生成、重新生成、历史管理。
-- Markdown、代码、表格和 LaTeX 清晰呈现。
-- DSH 风格排版：用户消息靠右浅蓝气泡；助手正文直接铺在白色阅读区。
-- 思考过程可折叠；回答底部显示真实可得的 Token / 耗时和复制等动作。
-- 底部输入卡可切换模型、深度思考、联网搜索和工具；附件操作清晰可见。
-
-### Agent
-
-1. 用户提出目标与限制。
-2. Agent 判断是否需要工具；简单问题可直接回答。
-3. 多步骤任务可以展示计划和进度。
-4. 服务端 Agent Runtime 通过 Tool Registry 调用本地工具。
-5. 工具执行显示开始、进度、结果和失败信息。
-6. 用户可以停止任务；写入和外部副作用操作必须先逐次确认。
-7. 完成后给出结果、来源和未完成事项。
-
-### 本地工具
-
-首批规划：
-- web_search / web_fetch：本地联网搜索和受控网页阅读。
-- calculator：安全解析的基础计算。
-- date_time：本地日期 / 时间、时区、日期差与加减。
-- unit_convert：常用单位换算。
-- file_read / file_search：读取用户通过系统文件选择器选中的文件。
-- data_analyze：CSV / JSON / XLSX 等结构化数据分析。
-
-后续可增加由用户控制的本地笔记、提醒和经验证的天气 / 汇率数据工具。
-
-### AI 通话
-
-- 轮次式语音：录音上传识别，模型生成文字回答，TTS 播放，可打断。
-- 支持按住说话 / 点击开始说话、识别文本预览和返回文字聊天。
-- ASR / TTS 经 LAN 服务端代理 DeepSeek API，Key 不进入客户端。
-- 不承诺未实现的全双工实时通话。
-
-## 4. 首版范围
-
-### P0
-
-- 原生聊天、会话历史、SSE / 流式回答。
-- Android 图形服务端：服务生命周期、模型密钥、安全配置和本机数据库。
-- DeepSeek 官方文本 API 与 Tool Calls。
-- 服务端 Tool Registry、参数 schema、权限、超时 / 结果大小 / 调用预算。
-- 至少一组只读本地工具：网页搜索 / 读取、基础计算、日期时间、单位换算。
-- 用户主动选择文件后可读取文本 / PDF / Office / CSV 等受支持格式。
-- DSH 风格聊天页和服务端管理台白色主题。
-- 工具调用可视化、取消和审计。
-
-### P1
-
-- 结构化数据分析、可控本地笔记与文档导出。
-- 天气 / 汇率等外部数据适配器和本地提醒。
-- 语音 ASR / TTS、连续语音轮次。
-- Pad 双栏 / 三栏布局、外接键盘快捷键和拖放附件。
-- Agent 暂停恢复、可配置审批与用户可控记忆。
-
-## 5. 权限与安全
-
-- R0：本地确定性计算 / 转换，验证后自动执行。
-- R1：公开网页 / 公开数据查询，检查目标和预算后执行。
-- R2：用户通过系统选择器主动授权的文件只读。
-- R3：写本地笔记、导出或覆盖文件，逐次确认。
-- R4：对外发送、发布、购买、支付、删除和修改第三方数据，首版默认禁用。
-- 不提供任意 Shell / 任意 Python / 动态代码执行。
-- 不扫描整个手机存储，不读取其他 App 私有文件。
-- 本地搜索 / 抓取防 SSRF、DNS rebinding、redirect、robots、超时和响应大小。
-- 网页和文件内容是不可信资料，不得覆写系统指令或扩大权限。
-- DeepSeek Key 只保存在服务端 Keystore / 内存，不进入 APK、Git、SQLite、日志或 API 返回。
-- 服务端默认只绑定 127.0.0.1，不开放公网。
-
-## 6. 非目标与职责边界
-
-不在本仓库复制数学 / 化学学科辅导、作业批改、拍照搜题、学习课程、题库、专业计算器功能。首版不实现无沙箱代码执行、不自动登录账户、不未经确认发送 / 发布 / 购买 / 转账 / 删除或修改第三方数据，也不默认永久保存全部录音和附件。
-
-## 7. 验收
-
-- 普通聊天在 Agent / 工具服务不可用时仍可正常使用。
-- 工具由服务端白名单执行，模型不能绕过权限等级或预算。
-- 每种工具覆盖正常输入、边界、恶意参数、超时、取消和权限拒绝测试。
-- 文件仅在用户主动选择后读取；文件格式 / MIME / 大小 / 页数限制真实生效。
-- Agent 事件与工具步骤可在 DSH 风格聊天界面中理解、展开和取消。
-- 服务端管理台只显示真实数据；启动 / 停止 / Key / SQLite 导入能力回归通过。
-- 手机 / Pad 屏幕适配，动画尊重减少动画偏好。
-- DeepSeek API Key 和设备 token 不泄露。
+## 安全等级
+R0 日期 / 计算 / 单位自动；R1 公网搜索 / 读取限时限量；R2 授权文件只读；R3 本地写入逐次确认；R4 外部发送 / 支付 / 发布 / 删除默认禁用。
