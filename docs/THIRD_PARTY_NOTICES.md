@@ -82,3 +82,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## SearchMob metasearch engine core — AGPL-3.0-or-later
+
+- Project: [FlintWave/SearchMob](https://github.com/FlintWave/SearchMob)
+- Release: `v26.11.02`
+- Pinned upstream commit: `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`
+- License: GNU Affero General Public License v3.0 or later; full text retained at `server-android/vendor/SearchMob/LICENSE`.
+- Imported scope: engine adapter contracts, DuckDuckGo / Mojeek / Marginalia / Mwmbl / Wikipedia public adapters, parallel aggregation, URL normalization, date parsing, privacy HTTP interceptor and host politeness controls.
+- Not imported: standalone launcher UI, local history database, preferences UI, updater, companion-app foreground service or standalone HTTP server.
+- Runtime: integrated sources execute in the Zhixing graphical Android server process and are started/stopped by its existing foreground service.
+- Copyright remains with the upstream project and its contributors. The imported source is present in this public repository as the corresponding source for this integration. Review AGPL obligations before changing repository visibility or redistributing modified binaries outside this source-available project.
