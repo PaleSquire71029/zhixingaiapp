@@ -251,3 +251,11 @@
 - 不安装第二个 DSH App；先验证 ARM64 Node + DSH SDK JSON-RPC 与包体积，再实施 Cordis 工具插件。
 - 详细计划：[docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
 - S-017 SearchMob 内置服务端仍等待目标手机真实公网搜索验收。
+
+
+## 2026-12-23 — DSH 插件生态兼容
+
+- 知行将兼容 DSH 原生 Cordis Plugin / Bundle，并复用 DSH Plugin Manager；目标支持插件市场 / 目录查看、安装、启用 / 禁用、升级、卸载和兼容诊断。
+- 不承诺所有桌面插件直接运行：native addon、shell / PTY、桌面 OS 和 DSH Web UI 扩展按 Android 能力分别适配。
+- 插件安装须用户确认、固定版本、检查来源 / 许可证 / integrity 并留审计；模型不能自行安装第三方代码。
+- 完整兼容性和安全策略见 [DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md) §13。
