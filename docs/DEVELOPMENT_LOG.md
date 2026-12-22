@@ -910,3 +910,21 @@ NaN
 - 安装 / 更新必须用户明确确认、来源 / 许可证 / integrity 检查、版本锁定和审计；模型不能在正常对话里自行安装任意 npm 包。
 - AndroidDSH 的 danger-full-access 是重要限制：不能把缺少 bubblewrap / Landlock 的环境称为隔离沙箱；不开放 Shell / 任意文件写入 / 代码执行。
 - 详细规则和测试门槛见 DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md §13；代码尚未开始，等待 S-017 真机验收和 S-018.1 Runtime Spike。
+
+
+---
+
+## 2026-12-23 — R0 单客户端整体架构重定（文档规划）
+
+- 用户要求将知行 AI 从客户端 + 独立服务端改为单一 Android App，采用 DSH 新版完整聊天界面，保留 AI 通话，并支持更多模型 Provider。
+- 核对 DSH 官方 Tag：0.3.0-rc.4（仍为预发布）；该 Tag 根 package.json 要求 Node ^24.22.3 或 >=26.13.1，pnpm 11.28.5。
+- 首轮评估基线：DSH 0.3.0-rc.4 + Node 24.22.3 + pnpm 11.28.5 + arm64-v8a。旧 AndroidDSH 的 DSH 0.2.0-rc.2 / Node 22.23.3 只作为 Android 打包参考。
+- 决策：主 UI 改为 DSH 官方 Web profile / Web Frontend + Android WebView；Kotlin Host 管理同一 APK 内 Runtime、Keystore、音频、SAF 和生命周期。
+- 不再依赖独立 Server App / Termux / FastAPI / 服务地址 / 配对码；同 APK 内 Node 子进程和 Foreground Service 只是本机实现，不开放 LAN。
+- Provider 复用 DSH Catalog / Custom API；DeepSeek、OpenAI、Anthropic、Gemini、Kimi、GLM 为首批测试目标；支持会话级模型选择，Key 由 Android Keystore 保护。
+- 保留全屏 AI 通话：多轮轮次式 ASR → LLM → 分句 / 流式 TTS、打断、回到聆听；Realtime 双向音频后置，不把普通语音识别冒充全双工。
+- DSH Cordis / Bundle / Plugin Manager 作为插件标准；安装逐次用户确认，诊断 Android 兼容性；不声称 danger-full-access 是沙箱。
+- SearchMob 从旧 PR #9 抽取到单 App；本机搜索仍要访问公网。旧 Server SQLite 只作为一次性迁移来源。
+- 更新 README、总架构、Runtime、产品范围、Voice、Responsive、状态、路线图和交接文档；旧 Server / Termux 方案加 Legacy 标记。
+- 验证：检查上游 DSH tag manifest、Node / pnpm、Provider 和 Voice 文档及当前仓库；本步骤未修改 Runtime 代码，未运行 Android 构建，未做真机验收。
+- 状态：R0 文档候选；唯一下一步 R1 Android ARM64 DSH 0.3 Web Runtime Spike。
