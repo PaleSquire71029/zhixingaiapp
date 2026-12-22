@@ -217,3 +217,16 @@
 - Client Artifact ID 17356994196；Server Artifact ID 17357306997；SHA / download links in README / NEXT_SESSION_HANDOFF.
 - 消息全文搜索只返回已认证 user_id 的 user / assistant 正文片段；客户端命中后定位 / 高亮。
 - 真机验收仍待完成。S-016 尚余宽屏双栏和超长普通 Markdown 分段阅读。
+
+
+## 2026-12-23 技术方案变更：DSH 作为唯一 Agent Runtime
+
+此前“由知行自建 Tool Registry + DeepSeek function tool call 循环”的方案不再实施。用户明确选择用 DeepSeek Harness（DSH）构建 Agent。后续 Agent 代码应以 DSH 的 Cordis Agent Loop / Session / Tool Registry 为执行基础；知行只开发自己的业务工具插件、API / SSE 适配、Android 生命周期和权限 allowlist。
+
+- Android Runtime 以 [AndroidDSH v0.2.0](https://github.com/Windmill12/dsh-for-android/releases/tag/v0.2.0) 为打包参考；先验证 DSH 0.2.0-rc.2 + Node 22.23.3 的 SDK JSON-RPC profile。
+- SearchMob 内置化后注册为 DSH 本地 `web_search` 工具；模型通过正常提示自主选择，不再要求“本地搜索：”前缀。
+- 关闭 DSH 默认 DeepSeek 云端网页搜索，防止本地 / 云端执行混淆。
+- 默认不暴露 Shell、任意代码执行、无界文件写入、插件安装和不安全网页读取。
+- 继续保留 SimpleChat 风格聊天 UI / 知行配对认证 / SQLite 用户隔离。DSH Session ID 映射到知行 Conversation；客户端显示来自 DSH 真实事件的活动时间线。
+- DSH Runtime 由现有 Android Foreground Service 托管，不增加第二个 DSH App。完整架构、资源 / 许可风险、分阶段步骤和验收标准见 `docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md`。
+- S-017 真实搜索验收完成前不把 PR #9 合并；之后先完成 S-018.1 SDK Runtime Spike，再实现工具和会话接入。
