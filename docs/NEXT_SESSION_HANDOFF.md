@@ -1,6 +1,6 @@
 # 下一步开发交接单
 
-> 当前唯一接续点：S-017 本地搜索引擎内置到图形化 Android 服务端。PR #8 已合并 main，设备认证的跨会话全文搜索已实现并通过 50 项 Server Tests 与两端 APK 构建。S-016 仍待宽屏双栏与超长普通 Markdown 分段阅读的设备验收 / 补齐。
+> 当前唯一接续点：验证分支 `feat/s017-embedded-local-search` 的 S-017 候选构建与 Android 真机联网查询。SearchMob 引擎核心已导入图形化服务端并改为进程内调用；CI / 真机尚未通过。S-016 的宽屏双栏和超长 Markdown 分段阅读继续单独记录，不阻塞本次搜索内核验收。
 
 ## 仓库与版本
 
@@ -279,3 +279,15 @@ NaN
 - Android Server App CI [#50604786188](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786188)：success；Artifact ID 17357306997，29,961,069 bytes；ZIP SHA-256 `cc2fdcafda8c6c99042c49b763f0f2c3a9bc9e7dae4d0a0cde5da0788faeb428`；[下载服务端 ZIP](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50604786188/artifacts/17357306997)。
 - 真机验收待完成；需要验证跨会话命中、快速输入请求取消、点击定位与高亮。
 - S-016 尚余宽屏双栏和超长普通 Markdown 分段阅读；后续单独处理，不伪装成已完成。
+
+
+## S-017 当前交接（2026-12-22）
+
+- 仓库：`PaleSquire71029/zhixingaiapp`。
+- 开发分支：`feat/s017-embedded-local-search`；main 稳定服务端仍为 0.4.3 / versionCode 7。
+- 候选服务端：0.4.4 / versionCode 8；客户端无版本变化。
+- 上游 SearchMob：`v26.11.02`，commit `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`；AGPL-3.0-or-later 完整许可保留在 `server-android/vendor/SearchMob/LICENSE`。
+- 已完成候选代码：五个免 Key 搜索源和聚合核心；进程内 `LocalSearchBridge`；现有 Foreground Service 统一启停；Python 本地搜索 API 改为 bridge；服务端控制台状态页移除 SearchMob 安装依赖；Python 和 Android 单元测试加入。
+- 当前未完成：Server Tests、Android Server App CI、APK Artifact、真机网络搜索与服务停止 / 重启验收。
+- 重要边界：本地查询仍需网络访问公开搜索源；只有“本地搜索：关键词”等明确前缀触发；失败不会回退 DeepSeek。普通 Agent 的云端托管搜索仍保留。
+- 下一步：对候选分支运行 CI；构建通过后再让用户安装新服务端 APK 验证真实公网查询。不要提前宣布 S-017 验收通过。
