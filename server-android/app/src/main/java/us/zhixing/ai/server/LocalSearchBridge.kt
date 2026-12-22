@@ -3,8 +3,11 @@ package us.zhixing.ai.server
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.searchmob.engine.EngineRegistry
 import org.searchmob.engine.SearchQuery
 import org.searchmob.engine.adapters.DuckDuckGoAdapter
@@ -88,13 +91,13 @@ object LocalSearchBridge {
     @JvmStatic
     fun healthJson(): String {
         val ready = runtime != null
-        return JSONObject()
-            .put("available", ready)
-            .put("execution", "in_process_android_service")
-            .put("engine", "SearchMob metasearch core")
-            .put("upstream_revision", UPSTREAM_REVISION)
-            .put("engines", JSONArray(engineNames))
-            .put(
+        return buildJsonObject {
+            put("available", ready)
+            put("execution", "in_process_android_service")
+            put("engine", "SearchMob metasearch core")
+            put("upstream_revision", UPSTREAM_REVISION)
+            put("engines", JsonArray(engineNames.map(::JsonPrimitive)))
+            put(
                 "detail",
                 if (ready) {
                     "知行内置搜索引擎运行正常（SearchMob 核心，5 个免 Key 搜索源）。"
@@ -102,7 +105,7 @@ object LocalSearchBridge {
                     "知行内置搜索引擎未启动；请先启动知行 AI 服务端。"
                 },
             )
-            .toString()
+        }.toString()
     }
 
     /** Execute one bounded metasearch request and return the JSON shape expected by Python. */
@@ -126,35 +129,38 @@ object LocalSearchBridge {
                 }
             }
 
-        val results = JSONArray()
-        aggregated.results.asSequence().take(MAX_RESULTS).forEach { item ->
-            if (!isSafeResultUrl(item.url)) return@forEach
-            results.put(
-                JSONObject()
-                    .put("title", item.title.take(240))
-                    .put("url", item.url)
-                    .put("snippet", item.snippet.take(1_200))
-                    .put("engine", item.engines.joinToString(",").take(80)),
-            )
-        }
+        val results =
+            buildJsonArray {
+                aggregated.results.asSequence().take(MAX_RESULTS).forEach { item ->
+                    if (!isSafeResultUrl(item.url)) return@forEach
+                    add(
+                        buildJsonObject {
+                            put("title", item.title.take(240))
+                            put("url", item.url)
+                            put("snippet", item.snippet.take(1_200))
+                            put("engine", item.engines.joinToString(",").take(80))
+                        },
+                    )
+                }
+            }
+        val engineStatus =
+            buildJsonArray {
+                aggregated.engineStatus.forEach { status ->
+                    add(
+                        buildJsonObject {
+                            put("name", status.name)
+                            put("status", status.status.name.lowercase())
+                            put("count", status.count)
+                        },
+                    )
+                }
+            }
 
-        return JSONObject()
-            .put("query", query)
-            .put("results", results)
-            .put(
-                "engine_status",
-                JSONArray().apply {
-                    aggregated.engineStatus.forEach { status ->
-                        put(
-                            JSONObject()
-                                .put("name", status.name)
-                                .put("status", status.status.name.lowercase())
-                                .put("count", status.count),
-                        )
-                    }
-                },
-            )
-            .toString()
+        return buildJsonObject {
+            put("query", query)
+            put("results", results)
+            put("engine_status", engineStatus)
+        }.toString()
     }
 
     private fun isSafeResultUrl(value: String): Boolean =
