@@ -67,3 +67,14 @@ gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
 项目使用 Chaquopy 把 Python 3.13 和 FastAPI / Pydantic / Uvicorn 打包进 APK。Pydantic 使用纯 Python 构建路径：先在 Python 3.13 环境设置 `SKIP_CYTHON=1` 生成 `py3-none-any` wheel，再让 Chaquopy 只从 wheel 安装，避免 Android 目标交叉安装时调用 Rust / Cython 构建。Python 源码直接引用仓库的 `server/`，因此 Android App 与 Termux 共用同一套 API 实现。
+
+
+## Embedded local search (S-017 candidate)
+
+The Android server APK vendors the SearchMob v26.11.02 engine core (AGPL-3.0-or-later) under
+`app/src/main/java/org/searchmob/engine/`. Its five no-key public adapters are started and stopped
+by `ServerForegroundService`; no separate SearchMob APK or local port 8787 process is needed.
+
+The upstream license and pinned source provenance are retained in `vendor/SearchMob/`. Do not remove
+the corresponding source or license notices from redistributed builds. The S-017 candidate has not
+yet completed Android CI or real-device network verification.
