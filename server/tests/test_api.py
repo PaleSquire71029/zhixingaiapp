@@ -1065,59 +1065,57 @@ def test_searchmob_result_normalization_rejects_unsafe_urls():
     assert results[0]["url"] == "https://example.com/a"
 
 
-def test_searchmob_health_is_loopback_and_reports_running(tmp_path):
-    async def handler(request):
-        assert request.url.host == "127.0.0.1"
-        assert request.url.port == 8787
-        if request.url.path == "/healthz":
-            return httpx.Response(200, text="ok")
-        return httpx.Response(404)
+class FakeLocalSearchBridge:
+    def healthJson(self):
+        return json.dumps({
+            "available": True,
+            "execution": "in_process_android_service",
+            "engine": "SearchMob metasearch core",
+            "upstream_revision": "e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2",
+            "engines": ["DuckDuckGo", "Mojeek", "Marginalia", "Mwmbl", "Wikipedia"],
+            "detail": "embedded runtime ready",
+        })
 
-    transport = httpx.MockTransport(handler)
-    with make_client(tmp_path, searchmob_transport=transport) as client:
+    def searchJson(self, query):
+        assert query == "Android Rust"
+        return json.dumps({
+            "query": query,
+            "results": [{
+                "title": "Rust on Android",
+                "url": "https://example.org/rust-android",
+                "snippet": "Native Android target details.",
+                "engine": "Mojeek,Mwmbl",
+            }],
+        })
+
+
+def test_embedded_local_search_status_reports_in_process_engine(tmp_path):
+    bridge = FakeLocalSearchBridge()
+    with make_client(tmp_path, local_search_bridge=bridge) as client:
         response = client.get("/api/v1/server/tools/status")
         assert response.status_code == 200
         payload = response.json()
-        assert payload["searchmob"]["available"] is True
-        assert payload["searchmob"]["endpoint"] == "http://127.0.0.1:8787"
+        assert payload["local_search"]["available"] is True
+        assert payload["local_search"]["execution"] == "in_process_android_service"
+        assert payload["local_search"]["engines"] == [
+            "DuckDuckGo", "Mojeek", "Marginalia", "Mwmbl", "Wikipedia"
+        ]
         assert payload["date_time"]["available"] is True
         assert payload["cloud_search"]["execution"] == "deepseek_managed"
 
 
-def test_agent_local_search_uses_searchmob_without_provider_key_or_cloud_fallback(tmp_path):
-    async def handler(request):
-        assert request.url.host == "127.0.0.1"
-        if request.url.path == "/api/search":
-            assert request.url.params["q"] == "Android Rust"
-            return httpx.Response(
-                200,
-                json={
-                    "query": "Android Rust",
-                    "results": [
-                        {
-                            "title": "Rust on Android",
-                            "url": "https://example.org/rust-android",
-                            "snippet": "Native Android target details.",
-                            "engine": "Mojeek",
-                        }
-                    ],
-                },
-            )
-        if request.url.path == "/healthz":
-            return httpx.Response(200, text="ok")
-        return httpx.Response(404)
-
+def test_agent_local_search_uses_embedded_engine_without_provider_key_or_cloud_fallback(tmp_path):
     with make_client(
         tmp_path,
         deepseek_api_key="",
-        searchmob_transport=httpx.MockTransport(handler),
+        local_search_bridge=FakeLocalSearchBridge(),
     ) as client:
         token = pair(client)
         headers = {"Authorization": f"Bearer {token}"}
         conversation = client.post(
             "/api/v1/conversations",
             headers=headers,
-            json={"title": "本地 SearchMob 测试"},
+            json={"title": "本机内置搜索测试"},
         ).json()
         response = client.post(
             f"/api/v1/conversations/{conversation['id']}/agent/stream",
@@ -1131,6 +1129,7 @@ def test_agent_local_search_uses_searchmob_without_provider_key_or_cloud_fallbac
             if line.startswith("data:")
         ]
         assert any(event.get("kind") == "local_search" for event in events)
+        assert any("进程内" in event.get("detail", "") for event in events)
         answer = "".join(
             event.get("content", "")
             for event in events
@@ -1146,21 +1145,22 @@ def test_agent_local_search_uses_searchmob_without_provider_key_or_cloud_fallbac
         assert history[-1]["content"] == answer
 
 
-def test_agent_local_search_does_not_fallback_when_searchmob_is_unavailable(tmp_path):
-    async def handler(request):
-        raise httpx.ConnectError("SearchMob is not running")
+def test_agent_local_search_does_not_fallback_when_embedded_engine_fails(tmp_path):
+    class FailedBridge:
+        def searchJson(self, query):
+            raise RuntimeError("native engine unavailable")
 
     with make_client(
         tmp_path,
         deepseek_api_key="server-secret",
-        searchmob_transport=httpx.MockTransport(handler),
+        local_search_bridge=FailedBridge(),
     ) as client:
         token = pair(client)
         headers = {"Authorization": f"Bearer {token}"}
         conversation = client.post(
             "/api/v1/conversations",
             headers=headers,
-            json={"title": "本地搜索不可用测试"},
+            json={"title": "本机搜索不可用测试"},
         ).json()
         response = client.post(
             f"/api/v1/conversations/{conversation['id']}/agent/stream",
