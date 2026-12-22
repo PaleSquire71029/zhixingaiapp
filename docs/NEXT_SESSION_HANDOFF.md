@@ -291,3 +291,19 @@ NaN
 - 当前未完成：Server Tests、Android Server App CI、APK Artifact、真机网络搜索与服务停止 / 重启验收。
 - 重要边界：本地查询仍需网络访问公开搜索源；只有“本地搜索：关键词”等明确前缀触发；失败不会回退 DeepSeek。普通 Agent 的云端托管搜索仍保留。
 - 下一步：对候选分支运行 CI；构建通过后再让用户安装新服务端 APK 验证真实公网查询。不要提前宣布 S-017 验收通过。
+
+
+## S-017 最新交接 — CI 已通过，等待 Android 真机验收（2026-12-22）
+
+本节覆盖本文前面记录的“CI 尚未完成”状态。
+
+- PR #9：[feat(server): embed SearchMob local search core](https://github.com/PaleSquire71029/zhixingaiapp/pull/9)，分支 `feat/s017-embedded-local-search`，Draft，未合并。
+- 最新 head：`5486e833bb404284f9fb3dadc64c41ceb082fed4`（本次后续提交仅为文档记录）。
+- Server Tests Run #88 / 51103367461：success。
+- Android Server App CI Run #142 / 51105227780：success；Kotlin compile、unit tests、APK assemble、Artifact upload 全部通过。
+- Android Server APK Artifact：17565583556；ZIP 31,033,437 bytes；内含 APK 49,194,327 bytes；SHA-256 `2ec18747dd6eee30333270ae29d5e51883ea5a431b8c3676082ad96c4015f17d`。
+- 服务端候选版本 0.4.4 / versionCode 8；main 仍为 0.4.3 / versionCode 7。
+- APK 包含 arm64-v8a 原生库；目标设备架构匹配。Artifact 到期 2026-12-29 16:10:44 UTC。
+- 安装说明：覆盖安装到现有 0.4.3，不卸载、不清除数据；详细验收清单见 `docs/S017_EMBEDDED_LOCAL_SEARCH_VALIDATION.md`。
+- **唯一下一步：真机确认配置 / 配对 / 历史保留；确认无需 SearchMob 伴侣 App；测试五个来源真实公网搜索；验证普通提示不触发本地搜索、本地搜索失败不回退云端，以及停止 / 重启现有前台服务后搜索恢复。**
+- 不要在用户真机反馈前合并 PR #9，不要提前开 S-018 / S-019。
