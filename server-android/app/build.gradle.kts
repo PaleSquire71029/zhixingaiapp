@@ -13,8 +13,8 @@ android {
         applicationId = "us.zhixing.ai.server.next"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.3"
+        versionCode = 8
+        versionName = "0.4.4"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -60,6 +60,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
+
+    // Pinned SearchMob v26.11.02 metasearch core (five public, no-key engines).
+    implementation("com.squareup.okhttp3:okhttp:4.12.1")
+    implementation("org.jsoup:jsoup:1.23.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
