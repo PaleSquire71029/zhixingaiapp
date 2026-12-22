@@ -230,3 +230,10 @@
 - 继续保留 SimpleChat 风格聊天 UI / 知行配对认证 / SQLite 用户隔离。DSH Session ID 映射到知行 Conversation；客户端显示来自 DSH 真实事件的活动时间线。
 - DSH Runtime 由现有 Android Foreground Service 托管，不增加第二个 DSH App。完整架构、资源 / 许可风险、分阶段步骤和验收标准见 `docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md`。
 - S-017 真实搜索验收完成前不把 PR #9 合并；之后先完成 S-018.1 SDK Runtime Spike，再实现工具和会话接入。
+
+
+## DSH 插件兼容补充要求（2026-12-23）
+
+用户明确要求兼容 DSH 插件生态。采用 DSH 原生 Cordis Plugin / Bundle 以及其官方 Plugin Manager，管理能力包含市场 / 目录浏览、元信息、安装、启用 / 禁用、升级、卸载与诊断。模型不得在普通 Agent turn 中任意安装或更新插件；插件部署由用户通过认证服务端管理入口逐次确认，固定版本 / 来源 / integrity 并审计。
+
+Android 兼容性分级和限制见 `docs/DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md` §13。特别注意 AndroidDSH 的 danger-full-access 环境不具备 bubblewrap / Landlock 沙箱隔离，不能把它描述为受限沙箱。SimpleChat UI 保留；DSH Web UI 扩展需要知行 adapter。
