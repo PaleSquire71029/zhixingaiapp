@@ -21,13 +21,14 @@
 - main 合并提交的 push 复核：Server Tests [#50600521762](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521762)、Android Client [#50600521790](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521790)、Android Server App [#50600521799](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521799) 均 success；额外 RustXNG 探针 [#50600521789](https://github.com/PaleSquire71029/zhixingaiapp/actions/runs/50600521789) 仍在运行。
 - **目标手机验收仍未完成**；CI 成功不等于设备上已验证。
 
-## 本地搜索状态（2026-12-20）
+## 本地搜索状态（S-017 候选实现）
 
-- `web_search` 基础本地路径已实现：知行 Android 服务端通过 `http://127.0.0.1:8787` 调用独立 SearchMob 伴侣应用的 `/healthz` 与 `/api/search?q=`。
-- SearchMob 不随知行 APK 打包；需要另行安装并启动：[SearchMob v26.11.02 发布页](https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02)。包名为 `org.searchmob`，上游许可证 AGPL-3.0。
-- 在知行 Agent 中使用明确前缀，例如“本地搜索：Android 本地 AI”或“SearchMob search: Android”，会走 SearchMob，并将结果直接展示。泛化的“帮我查一下 / 搜一下 / 联网搜索”不会被本地搜索接管。服务不可用、请求失败或没有结果时明确反馈，**不会自动回退到 DeepSeek 云端搜索**。
-- 非明确指定本地搜索的普通 Agent 请求仍可使用原来的 DeepSeek 托管搜索 / 读取工具；其执行位置仍是云端。
-- **尚未完成：** 本地 `web_fetch` / 网页正文读取、通用 Tool Registry、模型自动选择并编排本地工具、搜索真实公网源与目标手机端到端验收。SearchMob 自身是本地运行的元搜索服务，但查询仍需联网访问公开搜索源，并非离线搜索。
+- 开发分支：`feat/s017-embedded-local-search`；本步将 SearchMob `v26.11.02` 的引擎代码固定到上游提交 `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`。
+- 引擎核心已 vendored 到图形化服务端工程，包含 DuckDuckGo、Mojeek、Marginalia、Mwmbl、Wikipedia 五个免 Key 搜索适配器、并发聚合器、URL 规范化、隐私 HTTP 拦截器和主机限流。
+- 由知行现有 `ServerForegroundService` 在同一进程启动 / 停止搜索运行时；不再创建 SearchMob 伴侣 App、第二个前台服务、第二条常驻通知或 `127.0.0.1:8787` 回环 HTTP 依赖。
+- 在 Agent 中使用明确前缀，例如“本地搜索：Android 本地 AI”或“SearchMob search: Android”，显式调用内置搜索。泛化的“帮我查一下 / 搜一下 / 联网搜索”仍不会被本地搜索接管。搜索失败时明确报错，**不会自动回退到 DeepSeek 云端搜索**。
+- 搜索引擎在手机本地运行，但仍需要联网访问公开搜索源，并非离线搜索。未配置 API Key 的来源默认启用；需要自备 Key 的适配器没有纳入本轮。
+- **尚待验证 / 未完成：** Server Tests、Android Server App CI、真实手机端公网搜索、服务前台停止 / 重启生命周期；本地 `web_fetch`、通用 Tool Registry 与模型自主编排留在 S-018 / S-019。
 
 ## 0.5.5 — 修复菜单外观与键盘输入位置
 
@@ -242,3 +243,11 @@
 - Server Tests #50604786160：50 passed；Android Client CI #50604786182 success；Android Server App CI #50604786188 success。
 - 客户端 Artifact 17356994196；服务端 Artifact 17357306997；下载和 SHA-256 见 handoff。
 - 真机搜索验收待完成；S-016 仍余宽屏双栏与超长普通 Markdown 分段。
+
+
+## S-017 — 内置 SearchMob 搜索引擎候选（2026-12-22）
+
+- 图形化 Android 服务端候选版本：0.4.4 / versionCode 8（main 稳定版本仍为 0.4.3 / versionCode 7，待 PR 合并）。
+- 候选分支：`feat/s017-embedded-local-search`。
+- SearchMob 上游固定版本 / commit：`v26.11.02` / `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`；AGPL-3.0-or-later 许可文件和来源说明见 `server-android/vendor/SearchMob/`。
+- 当前状态：源码接入、进程内桥接、Python API、服务端控制台和自动化测试已提交到候选分支；CI 与真机验收待执行。
