@@ -356,3 +356,25 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [ ] 真机搜索 / 定位体验验收。
 - [ ] S-016 余项：宽屏双栏、超长普通 Markdown 分段阅读。
 - **下一步唯一入口：S-017 — 将 SearchMob 搜索核心内置到图形化服务端 APK，移除独立伴侣 App 部署依赖。**
+
+
+## 2026-12-23 路线调整：Agent Runtime 改用 DSH
+
+本节覆盖此前 S-019 “自建通用 Tool Registry / Agent 工具调用循环”的技术方案。用户明确选择采用 DeepSeek Harness（DSH）作为真正的 Agent Runtime，不再另造一套 Loop / Registry。
+
+| 阶段 | 新交付 | 目标 |
+|---|---|---|
+| S-017 | SearchMob 内置化 | 已通过 Server Tests / Android CI；仅待手机真实公网搜索和服务启停验收；PR #9 Draft |
+| S-018.1 | DSH ARM64 SDK Runtime Spike | 验证固定 DSH + Node Android 版本、SDK JSON-RPC、流式事件、内存 / 包体积、服务回收 |
+| S-018.2 | 图形化服务端托管 DSH | 在现有 Foreground Service 管理 Node 子进程，不增加第二 App / 通知 |
+| S-019.1 | Cordis 知行工具插件 | 将 SearchMob 注册为模型可自主调用的 `web_search`，并接入 date_time / calculator / unit_convert |
+| S-019.2 | DSH Session 与知行 API 适配 | 保留现有 Agent API / SSE / 客户端，做会话映射、历史恢复和真实工具活动展示 |
+| S-019.3 | 自主调用真机验收 | 正常提问无需前缀，模型能选择本地 SearchMob；无云端搜索旁路 |
+| S-020 | 安全 web_fetch 与扩展工具 | 单独实现 SSRF 防护后再开放网页读取、授权文件工具 |
+| S-021 | 工具管理与审计 | 服务端配置、限额、运行诊断和脱敏调用记录 |
+
+不直接复制完整 AndroidDSH APK：完整发行包约 277 MB，安装 / 首启解压约需 600 MB；上游完整构建还要求约 40 GB 空闲磁盘。首个 Spike 先评估精简 ARM64 SDK profile，确认原生模块和实际内存表现后再决定最终打包方式。
+
+详细设计、工具 allowlist、凭证边界、Session 映射和验收门槛见 [DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md](DSH_AGENT_RUNTIME_INTEGRATION_PLAN.md)。
+
+**当前唯一接续点：S-017 真机验收；完成后执行 S-018.1。**
