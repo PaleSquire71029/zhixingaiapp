@@ -903,3 +903,14 @@ NaN
 - 服务端候选版本提升至 0.4.4 / versionCode 8；客户端版本不变。
 - 当前验证状态：尚未运行候选 CI；真机公网查询和前台服务生命周期尚未验收。不得将候选代码状态标记为已发布或设备已通过。
 - 下一步唯一动作：触发 Server Tests 与 Android Server App CI；按真实日志处理编译错误，生成服务端 APK 后进行目标手机验收。
+
+
+## 2026-12-22 — S-017 Android CI 通过与 APK 已核验
+
+- Android Server App CI Run #142（51105227780）成功；Server Tests Run #88（51103367461）成功。
+- 首次编译失败的原因是 coroutines 1.11.0 带入 Kotlin metadata 2.2，而工程 Kotlin 2.0.21 预期 metadata 2.0；降至 coroutines 1.9.0 后完整 CI 通过。
+- Run #142 的 Python bridge 语法 / Uvicorn 生命周期、Gradle build、Android unit tests、Artifact 上传均 success。
+- 下载并解压 Artifact 17565583556：ZIP 31,033,437 bytes，APK 49,194,327 bytes；APK SHA-256 为 `2ec18747dd6eee30333270ae29d5e51883ea5a431b8c3676082ad96c4015f17d`。
+- APK 包含 arm64-v8a 原生库。真机仍未验证；CI 成功不代表真实搜索源可用或服务端生命周期通过。
+- PR #9 继续保持 Draft；唯一下一步为 0.4.4 覆盖安装、五源公网搜索、非本地提示路径、失败不回退和前台服务停启验收。
+- 完整记录：`docs/S017_EMBEDDED_LOCAL_SEARCH_VALIDATION.md`。
