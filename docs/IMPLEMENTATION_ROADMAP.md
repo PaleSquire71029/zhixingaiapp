@@ -286,7 +286,7 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 | S-014 | 统计面板默认隐藏、持久化开关、面板内隐藏入口 | 代码已在 `feat/chat-server-rework`；CI / 真机待验收 |
 | S-015 | SimpleChat 参考式稳定列表锚点、节流 / 后台计算、长消息渲染和滚动性能 | 待开始 |
 | S-016 | 聊天交互、Markdown、选择 / 搜索、Composer 和宽屏布局补全 | 规划中 |
-| S-017 | 把 SearchMob 搜索核心内置到图形化服务端 APK，统一由现有前台服务管理 | 规划中，AGPL-3.0 源码 / 授权声明须保留 |
+| S-017 | 把 SearchMob 搜索核心内置到图形化服务端 APK，统一由现有前台服务管理 | 候选代码已提交到独立分支；CI / 真机验收待完成 |
 | S-018 | 本地网页正文提取与 SSRF 安全 | 规划中 |
 | S-019 | DeepSeek Tool Calls 驱动的通用 Tool Registry / Agent 执行循环 | 规划中 |
 | S-020 | calculator / date_time / unit_convert / 文件与数据工具 | 规划中 |
@@ -356,3 +356,17 @@ S-011 关闭后，根据兼容性结果分阶段实施本地工具基础、搜�
 - [ ] 真机搜索 / 定位体验验收。
 - [ ] S-016 余项：宽屏双栏、超长普通 Markdown 分段阅读。
 - **下一步唯一入口：S-017 — 将 SearchMob 搜索核心内置到图形化服务端 APK，移除独立伴侣 App 部署依赖。**
+
+
+## S-017 候选代码已提交（2026-12-22）
+
+- [x] 固定 SearchMob v26.11.02 / `e9ee5a414f4781a0b95b153bb3347bed1d9ba5a2`，保留 AGPL-3.0-or-later 许可。
+- [x] 导入五个免 Key 引擎、聚合器、HTTP 隐私拦截与限流代码。
+- [x] 通过 `LocalSearchBridge` 在同一 Android 进程内执行；前台服务统一启停。
+- [x] 移除服务端对 `org.searchmob` 包、独立 App 和 `127.0.0.1:8787` 的依赖。
+- [x] Python 健康检查和搜索 API 改用进程内桥接；保留显式本地前缀与失败不回退云端。
+- [x] 服务端管理台显示内置搜索状态。
+- [ ] Server Tests / Android Server App CI。
+- [ ] 目标设备真实公网搜索、服务生命周期和错误路径验收。
+- 候选分支：`feat/s017-embedded-local-search`；候选服务端版本 0.4.4 / versionCode 8。
+- **当前唯一下一步：运行 CI，按实际构建错误修复；CI 成功后生成 APK 供用户真机验收。**
