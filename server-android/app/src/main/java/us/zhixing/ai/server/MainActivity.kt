@@ -161,14 +161,13 @@ private fun fetchServerAdminOverview(baseUrl: String): ServerAdminOverview {
     }
 }
 
-private data class LocalToolsUiStatus(
-    val searchMobAvailable: Boolean,
+private data class LocalSearchUiStatus(
+    val available: Boolean,
     val detail: String,
-    val endpoint: String,
-    val releaseUrl: String,
+    val engines: List<String>,
 )
 
-private fun fetchLocalToolsUiStatus(baseUrl: String): LocalToolsUiStatus {
+private fun fetchLocalToolsUiStatus(baseUrl: String): LocalSearchUiStatus {
     require(baseUrl.startsWith("http://127.0.0.1:")) { "工具状态只允许访问本机服务。" }
     val connection = URL(baseUrl.trimEnd('/') + "/api/v1/server/tools/status")
         .openConnection() as HttpURLConnection
@@ -180,12 +179,20 @@ private fun fetchLocalToolsUiStatus(baseUrl: String): LocalToolsUiStatus {
             throw IOException("读取本地工具状态失败（HTTP " + connection.responseCode + "）")
         }
         val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-        val search = payload.optJSONObject("searchmob") ?: JSONObject()
-        LocalToolsUiStatus(
-            searchMobAvailable = search.optBoolean("available"),
-            detail = search.optString("detail", "没有收到 SearchMob 状态。"),
-            endpoint = search.optString("endpoint", "http://127.0.0.1:8787"),
-            releaseUrl = search.optString("release_url", "https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02"),
+        val search = payload.optJSONObject("local_search") ?: JSONObject()
+        val engineArray = search.optJSONArray("engines")
+        val engines = buildList {
+            if (engineArray != null) {
+                for (index in 0 until engineArray.length()) {
+                    val item = engineArray.optString(index).trim()
+                    if (item.isNotEmpty()) add(item)
+                }
+            }
+        }
+        LocalSearchUiStatus(
+            available = search.optBoolean("available"),
+            detail = search.optString("detail", "没有收到知行内置搜索状态。"),
+            engines = engines,
         )
     } finally {
         connection.disconnect()
@@ -289,18 +296,17 @@ private fun ServerConsole() {
     var adminOverview by remember { mutableStateOf<ServerAdminOverview?>(null) }
     var overviewLoading by remember { mutableStateOf(false) }
     var overviewError by remember { mutableStateOf<String?>(null) }
-    var searchMobStatus by remember {
+    var localSearchStatus by remember {
         mutableStateOf(
-            LocalToolsUiStatus(
-                searchMobAvailable = false,
-                detail = "尚未检测本机 SearchMob。",
-                endpoint = "http://127.0.0.1:8787",
-                releaseUrl = "https://github.com/FlintWave/SearchMob/releases/tag/v26.11.02",
+            LocalSearchUiStatus(
+                available = false,
+                detail = "启动知行服务端后即可使用本机内置搜索，无需安装其他 App。",
+                engines = listOf("DuckDuckGo", "Mojeek", "Marginalia", "Mwmbl", "Wikipedia"),
             )
         )
     }
-    var searchMobLoading by remember { mutableStateOf(false) }
-    var searchMobError by remember { mutableStateOf<String?>(null) }
+    var localSearchLoading by remember { mutableStateOf(false) }
+    var localSearchError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     fun refreshAdminOverview() {
@@ -325,30 +331,24 @@ private fun ServerConsole() {
     }
     val editable = state.phase == ServerPhase.STOPPED || state.phase == ServerPhase.ERROR
 
-    fun refreshSearchMobStatus() {
+    fun refreshLocalSearchStatus() {
         if (state.phase != ServerPhase.RUNNING) {
-            searchMobError = "请先启动知行服务端再检测本地搜索。"
-            searchMobStatus = searchMobStatus.copy(searchMobAvailable = false)
+            localSearchError = "请先启动知行服务端。"
+            localSearchStatus = localSearchStatus.copy(available = false)
             return
         }
         scope.launch {
-            searchMobLoading = true
-            searchMobError = null
+            localSearchLoading = true
+            localSearchError = null
             try {
-                searchMobStatus = withContext(Dispatchers.IO) { fetchLocalToolsUiStatus(state.baseUrl) }
+                localSearchStatus = withContext(Dispatchers.IO) { fetchLocalToolsUiStatus(state.baseUrl) }
             } catch (error: Exception) {
-                searchMobError = error.message ?: "本地搜索状态读取失败。"
-                searchMobStatus = searchMobStatus.copy(searchMobAvailable = false, detail = searchMobError.orEmpty())
+                localSearchError = error.message ?: "读取内置搜索状态失败。"
+                localSearchStatus = localSearchStatus.copy(available = false, detail = localSearchError.orEmpty())
             } finally {
-                searchMobLoading = false
+                localSearchLoading = false
             }
         }
-    }
-
-    fun openSearchMob() {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage("org.searchmob")
-        if (launchIntent != null) context.startActivity(launchIntent)
-        else context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchMobStatus.releaseUrl)))
     }
 
     fun refreshPrompts() {
@@ -447,7 +447,7 @@ private fun ServerConsole() {
     LaunchedEffect(state.phase, state.baseUrl, selectedTab) {
         if (state.phase == ServerPhase.RUNNING && selectedTab == ConsoleTab.AGENT) {
             refreshPrompts()
-            refreshSearchMobStatus()
+            refreshLocalSearchStatus()
         }
     }
 
@@ -585,11 +585,10 @@ private fun ServerConsole() {
                         promptsLoading = promptsLoading,
                         promptsSaving = promptsSaving,
                         promptsFeedback = promptsFeedback,
-                        searchMobStatus = searchMobStatus,
-                        searchMobLoading = searchMobLoading,
-                        searchMobError = searchMobError,
-                        onRefreshSearchMob = ::refreshSearchMobStatus,
-                        onOpenSearchMob = ::openSearchMob,
+                        localSearchStatus = localSearchStatus,
+                        localSearchLoading = localSearchLoading,
+                        localSearchError = localSearchError,
+                        onRefreshLocalSearch = ::refreshLocalSearchStatus,
                         onChatPromptChange = { chatAdditionalPrompt = it },
                         onAgentPromptChange = { agentAdditionalPrompt = it },
                         onRefreshPrompts = ::refreshPrompts,
@@ -790,11 +789,10 @@ private fun AgentPage(
     promptsLoading: Boolean,
     promptsSaving: Boolean,
     promptsFeedback: String?,
-    searchMobStatus: LocalToolsUiStatus,
-    searchMobLoading: Boolean,
-    searchMobError: String?,
-    onRefreshSearchMob: () -> Unit,
-    onOpenSearchMob: () -> Unit,
+    localSearchStatus: LocalSearchUiStatus,
+    localSearchLoading: Boolean,
+    localSearchError: String?,
+    onRefreshLocalSearch: () -> Unit,
     onChatPromptChange: (String) -> Unit,
     onAgentPromptChange: (String) -> Unit,
     onRefreshPrompts: () -> Unit,
@@ -825,33 +823,35 @@ private fun AgentPage(
         )
         ConsoleDivider()
         ToolStatusRow(
-            title = "本机网页搜索 · SearchMob",
-            description = if (searchMobStatus.searchMobAvailable) {
-                "已连接 " + searchMobStatus.endpoint + " · 由本机 SearchMob 执行"
+            title = "本机网页搜索 · 内置 SearchMob 核心",
+            description = if (localSearchStatus.available) {
+                "已随知行服务端运行 · " + localSearchStatus.engines.size + " 个免 Key 搜索源"
             } else {
-                "尚未连接 · 需要在这台手机安装并启动 SearchMob"
+                "无需安装其他 App；启动知行服务端后自动初始化"
             },
-            available = searchMobStatus.searchMobAvailable,
+            available = localSearchStatus.available,
         )
         Text(
-            searchMobError ?: searchMobStatus.detail,
-            color = if (searchMobStatus.searchMobAvailable) ConsoleMuted else Color(0xFFB7791F),
+            localSearchError ?: localSearchStatus.detail,
+            color = if (localSearchStatus.available) ConsoleMuted else Color(0xFFB7791F),
             style = MaterialTheme.typography.bodySmall,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = onRefreshSearchMob,
-                enabled = serverRunning && !searchMobLoading,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(if (searchMobLoading) "检测中…" else "检测本地搜索")
-            }
-            Button(onClick = onOpenSearchMob, modifier = Modifier.weight(1f)) {
-                Text(if (searchMobStatus.searchMobAvailable) "打开 SearchMob" else "安装 / 查看")
-            }
+        if (localSearchStatus.engines.isNotEmpty()) {
+            Text(
+                "搜索源：" + localSearchStatus.engines.joinToString(" · "),
+                color = ConsoleMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        OutlinedButton(
+            onClick = onRefreshLocalSearch,
+            enabled = serverRunning && !localSearchLoading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(if (localSearchLoading) "检测中…" else "检测内置搜索")
         }
         Text(
-            "SearchMob 是独立开源伴侣应用，不包含在知行 APK 中。安装并启动它后，发送“本地搜索：关键词”即可在手机本地执行；未连接时会明确报错，不会自动回退云端。",
+            "SearchMob 搜索核心已直接编入知行服务端，由同一个前台服务统一启动 / 停止，不再需要单独安装或运行第二个 App。搜索仍需联网访问公开搜索源；输入“本地搜索：关键词”显式调用本机搜索，失败时不会回退到 DeepSeek 云端。",
             color = ConsoleMuted,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -918,7 +918,7 @@ private fun AgentPage(
 
     ConsoleCard("工具执行边界") {
         InfoRow("本机日期工具", "R0 · 只读系统时钟")
-        InfoRow("本机网页搜索", if (searchMobStatus.searchMobAvailable) "SearchMob · 已连接" else "SearchMob · 未连接")
+        InfoRow("本机网页搜索", if (localSearchStatus.available) "内置 SearchMob 核心 · 已运行" else "内置 SearchMob 核心 · 未运行")
         InfoRow("云端网页搜索 / 读取", "DeepSeek 托管（显式选择）")
         InfoRow("任意 Shell / 文件写入", "未开放")
     }
